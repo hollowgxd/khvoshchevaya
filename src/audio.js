@@ -1,36 +1,91 @@
 export class Sound {
- constructor(){this.volume=.55;this.seen=0;this.muted=false;}
+ constructor(){this.volume=.55;this.seen=0;this.muted=false;this.floorBeds=[];this.stats={steps:0,donSteps:0,screams:0};}
  async start(){
   if(this.ctx){await this.ctx.resume();return;}
-  this.ctx=new (window.AudioContext||window.webkitAudioContext)();const c=this.ctx;this.master=c.createGain();this.master.gain.value=this.volume*.55;const limiter=c.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=12;this.master.connect(limiter);limiter.connect(c.destination);
-  const buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const data=buffer.getChannelData(0);let smooth=0;for(let i=0;i<data.length;i++){smooth=(smooth+(Math.random()*2-1)*.06)/1.03;data[i]=smooth*4;}this.noiseBuffer=buffer;
-  const noise=c.createBufferSource();noise.buffer=buffer;noise.loop=true;const filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=240;this.ambient=c.createGain();this.ambient.gain.value=.12;noise.connect(filter);filter.connect(this.ambient);this.ambient.connect(this.master);noise.start();
-  const hum=c.createOscillator();hum.frequency.value=50;const hg=c.createGain();hg.gain.value=.025;hum.connect(hg);hg.connect(this.master);hum.start();
-  for(let f=0;f<4;f++){const fan=c.createBufferSource();fan.buffer=buffer;fan.loop=true;const filter=c.createBiquadFilter();filter.type='bandpass';filter.frequency.value=90+f*70;filter.Q.value=.7;const gain=c.createGain();gain.gain.value=f===3?.65:.18;const pan=c.createPanner();pan.panningModel='HRTF';pan.refDistance=3;pan.rolloffFactor=1;pan.positionX.value=f===3?14.4:36;pan.positionY.value=f*5+2;pan.positionZ.value=12;fan.connect(filter);filter.connect(gain);gain.connect(pan);pan.connect(this.master);fan.start();}
-
+  this.ctx=new (window.AudioContext||window.webkitAudioContext)();const c=this.ctx;
+  this.master=c.createGain();this.master.gain.value=this.volume*.55;
+  const limiter=c.createDynamicsCompressor();limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=16;limiter.attack.value=.003;limiter.release.value=.18;
+  this.master.connect(limiter);limiter.connect(c.destination);
+  const buffer=c.createBuffer(1,c.sampleRate*3,c.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  this.noiseBuffer=buffer;
+  // Continuous, floor-local machinery. No vertical panner bleed through ceilings.
+  for(let f=0;f<4;f++){
+   const bed=c.createGain();bed.gain.value=0;bed.connect(this.master);this.floorBeds.push(bed);
+   const layer=(type,freq,q,level)=>{const src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();src.buffer=buffer;src.loop=true;filter.type=type;filter.frequency.value=freq;filter.Q.value=q;gain.gain.value=level;src.connect(filter);filter.connect(gain);gain.connect(bed);src.start(0,f*.47);return gain;};
+   layer('lowpass',190+f*30,.7,.16); // air conditioning rumble
+   const fan=layer('bandpass',480+f*90,.65,.055); // fan blades / air vents
+   layer('highpass',2200,.7,f===3?.026:.009); // server cooling and CRT hiss
+   const lfo=c.createOscillator(),depth=c.createGain();lfo.frequency.value=.7+f*.13;depth.gain.value=.016;lfo.connect(depth);depth.connect(fan.gain);lfo.start();
+   for(const [freq,level] of [[50,.032],[100,.009],[f===3?840:15600,.0015]]){const hum=c.createOscillator(),gain=c.createGain();hum.frequency.value=freq;gain.gain.value=level;hum.connect(gain);gain.connect(bed);hum.start();}
+  }
  }
- setVolume(v){this.volume=v;if(this.master)this.master.gain.setTargetAtTime(v*.55,this.ctx.currentTime,.1);if(this.intro)this.intro.volume=v*.85;}
+ setVolume(v){this.volume=Math.max(0,Math.min(1,v));if(this.master)this.master.gain.setTargetAtTime(this.volume*.55,this.ctx.currentTime,.1);if(this.intro)this.intro.volume=this.volume*.85;}
  briefing(){if(!this.ctx)return;this.intro?.pause();this.intro=new Audio(import.meta.env.BASE_URL+'audio/sasha-intro.mp3');this.intro.volume=this.volume*.85;this.intro.play().catch(()=>{});}
  stopBriefing(){this.intro?.pause();}
- tone(freq,duration=.2,gain=.12,position=null,noise=false){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,src=noise?c.createBufferSource():c.createOscillator();if(noise)src.buffer=this.noiseBuffer;else{src.type='sine';src.frequency.setValueAtTime(freq,t);src.frequency.exponentialRampToValueAtTime(Math.max(20,freq*.6),t+duration);}
- const env=c.createGain();env.gain.setValueAtTime(.001,t);env.gain.linearRampToValueAtTime(gain,t+.01);env.gain.exponentialRampToValueAtTime(.001,t+duration);src.connect(env);
- if(position){const pan=c.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2;pan.maxDistance=45;pan.rolloffFactor=1.4;pan.positionX.value=position.x;pan.positionY.value=position.f*5+1;pan.positionZ.value=position.z;env.connect(pan);pan.connect(this.master);src.onended=()=>{env.disconnect();pan.disconnect();};}else{env.connect(this.master);src.onended=()=>env.disconnect();}src.start();src.stop(t+duration);
+ // One-shot voice with bounded gain, optional floor-local spatialisation and timbre.
+ tone(freq,duration=.2,gain=.12,position=null,noise=false,options={}){
+  if(!this.ctx)return;const c=this.ctx,t=c.currentTime+(options.delay||0),src=noise?c.createBufferSource():c.createOscillator();
+  if(noise){src.buffer=this.noiseBuffer;src.loop=true;}else{src.type=options.wave||'sine';src.frequency.setValueAtTime(freq,t);src.frequency.exponentialRampToValueAtTime(Math.max(20,options.endFreq||freq*.6),t+duration);}
+  const filter=c.createBiquadFilter();filter.type=options.filter||(noise?'lowpass':'allpass');filter.frequency.setValueAtTime(options.cutoff||freq,t);filter.Q.value=options.q||.7;
+  if(options.endCutoff)filter.frequency.exponentialRampToValueAtTime(options.endCutoff,t+duration);
+  const env=c.createGain();env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(Math.min(.8,gain),t+Math.min(.012,duration*.2));env.gain.exponentialRampToValueAtTime(.0001,t+duration);src.connect(filter);filter.connect(env);
+  let pan;
+  if(position){pan=c.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=3;pan.maxDistance=40;pan.rolloffFactor=1.1;pan.positionX.value=position.x;pan.positionY.value=position.f*5+1;pan.positionZ.value=position.z;env.connect(pan);pan.connect(this.master);}else env.connect(this.master);
+  src.onended=()=>{src.disconnect();filter.disconnect();env.disconnect();pan?.disconnect();};src.start(t);src.stop(t+duration+.02);
  }
- scream(){if(!this.ctx)return;const c=this.ctx,t=c.currentTime;
-  for(const [base,formant] of [[185,900],[271,1800],[390,2700]]){const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(base,t);osc.frequency.exponentialRampToValueAtTime(base*2.8,t+.13);osc.frequency.exponentialRampToValueAtTime(base*.65,t+1.4);filter.type='bandpass';filter.frequency.value=formant;filter.Q.value=3;gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.21,t+.035);gain.gain.exponentialRampToValueAtTime(.001,t+1.5);osc.connect(filter);filter.connect(gain);gain.connect(this.master);osc.start(t);osc.stop(t+1.5);osc.onended=()=>{filter.disconnect();gain.disconnect();};}
-  this.tone(45,1.3,.4);this.tone(900,.9,.23,null,true);
+ footstep(e,p){
+  this.stats.steps++;const own=e.actorId===p.id||(!e.actorId&&Math.hypot(e.x-p.x,e.z-p.z)<.65),pos=own?null:e;
+  const crouch=e.crouch||e.crawling,level=crouch?.3:1;
+  this.tone(86+Math.random()*12,.16,.26*level,pos,false,{endFreq:43});
+  this.tone(1800,.095,.24*level,pos,true,{filter:'lowpass',cutoff:1800});
+  this.tone(650,.15,.1*level,pos,true,{filter:'bandpass',cutoff:650,delay:.045});
  }
- update(s,p){if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}this.ambient.gain.setTargetAtTime(.08+p.f*.05,t,.5);
- for(const e of s.events){if(e.id<=this.seen)continue;this.seen=e.id;
- if(e.type==='step')this.tone(95,.12,.08,e,true);
- if(e.type==='donStep'){this.tone(48,.35,.35,e);this.tone(100,.4,.18,e,true);}
- if(e.type==='door')this.tone(120,.55,.4,e,true);
- if(e.type==='metal'){this.tone(430,.8,.4,e);this.tone(69,.9,.3,e,true);}
- if(['fragment','key'].includes(e.type)){this.tone(760,.4,.15,e);setTimeout(()=>this.tone(540,.5,.1,e),130);}
- if(e.type==='lift')this.tone(130,1.8,.12,e);
- if(e.type==='collapse'){this.tone(38,2.8,.65);this.tone(580,.8,.4,null,true);setTimeout(()=>this.tone(160,2,.25),500);}
- if(e.type==='caught'&&e.text===p.id){this.scream();}
- if(e.type==='breath')this.tone(130,.9,.14,e,true);
+ donStep(e){
+  this.stats.donSteps++;this.tone(62,.29,.43,e,false,{endFreq:28});
+  // Inharmonic gliding partials and resonant noise: steel blade scraping steel.
+  this.tone(2450,.54,.19,e,true,{filter:'bandpass',cutoff:2450,endCutoff:950,q:5});
+  this.tone(1730,.48,.075,e,false,{wave:'sawtooth',endFreq:610,filter:'bandpass',cutoff:1700,q:2});
+  this.tone(2870,.37,.035,e,false,{wave:'triangle',endFreq:1320,delay:.06});
  }
+ scream(){
+  if(!this.ctx)return;this.stats.screams++;const c=this.ctx,t=c.currentTime;
+  // Dissonant voice formants, pitch spasms and tremolo; loudness remains limited.
+  for(const [base,formant] of [[153,740],[229,1450],[311,2450]]){
+   const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain(),vibrato=c.createOscillator(),depth=c.createGain();
+   osc.type='sawtooth';osc.frequency.setValueAtTime(base,t);osc.frequency.exponentialRampToValueAtTime(base*3.2,t+.09);osc.frequency.exponentialRampToValueAtTime(base*1.8,t+.65);osc.frequency.exponentialRampToValueAtTime(base*.72,t+2.3);
+   vibrato.frequency.value=29;depth.gain.value=base*.2;vibrato.connect(depth);depth.connect(osc.frequency);
+   filter.type='bandpass';filter.frequency.value=formant;filter.Q.value=2.1;
+   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.26,t+.018);
+   for(let i=1;i<=15;i++)gain.gain.linearRampToValueAtTime(i%2?.12:.24,t+.08+i*.09);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+2.4);
+   osc.connect(filter);filter.connect(gain);gain.connect(this.master);osc.start(t);vibrato.start(t);osc.stop(t+2.4);vibrato.stop(t+2.4);
+   osc.onended=()=>{osc.disconnect();vibrato.disconnect();depth.disconnect();filter.disconnect();gain.disconnect();};
+  }
+  this.tone(65,1.2,.55,null,false,{endFreq:25});
+  this.tone(1600,.25,.46,null,true,{filter:'bandpass',cutoff:1600,q:.8});
+  this.tone(950,2.2,.23,null,true,{filter:'bandpass',cutoff:950,endCutoff:2900,q:.8});
+ }
+ update(s,p){
+  if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;
+  for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}
+  this.floorBeds.forEach((bed,f)=>bed.gain.setTargetAtTime(f===p.f?1:0,t,.3));
+  for(const e of s.events){
+   if(!Number.isFinite(e.id)||e.id<=this.seen)continue;this.seen=e.id;
+   // Never replay stale event history when joining a room or resuming audio.
+   if(Number.isFinite(e.time)&&s.time-e.time>2.5)continue;
+   const sameFloor=e.f===p.f;
+   if(e.type==='caught'&&e.text===p.id){this.scream();continue;}
+   if(e.type==='collapse'){this.tone(38,2.8,.55);this.tone(580,.8,.3,null,true);this.tone(160,2,.2,null,false,{delay:.5});continue;}
+   if(!sameFloor)continue;
+   if(e.type==='step')this.footstep(e,p);
+   if(e.type==='donStep'||e.type==='donStairs')this.donStep(e);
+   if(e.type==='door')this.tone(850,.55,.28,e,true);
+   if(e.type==='metal'){this.tone(430,.8,.3,e);this.tone(1600,.9,.2,e,true);}
+   if(['fragment','key'].includes(e.type)){this.tone(760,.4,.15,e);this.tone(540,.5,.1,e,false,{delay:.13});}
+   if(e.type==='lift')this.tone(130,1.8,.16,e);
+   if(e.type==='liftArrive'){this.tone(740,.55,.18,e);this.tone(990,.65,.09,e,false,{delay:.1});}
+   if(e.type==='breath')this.tone(850,.9,.14,e,true,{filter:'bandpass',cutoff:850});
+  }
  }
 }

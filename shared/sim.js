@@ -14,7 +14,7 @@ export class Game{
  removePlayer(id){delete this.players[id];delete this.inputs[id];if(this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
  ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
  input(id,input){if(this.players[id])this.inputs[id]=input;}
- emit(type,position,text=''){this.events.push({id:++this.eventId,type,...position,text,time:this.time});if(this.events.length>32)this.events.shift();}
+ emit(type,position,text=''){this.events.push({id:++this.eventId,type,actorId:position.id,x:position.x,z:position.z,f:position.f,text,time:this.time});if(this.events.length>32)this.events.shift();}
  noise(p,radius,intensity=1,type='step'){this.noises.push({...p,radius,intensity,expires:this.time+1.5});this.emit(type,p);}
  baseSpeed(){return 2.3*(1+.10*this.count);}
  currentSpeed(){return this.baseSpeed()*(1+Math.min(this.don.chaseTime/20,.40));}
@@ -108,11 +108,16 @@ export class Game{
   else if(d.state==='SEARCH'){
    if(!d.searchGoal||distance(d,d.searchGoal)<.8){const candidates=WORLD.spawns.filter(p=>p.f===d.f&&distance(d,p)<15);d.searchGoal=clone(candidates[Math.floor(this.rand()*candidates.length)]||WORLD.spawns.find(p=>p.f===d.f));}goal=d.searchGoal;
   }else{
-   if(!d.patrolGoal||distance(d,d.patrolGoal)<.8){d.patrolGoal=clone(WORLD.spawns[Math.floor(this.rand()*WORLD.spawns.length)]);d.pauseUntil=this.time+1+this.rand()*2;}
+   if(!d.patrolGoal||distance(d,d.patrolGoal)<.8||(this.count<2&&d.patrolGoal.f!==d.f)){const options=WORLD.spawns.filter(p=>this.count>=2||p.f===d.f);d.patrolGoal=clone(options[Math.floor(this.rand()*options.length)]);d.pauseUntil=this.time+1+this.rand()*2;}
    if(this.time<d.pauseUntil)return;goal=d.patrolGoal;
   }
   if(!goal)return;
-  if(goal.f!==d.f){const stair=WORLD.stairs.find(s=>s.f===d.f&&s.up===(goal.f>d.f));if(distance(d,stair)<.7){const to=d.f+(goal.f>d.f?1:-1),dest=WORLD.stairs.find(s=>s.f===to&&s.up===(goal.f<d.f));d.transition={from:d.f,to,t:0,duration:3,fromX:d.x,fromZ:d.z,x:dest.x,z:dest.z,kind:'stairs'};return;}goal=stair;}
+  if(goal.f!==d.f){
+   if(this.count<2){d.patrolGoal=null;d.lastKnown=null;d.route=[];d.state='PATROL';return;}
+   const stair=WORLD.stairs.filter(s=>s.f===d.f).map(s=>({s,route:path(d,s,this.open)})).filter(q=>q.route.length||distance(d,q.s)<.7).sort((a,b)=>a.route.length-b.route.length)[0]?.s;
+   if(!stair)return;
+   if(distance(d,stair)<.7){const to=d.f+(goal.f>d.f?1:-1),dest=WORLD.stairs.find(s=>s.f===to&&s.up===stair.up);this.emit('donStairs',stair);d.transition={from:d.f,to,t:0,duration:3,fromX:d.x,fromZ:d.z,x:dest.x,z:dest.z,kind:'stairs'};return;}goal=stair;
+  }
   d.repath-=dt;if(d.repath<=0||!d.route.length){d.route=path(d,goal,this.open);d.repath=d.state==='CHASE'?.35:1.5;}
   const next=d.route[0];if(!next)return;const c=cell(next),doorId=id(d.f,c.x,c.z);if(WORLD.floors[d.f][c.z][c.x]==='D'&&!this.open[doorId]){this.open[doorId]=true;this.emit('door',next);}
   const dist=distance(d,next);if(dist<.12){d.route.shift();return;}

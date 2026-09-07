@@ -74,8 +74,8 @@ function ui(dt){if(!state)return;const p=state.players[playerId];if(!p)return;
  const proxy=Object.assign(Object.create(Game.prototype),state);let action=null;try{action=proxy.nearby(p);}catch{}$('#interact').textContent=action?`[ E ] ${action.label}`:p.transition?(p.transition.kind==='lift'?'Лифт движется…':'По аварийной лестнице…'):'';
  if(action?.type==='lift'&&!state.liftBroken)$('#interact').textContent=`[1–4] Этаж · очередь: ${state.lift.queue.map(f=>f+1).join(' → ')||'—'} · ${state.lift.moving?'В пути':state.lift.floor===p.f?'Посадка '+Math.ceil(state.lift.wait)+' с':'[E] Вызвать'}`;
  $('#team-state').textContent=Object.values(state.players).filter(q=>q.id!==playerId).map(q=>`${q.name}: ${q.down?'НУЖНА ПОМОЩЬ':q.f+1+' эт.'}`).join(' · ');
- for(const e of state.events){if(e.id<=lastEvent)continue;lastEvent=e.id;if(e.type==='caught'&&e.text===p.id){show('#scare',true);scareUntil=performance.now()+1500;}else if(e.text&&e.type!=='start'&&e.type!=='caught')toast(e.text);}
- if(performance.now()>scareUntil)show('#scare',false);if(mapOpen)drawMap();
+ for(const e of state.events){if(e.id<=lastEvent)continue;lastEvent=e.id;if(e.type==='caught'&&e.text===p.id){show('#scare',true);scareUntil=performance.now()+2400;}else if(e.text&&e.type!=='start'&&e.type!=='caught')toast(e.text);}
+ const scaring=performance.now()<scareUntil;show('#scare',scaring);if(state.phase==='lost')show('#ending',!scaring);if(mapOpen)drawMap();
 }
 let last=performance.now();function frame(now){const elapsed=Math.min((now-last)/1000,.5),dt=Math.min(elapsed,.1);last=now;
  if(game){game.input(playerId,input());if(document.pointerLockElement){accumulator+=elapsed;while(accumulator>=.025){game.tick(.025);accumulator-=.025;}}state=game.snapshot();}

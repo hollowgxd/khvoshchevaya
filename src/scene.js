@@ -97,7 +97,16 @@ export class View{
   const head=new THREE.Group();head.position.set(.18,2.65,-.38);head.rotation.z=-.3;body.add(head);
   const skull=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),this.mat(0x9d9c8e));skull.scale.set(.8,1.22,.8);head.add(skull);
   const tex=new THREE.TextureLoader().load(import.meta.env.BASE_URL+'images/don-face.png');tex.colorSpace=THREE.SRGBColorSpace;
-  const face=new THREE.Mesh(new THREE.PlaneGeometry(.92,1.12),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));face.position.z=-.4;face.rotation.y=Math.PI;head.add(face);
+  // Portrait projected over the curved FRONT half of an oval skull, never a billboard.
+  const faceGeometry=new THREE.SphereGeometry(.485,36,28,Math.PI,Math.PI),vertices=faceGeometry.attributes.position,uv=faceGeometry.attributes.uv;
+  for(let i=0;i<vertices.count;i++)uv.setXY(i,.5-vertices.getX(i)/.97*.8,.5+vertices.getY(i)/.97*.8);
+  const face=new THREE.Mesh(faceGeometry,new THREE.MeshStandardMaterial({map:tex,roughness:1}));face.scale.copy(skull.scale);face.name='curved-face';head.add(face);
+  // Long grey strands on rear and temples. Curves are real geometry with depth.
+  const strands=[];
+  for(let i=0;i<56;i++){const angle=(i/55)*Math.PI,x=Math.cos(angle)*.34,z=Math.sin(angle)*.34;
+   const length=.95+(i%9)*.065;const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x*.7,.47,z*.7),new THREE.Vector3(x*1.12,.12,z+.08),new THREE.Vector3(x*1.25,-.4,z+.13),new THREE.Vector3(x*1.17+Math.sin(i)*.045,-length,z+.04)]);
+   strands.push(new THREE.TubeGeometry(curve,12,.009+(i%3)*.003,4,false));}
+  const hair=new THREE.Mesh(mergeGeometries(strands),this.mat(0x92928d));hair.name='grey-hair';head.add(hair);for(const g of strands)g.dispose();
   for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.43,2.14,0);body.add(arm);bone(arm,side*.13,-.5,-.1,.15,1.1,.17,0x77776c).rotation.z=side*.3;bone(arm,side*.3,-1.24,-.28,.12,.75,.14,0x99988a).rotation.x=-.4;for(let i=0;i<4;i++)bone(arm,side*.3+(i-1.5)*.065,-1.8,-.4,.035,.5+i*.04,.035,0xaaa695);root.limbs.push(arm);
    const leg=new THREE.Group();leg.position.set(side*.19,1.2,0);body.add(leg);bone(leg,side*.13,-.35,.16,.18,.85,.23,0x4d4e47).rotation.x=-.55;bone(leg,side*.17,-.88,.28,.12,.65,.18,0x818073).rotation.x=.5;root.limbs.push(leg);}
   return root;
