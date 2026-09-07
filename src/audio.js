@@ -16,6 +16,10 @@ export class Sound {
  const env=c.createGain();env.gain.setValueAtTime(.001,t);env.gain.linearRampToValueAtTime(gain,t+.01);env.gain.exponentialRampToValueAtTime(.001,t+duration);src.connect(env);
  if(position){const pan=c.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2;pan.maxDistance=45;pan.rolloffFactor=1.4;pan.positionX.value=position.x;pan.positionY.value=position.f*5+1;pan.positionZ.value=position.z;env.connect(pan);pan.connect(this.master);src.onended=()=>{env.disconnect();pan.disconnect();};}else{env.connect(this.master);src.onended=()=>env.disconnect();}src.start();src.stop(t+duration);
  }
+ scream(){if(!this.ctx)return;const c=this.ctx,t=c.currentTime;
+  for(const [base,formant] of [[185,900],[271,1800],[390,2700]]){const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(base,t);osc.frequency.exponentialRampToValueAtTime(base*2.8,t+.13);osc.frequency.exponentialRampToValueAtTime(base*.65,t+1.4);filter.type='bandpass';filter.frequency.value=formant;filter.Q.value=3;gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.21,t+.035);gain.gain.exponentialRampToValueAtTime(.001,t+1.5);osc.connect(filter);filter.connect(gain);gain.connect(this.master);osc.start(t);osc.stop(t+1.5);osc.onended=()=>{filter.disconnect();gain.disconnect();};}
+  this.tone(45,1.3,.4);this.tone(900,.9,.23,null,true);
+ }
  update(s,p){if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}this.ambient.gain.setTargetAtTime(.08+p.f*.05,t,.5);
  for(const e of s.events){if(e.id<=this.seen)continue;this.seen=e.id;
  if(e.type==='step')this.tone(95,.12,.08,e,true);
@@ -25,7 +29,7 @@ export class Sound {
  if(['fragment','key'].includes(e.type)){this.tone(760,.4,.15,e);setTimeout(()=>this.tone(540,.5,.1,e),130);}
  if(e.type==='lift')this.tone(130,1.8,.12,e);
  if(e.type==='collapse'){this.tone(38,2.8,.65);this.tone(580,.8,.4,null,true);setTimeout(()=>this.tone(160,2,.25),500);}
- if(e.type==='caught'&&e.text===p.id){this.tone(53,.8,.8);this.tone(790,.45,.55,null,true);}
+ if(e.type==='caught'&&e.text===p.id){this.scream();}
  if(e.type==='breath')this.tone(130,.9,.14,e,true);
  }
  }

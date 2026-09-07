@@ -20,7 +20,7 @@ wss.on('connection',(ws,req)=>{
   if(!room.game.addPlayer(pid,m.name)){room=null;return send(ws,{type:'error',message:'Комната заполнена или игра уже началась.'});}
   room.clients.set(pid,ws);send(ws,{type:'joined',id:pid,room:room.code});state(room);
  }else if(m.type==='ready'&&room){room.game.ready(pid,!!m.ready);state(room);}
- else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;room.game.input(pid,input);}
+ else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;if(Number.isInteger(m.input?.floor)&&m.input.floor>=0&&m.input.floor<4)input.floor=m.input.floor;room.game.input(pid,input);}
  }catch{send(ws,{type:'error',message:'Некорректное сообщение.'});}});
  ws.on('close',()=>{clearInterval(budgetTimer);if(room){room.clients.delete(pid);room.game.removePlayer(pid);if(!room.clients.size)rooms.delete(room.code);else{if(room.game.phase==='lobby'&&Object.values(room.game.players).every(p=>p.ready))room.game.ready(Object.keys(room.game.players)[0],true);state(room);}}});
  ws.on('error',()=>{});

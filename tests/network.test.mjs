@@ -13,7 +13,7 @@ test('four browser-compatible clients share lobby, inputs, match state and disco
   for(let i=1;i<4;i++){const ws=await connect();ws.send(JSON.stringify({type:'join',name:'Peer'+i,code:join.room}));await wait(ws,m=>m.type==='joined');}
   for(let i=0;i<3;i++)clients[i].send(JSON.stringify({type:'ready',ready:true}));await delay(100);assert.ok(!a.messages.some(m=>m.type==='state'&&m.state.phase==='playing'));
   clients[3].send(JSON.stringify({type:'ready',ready:true}));for(const c of clients){const s=await wait(c,m=>m.type==='state'&&m.state.phase==='playing');assert.equal(Object.keys(s.state.players).length,4);assert.equal(s.state.fragments.length,10);}
-  a.send(JSON.stringify({type:'input',input:{forward:true,yaw:0,pitch:0}}));await delay(400);const latest=a.messages.filter(m=>m.type==='state').at(-1);assert.ok(latest.state.players[join.id].z<24);
+  a.send(JSON.stringify({type:'input',input:{forward:true,yaw:0,pitch:0}}));await delay(2200);const latest=a.messages.filter(m=>m.type==='state').at(-1);assert.ok(latest.state.players[join.id].z<7.1);a.send(JSON.stringify({type:'input',input:{floor:2}}));await wait(a,m=>m.type==='state'&&m.state.lift.queue.includes(2));
   const late=await connect();late.send(JSON.stringify({type:'join',name:'Fifth',code:join.room}));assert.equal((await wait(late,m=>m.type==='error')).type,'error');
   clients[3].close();await wait(a,m=>m.type==='state'&&m.state.phase==='playing'&&Object.keys(m.state.players).length===3);
  }finally{for(const ws of clients)ws.close();child.kill();}

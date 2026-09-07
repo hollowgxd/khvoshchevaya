@@ -1,4 +1,4 @@
-export const SIZE=21, CELL=2.4, FLOOR_HEIGHT=5;
+export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5;
 export const FLOOR_NAMES=['Приёмная / администрация','Открытый офис','Архив / технические помещения','Серверная / режимная зона'];
 export const POSTERS=[
  'ТОТАЛЬНАЯ БУЗА\nНЕ ЗАМЕНЯЕТ\nЗАЯВКУ В ПОДДЕРЖКУ.',
@@ -15,8 +15,8 @@ export const POSTERS=[
  'НЕ ПРИХОДИТЕ\nНА СОВЕЩАНИЕ.'
 ];
 export function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-export const pos=(x,z,f=0)=>({x:x*CELL,z:z*CELL,f});
-export const cell=p=>({x:Math.round(p.x/CELL),z:Math.round(p.z/CELL)});
+export const pos=(x,z,f=0)=>({x:x*CELL_X,z:z*CELL,f});
+export const cell=p=>({x:Math.round(p.x/CELL_X),z:Math.round(p.z/CELL)});
 export const id=(f,x,z)=>`${f}:${x}:${z}`;
 export const distance=(a,b)=>a.f===b.f?Math.hypot(a.x-b.x,a.z-b.z):Infinity;
 export function makeWorld(){
@@ -52,7 +52,9 @@ export function makeWorld(){
   const hideCoords=[[2,6],[18,6],[8,14],[18,18],[2,18]];
   for(const [x,z] of hideCoords){g[z][x]='.';hides.push({...pos(x,z,f),id:`hide-${f}-${x}-${z}`,kind:x===2&&z===18?'кабинка':'шкаф'});reserved.add(`${x},${z}`);}
   for(const [x,z] of [[2,10],[18,10]]){g[z][x]='.';stairs.push({...pos(x,z,f),id:`stairs-${f}-${x}`,up:x===2});reserved.add(`${x},${z}`);}
-  g[10][10]='.';elevators.push({...pos(10,10,f),id:`lift-${f}`});reserved.add('10,10');
+  for(let z=1;z<=3;z++)for(let x=9;x<=11;x++){g[z][x]='.';reserved.add(`${x},${z}`);}
+  for(let z=3;z<=10;z++)g[z][10]='.';
+  elevators.push({...pos(10,2,f),id:`lift-${f}`});
   // Fixed furniture arrangements; no random layout generation.
   const layouts=[
    [[3,4,'desk'],[8,3,'desk'],[10,5,'desk'],[15,5,'desk'],[18,3,'plant'],[8,10,'reception'],[12,10,'chair'],[14,10,'chair'],[7,2,'vending'],[10,14,'cabinet'],[15,15,'desk'],[18,14,'plant'],[6,18,'crate']],
@@ -68,12 +70,12 @@ export function makeWorld(){
   for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),text:POSTERS[(f*3+i)%POSTERS.length]});
   floors.push(g);
  }
- return {floors,spawns,hides,doors,props,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,10,0)};
+ return {floors,spawns,hides,doors,props,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
 }
 export const WORLD=makeWorld();
 export function walkable(f,x,z,open={},ignoreDoors=false){const t=WORLD.floors[f]?.[z]?.[x];return !!t&&t!=='#'&&t!=='B'&&(t!=='D'||ignoreDoors||open[id(f,x,z)]);}
-export function fits(p,open){const r=.24;return [[-r,-r],[r,-r],[-r,r],[r,r]].every(([x,z])=>walkable(p.f,Math.round((p.x+x)/CELL),Math.round((p.z+z)/CELL),open));}
-export function sight(a,b,open){if(a.f!==b.f)return false;const d=distance(a,b);for(let i=1;i<d/.3;i++){const t=i/(d/.3),x=Math.round((a.x+(b.x-a.x)*t)/CELL),z=Math.round((a.z+(b.z-a.z)*t)/CELL);if(!walkable(a.f,x,z,open))return false;}return true;}
+export function fits(p,open){const r=.24;return [[-r,-r],[r,-r],[-r,r],[r,r]].every(([x,z])=>walkable(p.f,Math.round((p.x+x)/CELL_X),Math.round((p.z+z)/CELL),open));}
+export function sight(a,b,open){if(a.f!==b.f)return false;const d=distance(a,b);for(let i=1;i<d/.3;i++){const t=i/(d/.3),x=Math.round((a.x+(b.x-a.x)*t)/CELL_X),z=Math.round((a.z+(b.z-a.z)*t)/CELL);if(!walkable(a.f,x,z,open))return false;}return true;}
 export function path(a,b,open={},ignoreDoors=true){
  if(a.f!==b.f)return [];
  const s=cell(a),t=cell(b),q=[s],seen=new Map([[`${s.x},${s.z}`,null]]);let end=null;

@@ -1,9 +1,9 @@
-import {WORLD,CELL,cell,distance,id,fits,path,sight,rng} from './world.js';
+import {WORLD,CELL,CELL_X,cell,distance,id,fits,path,sight,rng} from './world.js';
 export const STATES={PATROL:'ПАТРУЛЬ',SUSPICIOUS:'ПОДОЗРЕНИЕ',INVESTIGATE:'ИССЛЕДУЕТ ШУМ',SEARCH:'ПОИСК',CONFIRM:'ПРИСМАТРИВАЕТСЯ',CHASE:'ПОГОНЯ',LOST:'ПОТЕРЯЛ СЛЕД',HIDE:'ПРОВЕРЯЕТ УКРЫТИЕ'};
 const clone=o=>({...o});
 export class Game{
  constructor(seed=Date.now()){
-  this.rand=rng(seed);this.seed=seed;this.time=0;this.phase='lobby';this.players={};this.inputs={};this.open={};this.count=0;this.key=false;this.liftBroken=false;this.events=[];this.eventId=0;this.noises=[];
+  this.rand=rng(seed);this.seed=seed;this.time=0;this.phase='lobby';this.players={};this.inputs={};this.open={};this.count=0;this.key=false;this.liftBroken=false;this.lift={floor:0,queue:[],direction:1,wait:3,moving:false,to:null,t:0,duration:0};this.events=[];this.eventId=0;this.noises=[];
   const groups=[0,1,2,3].map(f=>WORLD.spawns.filter(s=>s.f===f).sort(()=>0));
   const chosen=[];for(const group of groups){for(let k=0;k<2;k++)chosen.push(group.splice(Math.floor(this.rand()*group.length),1)[0]);}
   const remaining=groups.flat();while(chosen.length<10)chosen.push(remaining.splice(Math.floor(this.rand()*remaining.length),1)[0]);
@@ -29,20 +29,42 @@ export class Game{
   add('final',WORLD.final,this.count<10?'Паяльная · нужен полный Талмуд':!this.key?'Паяльная · нужен ключ':'Открыть паяльную · применить Математику',2.3);
   for(const q of WORLD.doors)add('door',q,this.open[q.id]?'Закрыть дверь':'Открыть дверь · Shift: резко',2.2);
   for(const q of WORLD.hides)add('hide',q,`Спрятаться · ${q.kind}`,1.65);
-  for(const q of WORLD.stairs)if(q.up?p.f<3:p.f>0)add('stairs',q,`Лестница · ${q.up?'вверх':'вниз'} на ${p.f+(q.up?2:0)} этаж`,1.9);
-  for(const q of WORLD.elevators)add('lift',q,this.liftBroken?'Лифт уничтожен. Ищите лестницу.':'Лифт · E вверх / Q вниз',1.9);
+  for(const q of WORLD.stairs)add('stairs',q,'Лестничная клетка · E вверх / Q вниз',1.9);
+  for(const q of WORLD.elevators)add('lift',q,this.liftBroken?'Лифт уничтожен. Ищите лестницу.':'Панель лифта · кнопки 1–4 / E вызвать',3);
   choices.sort((a,b)=>(a.type==='revive'?-10:a.d)-(b.type==='revive'?-10:b.d));return choices[0]||null;
  }
- transition(p,to,kind){if(to<0||to>3||p.transition)return;const target=kind==='lift'?WORLD.elevators[to]:WORLD.stairs.find(s=>s.f===to&&s.up===(to>p.f?false:true));p.transition={from:p.f,to,t:0,duration:kind==='lift'?2.6:3,kind,fromX:p.x,fromZ:p.z,x:target.x+(kind==='lift'?1.4:(to>p.f?-2.4:2.4)),z:target.z};this.noise(p,kind==='lift'?18:5,1,kind==='lift'?'lift':'step');}
+ transition(p,to,kind){if(to<0||to>3||p.transition)return;const target=kind==='lift'?WORLD.elevators[to]:WORLD.stairs.filter(s=>s.f===to).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];p.transition={from:p.f,to,t:0,duration:kind==='lift'?2.6:3,kind,fromX:p.x,fromZ:p.z,x:target.x+(kind==='lift'?0:(target.up?2.4:-2.4)),z:target.z};this.noise(p,kind==='lift'?18:5,1,kind==='lift'?'lift':'step');}
  interact(p,input){const a=this.nearby(p);if(!a)return;
   if(a.type==='fragment'){a.item.taken=true;this.count++;this.emit('fragment',a.item,`Талмуд: ${this.count} / 10`);this.noise(p,8);if(this.count===9){this.liftBroken=true;this.emit('collapse',p,'ЛИФТ УНИЧТОЖЕН. Теперь только лестницы.');this.noise(p,60,4,'metal');}if(this.count===10)this.emit('finalReady',p,'Математика найдена. Паяльная — на четвёртом.');}
   if(a.type==='key'){this.key=true;this.emit('key',p,'Ключ Саши найден. Не потеряйте себя.');}
   if(a.type==='hide'){p.hidden=a.item.id;p.x=a.item.x;p.z=a.item.z;const d=this.don;if(d.target===p.id&&d.state==='CHASE'&&sight(d,p,this.open)){d.seenHide={id:p.hidden,pid:p.id,until:this.time+14};d.lastKnown=clone(p);d.state='HIDE';d.until=this.time+3;}}
   if(a.type==='unhide'){p.hidden=null;p.x+=.65;}
   if(a.type==='door'){const occupied=Object.values(this.players).some(q=>distance(q,a.item)<.85)||distance(this.don,a.item)<.85;if(!this.open[a.item.id]||!occupied){this.open[a.item.id]=!this.open[a.item.id];this.noise(p,input.sprint?24:5,input.sprint?2:1,'door');}}
-  if(a.type==='stairs')this.transition(p,p.f+(a.item.up?1:-1),'stairs');
-  if(a.type==='lift'&&!this.liftBroken)this.transition(p,input.lower?Math.max(0,p.f-1):(p.f+1)%4,'lift');
+  if(a.type==='stairs')this.transition(p,p.f+(input.lower?-1:1),'stairs');
+  if(a.type==='lift'&&!this.liftBroken)this.callLift(p.f);
   if(a.type==='final'&&this.count===10&&this.key){this.phase='won';this.emit('win',p,'НОВАЯ МАТЕМАТИКА РАЗВЁРНУТА.');}
+ }
+ canMove(p,q){if(!fits(q,this.open))return false;const e=WORLD.elevators[p.f],l=this.lift;
+  const inside=v=>Math.abs(v.x-e.x)<2.2&&Math.abs(v.z-e.z)<2.2;
+  // Solid cabin sides/back; front opens only when the shared car is here.
+  if(inside(p)!==inside(q)){if(l.moving||l.floor!==p.f||this.liftBroken)return false;if(Math.min(p.z,q.z)<e.z+2.05)return false;}
+  return true;
+ }
+ callLift(floor){if(this.liftBroken)return;const l=this.lift;if(floor===l.floor&&!l.moving)return;if(!l.queue.includes(floor))l.queue.push(floor);}
+ selectFloor(p,floor){if(!Number.isInteger(floor)||floor<0||floor>3||p.down||p.hidden||p.transition||this.liftBroken)return;const l=this.lift;if(l.moving||p.f!==l.floor||distance(p,WORLD.elevators[p.f])>2.6)return;this.callLift(floor);}
+ updateLift(dt){const l=this.lift;if(this.liftBroken&&!l.moving){l.queue=[];return;}
+  if(l.moving){l.t+=dt;if(l.t>=l.duration){l.floor=l.to;l.moving=false;l.to=null;l.wait=3;l.queue=l.queue.filter(f=>f!==l.floor);this.emit('liftArrive',WORLD.elevators[l.floor],`Этаж ${l.floor+1}`);}return;}
+  if(!l.queue.length){l.wait=3;return;}l.wait-=dt;if(l.wait>0)return;
+  let ahead=l.queue.filter(f=>(f-l.floor)*l.direction>0);if(!ahead.length){l.direction*=-1;ahead=l.queue.filter(f=>(f-l.floor)*l.direction>0);}const to=ahead.sort((a,b)=>Math.abs(a-l.floor)-Math.abs(b-l.floor))[0];if(to===undefined){l.queue=[];return;}
+  l.to=to;l.moving=true;l.t=0;l.duration=1.2+Math.abs(to-l.floor)*2;
+  for(const p of Object.values(this.players))if(!p.down&&!p.hidden&&!p.transition&&p.f===l.floor&&distance(p,WORLD.elevators[l.floor])<2.6){p.transition={from:p.f,to,t:0,duration:l.duration,kind:'lift',fromX:p.x,fromZ:p.z,x:p.x,z:p.z};}
+  this.noise(WORLD.elevators[l.floor],18,1,'lift');
+ }
+ recoverDon(dt){const d=this.don;if(d.transition)return;const moving=['CHASE','INVESTIGATE','LOST','HIDE'].includes(d.state)||d.route.length;
+  const old=d.progress; if(!old||old.f!==d.f||Math.hypot(d.x-old.x,d.z-old.z)>.35){d.progress={x:d.x,z:d.z,f:d.f};d.stuck=0;return;}
+  d.stuck=moving?(d.stuck||0)+dt:0;if(d.stuck<5&&fits(d,this.open))return;
+  const origin=cell(d),candidates=[];for(let r=1;r<=3;r++)for(let z=-r;z<=r;z++)for(let x=-r;x<=r;x++){const q={x:(origin.x+x)*CELL_X,z:(origin.z+z)*CELL,f:d.f};if(distance(d,q)>.5&&fits(q,this.open)&&!Object.values(this.players).some(p=>distance(p,q)<1.8))candidates.push(q);}
+  candidates.sort((a,b)=>distance(d,a)-distance(d,b));if(candidates.length){Object.assign(d,candidates[0]);d.route=[];d.repath=0;d.progress=null;d.stuck=0;this.emit('donStep',d);}
  }
  tick(dt){
   if(this.phase!=='playing')return;dt=Math.min(dt,.1);this.time+=dt;this.noises=this.noises.filter(n=>n.expires>this.time);
@@ -52,17 +74,18 @@ export class Game{
    if(p.down){p.revive=0;continue;}
    p.crawl=!!i.crawl;p.moving=false;
    if(i.flash&&!p.prevFlash)p.flash=!p.flash;p.prevFlash=!!i.flash;
+   if(i.floor!==p.prevFloor)this.selectFloor(p,i.floor);p.prevFloor=i.floor;
    if(i.interact&&!p.prevInteract)this.interact(p,i);p.prevInteract=!!i.interact;
    if(i.throw&&!p.prevThrow&&!p.hidden){const q={f:p.f,x:p.x-Math.sin(p.yaw)*7,z:p.z-Math.cos(p.yaw)*7};if(sight(p,q,this.open))this.noise(q,22,2,'metal');else this.noise(p,18,2,'metal');}p.prevThrow=!!i.throw;
    let sprint=false;
    if(!p.hidden&&!p.transition){let x=Number(i.right||0)-Number(i.left||0),z=Number(i.back||0)-Number(i.forward||0);const l=Math.hypot(x,z);if(l){x/=l;z/=l;p.moving=true;sprint=!!i.sprint&&!i.crawl&&p.stamina>0&&p.exhausted<=0;const speed=this.currentSpeed()*(i.crawl?.4:sprint?1.2:.8),dx=(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*speed*dt,dz=(-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z)*speed*dt;
-    if(fits({...p,x:p.x+dx},this.open))p.x+=dx;if(fits({...p,z:p.z+dz},this.open))p.z+=dz;
+    if(this.canMove(p,{...p,x:p.x+dx}))p.x+=dx;if(this.canMove(p,{...p,z:p.z+dz}))p.z+=dz;
     p.steps+=dt;if(!i.crawl&&p.steps>(sprint?.26:.6)){p.steps=0;this.noise(p,sprint?22:4,sprint?2:1,'step');}
    }}
    p.sprinting=sprint;if(sprint){p.stamina=Math.max(0,p.stamina-19*dt);if(!p.stamina){p.exhausted=3.5;this.noise(p,5,1,'breath');}}else{p.exhausted=Math.max(0,p.exhausted-dt);if(!p.exhausted)p.stamina=Math.min(100,p.stamina+12*dt);}
    const a=this.nearby(p);if(i.interact&&a?.type==='revive'&&!p.moving){p.revive+=dt;if(p.revive>=5){a.item.down=false;a.item.invulnerable=4;a.item.stamina=65;p.revive=0;this.emit('revive',a.item,`${a.item.name} снова в строю.`);this.noise(p,5);}}else p.revive=0;
   }
-  if(this.time>20)this.updateDon(dt);
+  this.updateLift(dt);if(this.time>20){this.updateDon(dt);this.recoverDon(dt);}
   const ps=Object.values(this.players);if(ps.length&&ps.every(p=>p.down)){this.phase='lost';this.emit('lost',this.don,'Совещание окончено.');}
  }
  catch(p){p.down=true;p.hidden=null;p.revive=0;this.don.attack=0;this.don.target=null;this.don.state='SEARCH';this.don.until=this.time+5;this.emit('caught',p,p.id);}
@@ -93,8 +116,8 @@ export class Game{
   d.repath-=dt;if(d.repath<=0||!d.route.length){d.route=path(d,goal,this.open);d.repath=d.state==='CHASE'?.35:1.5;}
   const next=d.route[0];if(!next)return;const c=cell(next),doorId=id(d.f,c.x,c.z);if(WORLD.floors[d.f][c.z][c.x]==='D'&&!this.open[doorId]){this.open[doorId]=true;this.emit('door',next);}
   const dist=distance(d,next);if(dist<.12){d.route.shift();return;}
-  d.speed=this.currentSpeed()*(d.state==='PATROL'?.55:d.state==='SEARCH'?.75:1);const step=Math.min(dist,d.speed*dt);d.yaw=Math.atan2(-(next.x-d.x),-(next.z-d.z));d.x+=(next.x-d.x)/dist*step;d.z+=(next.z-d.z)/dist*step;
+  d.speed=this.currentSpeed()*(d.state==='PATROL'?.55:d.state==='SEARCH'?.75:1);const step=Math.min(dist,d.speed*dt);d.yaw=Math.atan2(-(next.x-d.x),-(next.z-d.z));const nx=d.x+(next.x-d.x)/dist*step,nz=d.z+(next.z-d.z)/dist*step;if(fits({...d,x:nx,z:nz},this.open)){d.x=nx;d.z=nz;}else{d.route=[];d.repath=0;}
   d.foot=(d.foot||0)+dt;if(d.foot>.8){d.foot=0;this.emit('donStep',d);}
  }
- snapshot(){const {players,phase,fragments,count,key,keyPos,liftBroken,open,don,time,events,seed}=this;return {players,phase,fragments,count,key,keyPos,liftBroken,open,don,time,events,seed};}
+ snapshot(){const {players,phase,fragments,count,key,keyPos,liftBroken,lift,open,don,time,events,seed}=this;return {players,phase,fragments,count,key,keyPos,liftBroken,lift,open,don,time,events,seed};}
 }
