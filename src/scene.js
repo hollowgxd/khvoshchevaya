@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,POSTERS,FLOOR_NAMES} from '../shared/world.js';
+import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,POSTER_ASSETS,FLOOR_NAMES} from '../shared/world.js';
 const palettes=[{wall:0x777a68,floor:0x464c43,accent:0xb2b785},{wall:0x647577,floor:0x303d3f,accent:0x9db7b6},{wall:0x717252,floor:0x3d4230,accent:0xb1b67b},{wall:0x40575b,floor:0x253235,accent:0x87b8ab}];
 export class View{
  constructor(container){
@@ -9,7 +9,7 @@ export class View{
   const sun=new THREE.DirectionalLight(0xccd2af,1.25);sun.position.set(12,30,-15);this.scene.add(sun);
   this.flash=new THREE.SpotLight(0xf3e6bf,48,29,.58,.62,1.1);this.flash.position.set(0,0,0);this.scene.add(this.flash,this.flash.target);
   this.localLight=new THREE.PointLight(0xb1c3b0,7,13,1.5);this.scene.add(this.localLight);
-  this.materials=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.pools=[];this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.failureSet=false;
+  this.materials=new Map();this.posterTextures=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.pools=[];this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.failureSet=false;
   this.build();this.monster=this.makeDon();this.scene.add(this.monster);this.monster.visible=false;
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
@@ -18,6 +18,10 @@ export class View{
  text(text,w=2,h=1.2,bg='#d1cdb6',fg='#252f29'){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=384;const c=canvas.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,768,384);c.fillStyle=fg;const digit=/^[1-4]$/.test(text);c.font=digit?'bold 260px monospace':'bold 32px monospace';c.textAlign='center';const lines=text.split('\n');for(let i=0;i<lines.length;i++)c.fillText(lines[i],384,(digit?285:160)+(i-(lines.length-1)/2)*43);c.font='13px monospace';if(!digit)c.fillText('ХВОЩЕВАЯ  /  ВНУТРЕННИЙ ДОКУМЕНТ',384,350);c.strokeStyle=fg;c.strokeRect(22,22,724,340);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));return mesh;
+ }
+ poster(asset,w=1.15,h=.8){
+  let texture=this.posterTextures.get(asset);if(!texture){texture=new THREE.TextureLoader().load(import.meta.env.BASE_URL+asset);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=this.renderer.capabilities.getMaxAnisotropy();this.posterTextures.set(asset,texture);}
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
  }
  pool(group,x,z,color){if(!this.poolTexture){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(220,236,186,.18)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);this.poolTexture=new THREE.CanvasTexture(c);}const plane=new THREE.Mesh(new THREE.PlaneGeometry(11,11),new THREE.MeshBasicMaterial({map:this.poolTexture,transparent:true,depthWrite:false,color}));plane.rotation.x=-Math.PI/2;plane.position.set(x,.012,z);group.add(plane);}
  build(){for(let f=0;f<4;f++){
@@ -53,7 +57,7 @@ export class View{
   for(let n=0;n<4;n++){const button=this.text(String(n+1),.48,.48,'#353b40','#e2ded0');button.position.set(.85+(n%2)*.62,1.7-Math.floor(n/2)*.62,-2.2);cabin.add(button);this.liftButtons.push({mesh:button,f,n,active:false});}
   const bathroom=this.text('САНУЗЕЛ\nНЕ СМЫВАЙТЕ МАТЕМАТИКУ',2,.65);bathroom.position.set(2*CELL_X,2.7,15*CELL-.15);g.add(bathroom);
   const floorSign=this.text(`ХВОЩЕВАЯ / ${f+1}\n${FLOOR_NAMES[f].toUpperCase()}`,4,1,'#b4ba9d','#1c3931');floorSign.position.set(10*CELL_X,2.4,8*CELL-1.22);g.add(floorSign);
-  for(let i=0;i<4;i++){const note=this.text(POSTERS[(f*3+i)%POSTERS.length],1.15,.8);note.position.set((3+i*4)*CELL_X,1.7,.02+CELL);g.add(note);}
+  for(let i=0;i<4;i++){const note=this.poster(POSTER_ASSETS[(f*4+i)%POSTER_ASSETS.length]);note.position.set((3+i*4)*CELL_X,1.7,.02+CELL);g.add(note);}
   if(f===0){
    const glass=new THREE.Mesh(new THREE.BoxGeometry(.045,2.8,3.6),new THREE.MeshStandardMaterial({color:0x86a49a,transparent:true,opacity:.18,roughness:.2,depthWrite:false}));glass.position.set(12*CELL_X,1.4,3*CELL);g.add(glass);this.box(g,12*CELL_X,2.85,3*CELL,.07,.07,3.7,0x304d40);
    for(let n=0;n<3;n++)this.box(g,(5+n*.7)*CELL_X,1.3,2*CELL,.27,1.1,.12,[0x544f38,0x3e4f3f,0x596058][n]);

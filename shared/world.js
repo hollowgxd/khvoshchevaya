@@ -1,18 +1,17 @@
 export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5;
 export const FLOOR_NAMES=['Приёмная / администрация','Открытый офис','Архив / технические помещения','Серверная / режимная зона'];
-export const POSTERS=[
- 'ТОТАЛЬНАЯ БУЗА\nНЕ ЗАМЕНЯЕТ\nЗАЯВКУ В ПОДДЕРЖКУ.',
- 'СООБЩАЙТЕ О\nНЕСАНКЦИОНИРОВАННОЙ\nГЕОМЕТРИИ.',
- 'ПЯТОГО ЭТАЖА\nНЕ СУЩЕСТВУЕТ.',
- 'НЕ ОБСУЖДАЙТЕ\nМАТЕМАТИКУ\nС СЕРВЕРНОЙ.',
- 'ЕСЛИ КОРИДОР ИЗОГНУЛСЯ,\nВЕРНИТЕСЬ\nНА РАБОЧЕЕ МЕСТО.',
- 'ХВОЩА НЕ КОРМИТЬ.\nДАЖЕ ПО ЗАЯВКЕ.',
- 'РУКОВОДСТВО\nВ КУРСЕ БУЗЫ.',
- 'ОБЖИМАЙТЕ\nПО СТАНДАРТУ.\nНЕ ПО НАКАЗУ.',
- 'СЕРВЕР 12\nТРЕБУЕТ ПЕРЕЗАГРУЗКИ.',
- 'СЕРВЕР 12\nОТКАЗАЛСЯ\nОТ ПЕРЕЗАГРУЗКИ.',
- 'СЕРВЕР 12\nПРИГЛАШАЕТ\nНА СОВЕЩАНИЕ.',
- 'НЕ ПРИХОДИТЕ\nНА СОВЕЩАНИЕ.'
+// Atmospheric wall art only. Functional labels (floor, lift, stairs) are built separately.
+export const POSTER_ASSETS=[
+ 'assets/posters/poster-01.jpg',
+ 'assets/posters/poster-02.jpg',
+ 'assets/posters/poster-03.jpg',
+ 'assets/posters/poster-04.jpg',
+ 'assets/posters/poster-05.jpg',
+ 'assets/posters/poster-06.png',
+ 'assets/posters/poster-07.jpg',
+ 'assets/posters/poster-08.png',
+ 'assets/posters/poster-09.jpg',
+ 'assets/posters/poster-10.png'
 ];
 export function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 export const pos=(x,z,f=0)=>({x:x*CELL_X,z:z*CELL,f});
@@ -67,7 +66,7 @@ export function makeWorld(){
   }
   // Keep soldering room and starting area navigable.
   if(f===3){g[3][18]='.';g[3][17]='.';}
-  for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),text:POSTERS[(f*3+i)%POSTERS.length]});
+  for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),asset:POSTER_ASSETS[(f*4+i)%POSTER_ASSETS.length]});
   floors.push(g);
  }
  return {floors,spawns,hides,doors,props,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
