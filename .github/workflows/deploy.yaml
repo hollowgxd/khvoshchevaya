@@ -1,0 +1,139 @@
+name: Deploy PR
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+# На сервер одновременно выкатывается только один PR.
+concurrency:
+  group: khvoshchevaya-staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Не даём серверные секреты PR-ам из форков.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Install SSH tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass rsync
+
+      - name: Add server to known hosts
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -p "${PORT:-22}" "$HOST" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Create release directory
+        env:
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          RELEASE="/opt/khvoshchevaya/releases/${GITHUB_SHA}"
+
+          sshpass -e ssh \
+            -p "${PORT:-22}" \
+            "$USER@$HOST" \
+            "mkdir -p '$RELEASE'"
+
+      - name: Upload release
+        env:
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          RELEASE="/opt/khvoshchevaya/releases/${GITHUB_SHA}"
+
+          sshpass -e rsync \
+            -az \
+            --delete \
+            -e "ssh -p ${PORT:-22}" \
+            dist \
+            shared \
+            server.mjs \
+            package.json \
+            package-lock.json \
+            "$USER@$HOST:$RELEASE/"
+
+      - name: Activate release
+        env:
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          RELEASE="/opt/khvoshchevaya/releases/${GITHUB_SHA}"
+
+          sshpass -e ssh \
+            -p "${PORT:-22}" \
+            "$USER@$HOST" \
+            "
+              set -e
+
+              cd '$RELEASE'
+
+              npm ci --omit=dev
+
+              ln -sfn '$RELEASE' /opt/khvoshchevaya/current
+
+              sudo systemctl restart khvoshchevaya
+
+              sleep 2
+
+              curl -fsS http://127.0.0.1:4173/health
+            "
+
+      - name: Remove old releases
+        if: success()
+        env:
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          sshpass -e ssh \
+            -p "${PORT:-22}" \
+            "$USER@$HOST" \
+            "
+              cd /opt/khvoshchevaya/releases
+              ls -1dt */ | tail -n +6 | xargs -r rm -rf
+            "
