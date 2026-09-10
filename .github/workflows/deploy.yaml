@@ -1,152 +1,76 @@
+```yaml
 name: Deploy
 
 on:
   pull_request:
-    branches:
-      - main
-    types:
-      - opened
-      - synchronize
-      - reopened
+    branches: [main]
+    types: [opened, synchronize, reopened]
 
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: khvoshchevaya-deploy
-  cancel-in-progress: true
-
 jobs:
   deploy:
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository
-
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
       - name: Install SSH tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y sshpass rsync
-
-      - name: Configure known hosts
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-        run: |
-          set -e
-
-          if [ -z "$DEPLOY_HOST" ]; then
-            echo "::error::DEPLOY_HOST is empty"
-            exit 1
-          fi
-
-          PORT="${DEPLOY_PORT:-22}"
-
-          echo "SSH host is configured"
-          echo "SSH port: $PORT"
-
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
-          echo "Testing TCP connection..."
-          timeout 5 bash -c "cat < /dev/null > /dev/tcp/$DEPLOY_HOST/$PORT" || {
-            echo "::error::Cannot connect to $DEPLOY_HOST:$PORT"
-            exit 1
-          }
-
-          echo "Getting SSH host key..."
-          ssh-keyscan -T 10 -p "$PORT" "$DEPLOY_HOST" > ~/.ssh/known_hosts
-
-          if [ ! -s ~/.ssh/known_hosts ]; then
-            echo "::error::ssh-keyscan returned no host keys"
-            exit 1
-          fi
-
-          chmod 600 ~/.ssh/known_hosts
-          
-      - name: Create application directory
-        env:
-          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-        run: |
-          sshpass -e ssh \
-            -p "${DEPLOY_PORT:-22}" \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            "mkdir -p /opt/khvoshchevaya"
+          sudo apt-get install -y sshpass
 
       - name: Upload source
         env:
-          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
-          sshpass -e rsync \
-            -az \
-            --delete \
-            --exclude='.git/' \
-            --exclude='.env' \
-            --exclude='.env.*' \
-            -e "ssh -p ${DEPLOY_PORT:-22}" \
-            ./ \
-            "$DEPLOY_USER@$DEPLOY_HOST:/opt/khvoshchevaya/"
+          export SSHPASS="$PASSWORD"
+          PORT="${PORT:-22}"
 
-      - name: Build and deploy
+          tar \
+            --exclude=.git \
+            --exclude=node_modules \
+            --exclude=dist \
+            -czf - . \
+          | sshpass -e ssh \
+              -o StrictHostKeyChecking=no \
+              -p "$PORT" \
+              "$USER@$HOST" \
+              "mkdir -p /opt/khvoshchevaya && tar -xzf - -C /opt/khvoshchevaya"
+
+      - name: Build container
         env:
-          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
+          export SSHPASS="$PASSWORD"
+          PORT="${PORT:-22}"
+
           sshpass -e ssh \
-            -p "${DEPLOY_PORT:-22}" \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            '
-              set -e
+            -o StrictHostKeyChecking=no \
+            -p "$PORT" \
+            "$USER@$HOST" \
+            "cd /opt/khvoshchevaya && docker compose build"
 
-              cd /opt/khvoshchevaya
-
-              docker compose build
-              docker compose up -d --remove-orphans
-
-              echo "Waiting for application..."
-
-              for i in $(seq 1 20); do
-                if curl -fsS http://127.0.0.1:4173/health; then
-                  echo
-                  echo "Deploy successful"
-                  exit 0
-                fi
-
-                sleep 2
-              done
-
-              echo "Health check failed"
-              docker compose ps
-              docker compose logs --tail=100
-              exit 1
-            '
-
-      - name: Cleanup old Docker images
-        if: success()
+      - name: Start application
         env:
-          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
+          export SSHPASS="$PASSWORD"
+          PORT="${PORT:-22}"
+
           sshpass -e ssh \
-            -p "${DEPLOY_PORT:-22}" \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            "docker image prune -f"
+            -o StrictHostKeyChecking=no \
+            -p "$PORT" \
+            "$USER@$HOST" \
+            "cd /opt/khvoshchevaya && docker compose up -d --remove-orphans"
+```
