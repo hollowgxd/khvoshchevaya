@@ -27,7 +27,18 @@ export class Game{
   for(const q of this.fragments)if(!q.taken)add('fragment',q,'Забрать фрагмент Талмуда',1.9);
   if(!this.key)add('key',this.keyPos,'Взять ключ Саши',1.9);
   add('final',WORLD.final,this.count<10?'Паяльная · нужен полный Талмуд':!this.key?'Паяльная · нужен ключ':'Открыть паяльную · применить Математику',2.3);
-  for(const q of WORLD.doors)add('door',q,this.open[q.id]?'Закрыть дверь':'Открыть дверь · Shift: резко',2.2);
+  for(const q of WORLD.doors){
+   if(q.f!==p.f)continue;
+   const span=q.axis==='x'?CELL_X:CELL,depth=q.axis==='x'?CELL:CELL_X;
+   const lx=q.axis==='x'?p.x-q.x:-(p.z-q.z),lz=q.axis==='x'?p.z-q.z:p.x-q.x;
+   const half=span/2-.12,front=-depth/2-.085;
+   const closedDistance=Math.hypot(Math.max(0,Math.abs(lx)-half),lz-front);
+   const openDistance=Math.hypot(lx+half,Math.max(front-2*half-lz,0,lz-front));
+   const portalDistance=Math.hypot(Math.max(0,Math.abs(lx)-half),Math.max(0,Math.abs(lz)-depth/2));
+   const d=Math.min(portalDistance,this.open[q.id]?openDistance:closedDistance);
+   // Stay aligned with the opening; don't offer doors through the adjoining wall.
+   if(d<2.6&&Math.abs(lx)<half+.35)choices.push({type:'door',item:q,label:this.open[q.id]?'Закрыть дверь':'Открыть дверь · Shift: резко',d});
+  }
   for(const q of WORLD.hides)add('hide',q,`Спрятаться · ${q.kind}`,1.65);
   for(const q of WORLD.stairs)add('stairs',q,'Лестничная клетка · E вверх / Q вниз',1.9);
   for(const q of WORLD.elevators)add('lift',q,this.liftBroken?'Лифт уничтожен. Ищите лестницу.':'Панель лифта · кнопки 1–4 / E вызвать',3);

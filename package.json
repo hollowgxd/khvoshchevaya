@@ -8,7 +8,8 @@
     "build": "vite build",
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "bake:lighting": "node scripts/bake-lighting.mjs"
   },
   "dependencies": {
     "three": "^0.183.0",

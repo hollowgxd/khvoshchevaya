@@ -15,6 +15,6 @@ test('four browser-compatible clients share lobby, inputs, match state and disco
   clients[3].send(JSON.stringify({type:'ready',ready:true}));for(const c of clients){const s=await wait(c,m=>m.type==='state'&&m.state.phase==='playing');assert.equal(Object.keys(s.state.players).length,4);assert.equal(s.state.fragments.length,10);}
   a.send(JSON.stringify({type:'input',input:{forward:true,yaw:0,pitch:0}}));await delay(2200);const latest=a.messages.filter(m=>m.type==='state').at(-1);assert.ok(latest.state.players[join.id].z<7.1);a.send(JSON.stringify({type:'input',input:{floor:2}}));await wait(a,m=>m.type==='state'&&m.state.lift.queue.includes(2));
   const late=await connect();late.send(JSON.stringify({type:'join',name:'Fifth',code:join.room}));assert.equal((await wait(late,m=>m.type==='error')).type,'error');
-  clients[3].close();await wait(a,m=>m.type==='state'&&m.state.phase==='playing'&&Object.keys(m.state.players).length===3);
+  clients[3].close();await wait(a,m=>m.type==='state'&&m.state.phase==='playing'&&Object.keys(m.state.players).length===4&&Object.values(m.state.players).some(p=>p.connected===false));
  }finally{for(const ws of clients)ws.close();child.kill();}
 },{timeout:15000});

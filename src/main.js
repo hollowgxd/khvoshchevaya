@@ -5,7 +5,7 @@ import {Game} from '../shared/sim.js';
 import {WORLD,FLOOR_NAMES,CELL,CELL_X,SIZE} from '../shared/world.js';
 const $=s=>document.querySelector(s);
 $('#app').innerHTML=`
-<div id="viewport"></div><div class="vignette"></div><div class="grain"></div>
+<div id="viewport"></div><div class="vignette"></div>
 <section id="menu" class="screen">
  <header class="mast"><a class="brand" href="./"><span class="mark">Х</span> ХВОЩЕВАЯ <small>ОБЪЕКТ № 12</small></a><span class="mast-right"><i></i> ВНУТРЕННИЙ КОНТУР <b>1998 / ∞</b></span></header>
  <main class="landing"><div class="eyebrow"><span>СЛУЖЕБНОЕ ПРИГЛАШЕНИЕ</span><span>01 — 04 СОТРУДНИКА</span></div>
@@ -27,7 +27,7 @@ $('#app').innerHTML=`
  <div id="hidden-mask" class="hidden"></div><div id="downed" class="hidden"><h2>ВЫ ВНЕ ШТАТА.</h2><p>Ждите коллегу. Для помощи нужно удерживать E пять секунд.</p></div>
 </section>
 <section id="pause" class="screen modal hidden"><div class="panel"><div class="eyebrow">ПЕРЕРЫВ В РАБОТЕ</div><h2>ТИШИНА —<br>ЭТО НЕ ПАУЗА.</h2><p id="pause-note"></p><button id="resume" class="primary">ВЕРНУТЬСЯ НА ЭТАЖ ↗</button><button id="pause-settings" class="secondary">НАСТРОЙКИ / УПРАВЛЕНИЕ</button><button id="quit" class="text-button">ЗАКОНЧИТЬ СМЕНУ</button></div></section>
-<section id="settings" class="screen modal hidden"><div class="panel settings-panel"><div class="eyebrow">ОБЯЗАТЕЛЬНЫЙ ИНСТРУКТАЖ</div><h2>НЕ УЧИТЕ ДОНА<br>ВАШИМ ПРИВЫЧКАМ.</h2><div class="controls"><p><b>W A S D</b> Движение · мышь — осмотреться</p><p><b>SHIFT</b> Бег: быстрее Дона, но очень громко</p><p><b>CTRL / C</b> Ползти: без шума, но медленно</p><p><b>E / Q</b> Действие / лестница вниз · 1–4 этаж лифта</p><p><b>G / F / M</b> Бросить металл / фонарь / план</p><p><b>E · 5 СЕК</b> Удерживать для помощи коллеге</p></div><p class="muted">Найдите 10 листов и ключ. Паяльная Саши — на четвёртом этаже. На 9/10 лифт умрёт. Серые двери лестниц на обоих концах коридора: E вверх, Q вниз. Лифт в середине северной стороны: войдите, нажмите 1–4, посадка 3 секунды. Не прячьтесь у Дона на глазах.</p><label>Громкость <input id="volume" type="range" min="0" max="1" step=".01" value=".55"></label><label>Яркость <input id="brightness" type="range" min=".8" max="2.5" step=".1" value="1.5"></label><label><input id="low" type="checkbox"> Экономный рендеринг</label><label><input id="reduced" type="checkbox"> Уменьшить вспышки и тряску</label><p class="muted">Резкий звук и крупный план при поимке. Уровень звука ограничен; отрегулируйте громкость перед сменой.</p><button id="settings-close" class="primary">ИНСТРУКТАЖ ПОЛУЧЕН</button></div></section>
+<section id="settings" class="screen modal hidden"><div class="panel settings-panel"><div class="eyebrow">ОБЯЗАТЕЛЬНЫЙ ИНСТРУКТАЖ</div><h2>НЕ УЧИТЕ ДОНА<br>ВАШИМ ПРИВЫЧКАМ.</h2><div class="controls"><p><b>W A S D</b> Движение · мышь — осмотреться</p><p><b>SHIFT</b> Бег: быстрее Дона, но очень громко</p><p><b>CTRL / C</b> Ползти: без шума, но медленно</p><p><b>E / Q</b> Действие / лестница вниз · 1–4 этаж лифта</p><p><b>G / F / M</b> Бросить металл / фонарь / план</p><p><b>E · 5 СЕК</b> Удерживать для помощи коллеге</p></div><p class="muted">Найдите 10 листов и ключ. Паяльная Саши — на четвёртом этаже. На 9/10 лифт умрёт. Серые двери лестниц на обоих концах коридора: E вверх, Q вниз. Лифт в середине северной стороны: войдите, нажмите 1–4, посадка 3 секунды. Не прячьтесь у Дона на глазах.</p><label>Громкость <input id="volume" type="range" min="0" max="1" step=".01" value=".55"></label><label>Яркость <input id="brightness" type="range" min=".8" max="2.5" step=".05" value="1.15"></label><label><input id="low" type="checkbox"> Экономный рендеринг</label><label><input id="reduced" type="checkbox"> Уменьшить вспышки и тряску</label><p class="muted">Резкий звук и крупный план при поимке. Уровень звука ограничен; отрегулируйте громкость перед сменой.</p><button id="settings-close" class="primary">ИНСТРУКТАЖ ПОЛУЧЕН</button></div></section>
 <section id="map" class="screen modal hidden"><div class="panel"><div class="eyebrow">ПЛАН ЭВАКУАЦИИ · M ЗАКРЫТЬ</div><h2 id="map-title"></h2><canvas id="map-canvas" width="420" height="420"></canvas><p class="muted">● Вы &nbsp; ↑ Лестница вверх &nbsp; ↓ Вниз &nbsp; □ Лифт<br>Документы на плане не учитываются. Как и сотрудники.</p></div></section>
 <section id="ending" class="screen modal hidden"><div class="panel"><div class="eyebrow" id="ending-label"></div><h2 id="ending-title"></h2><p id="ending-copy"></p><div id="ending-stats"></div><button id="again" class="primary">НОВАЯ СМЕНА ↗</button></div></section>
 <div id="scare" class="hidden"><img class="don-jumpscare" src="${import.meta.env.BASE_URL}images/don-face.png" alt="Дон Хвощеоне"><span>ОН ВАС УСЛЫШАЛ.</span></div>
@@ -37,19 +37,60 @@ const sound=new Sound();let game=null,state=null,playerId=null,socket=null,mode=
 const keys=new Set();let yaw=0,pitch=0,ignoreMouseUntil=0;const actionUntil={};let pressedFloor;let floorUntil=0;const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function show(id,visible){$(id).classList.toggle('hidden',!visible);}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),6000);}
-async function lock(){try{await view.renderer.domElement.requestPointerLock();}catch{toast('Нажмите на экран, чтобы включить управление мышью.');}}
-function input(){const active=document.pointerLockElement&&!mapOpen&&!$('#settings').classList.contains('open');return {floor:active?(performance.now()<floorUntil?pressedFloor:[0,1,2,3].find(n=>keys.has('Digit'+(n+1)))):undefined,yaw,pitch,forward:!!active&&keys.has('KeyW'),back:!!active&&keys.has('KeyS'),left:!!active&&keys.has('KeyA'),right:!!active&&keys.has('KeyD'),sprint:!!active&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),crawl:!!active&&(keys.has('ControlLeft')||keys.has('ControlRight')||keys.has('KeyC')),interact:!!active&&(keys.has('KeyE')||keys.has('KeyQ')||performance.now()<(actionUntil.interact||0)),lower:keys.has('KeyQ'),flash:!!active&&(keys.has('KeyF')||performance.now()<(actionUntil.flash||0)),throw:!!active&&(keys.has('KeyG')||performance.now()<(actionUntil.throw||0))};}
-async function beginSolo(){await sound.start();mode='solo';game=new Game();playerId='local';game.addPlayer(playerId,$('#nickname').value);game.ready(playerId);state=game.snapshot();show('#menu',false);await lock();}
-async function connect(type){await sound.start();$('#connection-error').textContent='';if(socket)socket.close();mode='online';const target=new URL('socket',location.href);target.protocol=location.protocol==='https:'?'wss:':'ws:';socket=new WebSocket(target);
- socket.onopen=()=>socket.send(JSON.stringify({type,name:$('#nickname').value,code:$('#code').value.trim()}));
- socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error'){$('#connection-error').textContent=m.message;toast(m.message);return;}if(m.type==='joined'){playerId=m.id;room=m.room;$('#room-code').textContent=room;show('#menu',false);show('#lobby',true);}if(m.type==='state'){state=m.state;if(state.phase==='lobby'){$('#roster').innerHTML=Object.values(state.players).map((p,i)=>`<div class="roster-row"><span>0${i+1} &nbsp; ${esc(p.name)} ${p.id===playerId?'<small>ВЫ</small>':''}</span><b class="${p.ready?'is-ready':''}">${p.ready?'ГОТОВ':'ОЖИДАНИЕ'}</b></div>`).join('');}}};
- socket.onerror=()=>{$('#connection-error').textContent='Сетевой сервер недоступен. Одиночная игра работает без него.';};
- socket.onclose=()=>{if(mode==='online'&&state?.phase==='playing'){show('#pause',true);$('#pause-note').textContent='Соединение потеряно. Эта смена больше не синхронизируется.';show('#resume',false);}else if(!state)$('#connection-error').textContent='Не удалось подключиться к серверу кооператива.';};
+async function lock(){if(mode==='online'&&(reconnecting||socket?.readyState!==WebSocket.OPEN))return;try{await view.renderer.domElement.requestPointerLock();}catch{toast('Нажмите на экран, чтобы включить управление мышью.');}}
+function input(){const active=document.pointerLockElement&&!reconnecting&&!mapOpen&&!$('#settings').classList.contains('open');return {floor:active?(performance.now()<floorUntil?pressedFloor:[0,1,2,3].find(n=>keys.has('Digit'+(n+1)))):undefined,yaw,pitch,forward:!!active&&keys.has('KeyW'),back:!!active&&keys.has('KeyS'),left:!!active&&keys.has('KeyA'),right:!!active&&keys.has('KeyD'),sprint:!!active&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),crawl:!!active&&(keys.has('ControlLeft')||keys.has('ControlRight')||keys.has('KeyC')),interact:!!active&&(keys.has('KeyE')||keys.has('KeyQ')||performance.now()<(actionUntil.interact||0)),lower:keys.has('KeyQ'),flash:!!active&&(keys.has('KeyF')||performance.now()<(actionUntil.flash||0)),throw:!!active&&(keys.has('KeyG')||performance.now()<(actionUntil.throw||0))};}
+async function beginSolo(){stopReconnect();saveSession(null);if(socket){socket.onclose=null;if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:'leave'}));socket.close();socket=null;}await sound.start();mode='solo';game=new Game();playerId='local';game.addPlayer(playerId,$('#nickname').value);game.ready(playerId);state=game.snapshot();show('#menu',false);await lock();}
+const resumeKey='kh-session:'+location.pathname;
+let resumeSession=null,retryTimer=null,retryDeadline=0,retryAttempt=0,reconnecting=false,restoreInput=false,resumedMatch=false,lastPacket=0;
+try{resumeSession=JSON.parse(sessionStorage.getItem(resumeKey));}catch{}
+function saveSession(value){resumeSession=value;try{if(value)sessionStorage.setItem(resumeKey,JSON.stringify(value));else sessionStorage.removeItem(resumeKey);}catch{}}
+function stopReconnect(){clearTimeout(retryTimer);retryTimer=null;retryDeadline=0;retryAttempt=0;reconnecting=false;}
+function connectionFailed(message){
+ stopReconnect();saveSession(null);if(socket){socket.onclose=null;socket.close();socket=null;}
+ mode=null;state=null;phase=null;started=false;for(const id of ['#pause','#lobby','#hud','#ending'])show(id,false);show('#menu',true);$('#connection-error').textContent=message;
 }
+function scheduleReconnect(){
+ if(mode!=='online'||!resumeSession)return;
+ reconnecting=true;keys.clear();document.exitPointerLock();show('#resume',false);$('#ready').disabled=true;
+ if(state?.phase==='playing'){show('#pause',true);$('#pause-note').textContent='Связь потеряна. Возвращаемся в вашу смену…';}
+ else $('#connection-error').textContent='Восстанавливаем соединение со сменой…';
+ if(!retryDeadline)retryDeadline=Date.now()+(resumeSession.reconnectMs||120000);
+ if(Date.now()>retryDeadline)return connectionFailed('Время восстановления истекло. Создайте новую смену или присоединитесь по коду.');
+ clearTimeout(retryTimer);retryTimer=setTimeout(()=>connect('resume'),Math.min(8000,1000*2**retryAttempt++));
+}
+async function connect(type){
+ if(type!=='resume'){await sound.start();stopReconnect();saveSession(null);}
+ if(type==='resume'&&!resumeSession)return;
+ $('#connection-error').textContent='';if(socket){socket.onclose=null;socket.close();}mode='online';
+ const target=new URL('socket',location.href);target.protocol=location.protocol==='https:'?'wss:':'ws:';
+ const ws=new WebSocket(target);socket=ws;
+ const timeout=setTimeout(()=>{if(socket===ws&&ws.readyState!==WebSocket.OPEN){ws.onclose=null;ws.close();scheduleReconnect();}},6000);
+ ws.onopen=()=>{clearTimeout(timeout);lastPacket=performance.now();ws.send(JSON.stringify(type==='resume'?{type,...resumeSession}:{type,name:$('#nickname').value,code:$('#code').value.trim()}));};
+ ws.onmessage=e=>{
+  if(socket!==ws)return;lastPacket=performance.now();const m=JSON.parse(e.data);
+  if(m.type==='error'){if(type==='resume')connectionFailed(m.message);else{$('#connection-error').textContent=m.message;toast(m.message);}return;}
+  if(m.type==='joined'){
+   stopReconnect();$('#ready').disabled=false;playerId=m.id;room=m.room;restoreInput=!!m.resumed;resumedMatch=!!m.resumed;
+   saveSession({id:m.id,code:m.room,token:m.token,reconnectMs:m.reconnectMs});$('#room-code').textContent=room;show('#menu',false);show('#resume',true);
+   if(!m.resumed)show('#lobby',true);
+  }
+  if(m.type==='state'){
+   state=m.state;const p=state.players[playerId];if(!p)return;
+   if(restoreInput){resumedMatch=state.phase!=='lobby';yaw=p.yaw;pitch=p.pitch||0;ready=p.ready;lastEvent=state.events.at(-1)?.id||0;sound.seen=lastEvent;restoreInput=false;phase=null;toast('Соединение восстановлено. Вы вернулись в свою смену.');}
+   if(state.phase==='lobby'){
+    show('#lobby',true);show('#pause',false);ready=p.ready;$('#ready').textContent=ready?'ГОТОВ. ОТМЕНИТЬ?':'Я ГОТОВ К СМЕНЕ';
+    $('#roster').innerHTML=Object.values(state.players).map((p,i)=>`<div class="roster-row"><span>0${i+1} &nbsp; ${esc(p.name)} ${p.id===playerId?'<small>ВЫ</small>':''}</span><b class="${p.ready?'is-ready':''}">${p.connected===false?'НЕТ СВЯЗИ':p.ready?'ГОТОВ':'ОЖИДАНИЕ'}</b></div>`).join('');
+   }
+  }
+ };
+ ws.onerror=()=>{$('#connection-error').textContent='Сетевой сервер недоступен.';};
+ ws.onclose=e=>{clearTimeout(timeout);if(socket!==ws)return;if(e.code===4001)return connectionFailed('Эта смена открыта в другом подключении.');if(resumeSession)scheduleReconnect();else $('#connection-error').textContent='Не удалось подключиться к серверу кооператива.';};
+}
+setInterval(()=>{if(mode==='online'&&resumeSession&&socket?.readyState===WebSocket.OPEN&&performance.now()-lastPacket>15000){socket.onclose=null;socket.close();scheduleReconnect();}},5000);
 $('#solo').onclick=beginSolo;$('#create').onclick=()=>connect('create');$('#join').onclick=()=>connect('join');
 $('#ready').onclick=async()=>{await sound.start();ready=!ready;socket?.send(JSON.stringify({type:'ready',ready}));$('#ready').textContent=ready?'ГОТОВ. ОТМЕНИТЬ?':'Я ГОТОВ К СМЕНЕ';};
 $('#copy-room').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('Код комнаты скопирован.')).catch(()=>toast('Код комнаты: '+room));
-for(const id of ['#quit','#leave-lobby','#again'])$(id).onclick=()=>location.reload();
+for(const id of ['#quit','#leave-lobby','#again'])$(id).onclick=()=>{stopReconnect();saveSession(null);if(socket){socket.onclose=null;if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:'leave'}));socket.close();}location.reload();};
 $('#resume').onclick=async()=>{await sound.start();await lock();};
 function settings(from){settingsReturn=from;show('#settings',true);show(from,false);$('#settings').classList.add('open');}
 $('#help-open').onclick=()=>settings('#menu');$('#pause-settings').onclick=()=>settings('#pause');$('#settings-close').onclick=()=>{show('#settings',false);$('#settings').classList.remove('open');show(settingsReturn||'#menu',true);};
@@ -60,12 +101,12 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement&&perfor
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(['KeyW','KeyA','KeyS','KeyD','ControlLeft','Space','Tab'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat){const action={KeyE:'interact',KeyQ:'interact',KeyF:'flash',KeyG:'throw'}[e.code];if(action)actionUntil[action]=performance.now()+250;}if(e.code==='KeyM'&&!e.repeat&&state?.phase==='playing'){mapOpen=!mapOpen;show('#map',mapOpen);drawMap();}if(e.code==='KeyI'&&sound.intro){sound.stopBriefing();show('#radio',false);}});
 document.addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement&&state){const n=view.pickLiftFloor(state.players[playerId].f);if(n!==undefined){pressedFloor=n;floorUntil=performance.now()+250;}}});
 document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
-document.addEventListener('pointerlockchange',()=>{keys.clear();ignoreMouseUntil=performance.now()+180;if(state?.phase==='playing'){const unlocked=!document.pointerLockElement;show('#pause',unlocked);$('#pause-note').textContent=mode==='solo'?'Одиночная смена приостановлена.':'В кооперативе Дон продолжает искать. Вернитесь к коллегам.';if(unlocked){mapOpen=false;show('#map',false);}}});
+document.addEventListener('pointerlockchange',()=>{keys.clear();ignoreMouseUntil=performance.now()+180;if(state?.phase==='playing'){const unlocked=!document.pointerLockElement;show('#pause',unlocked);$('#pause-note').textContent=reconnecting?'Связь потеряна. Возвращаемся в вашу смену…':mode==='solo'?'Одиночная смена приостановлена.':'В кооперативе Дон продолжает искать. Вернитесь к коллегам.';if(unlocked){mapOpen=false;show('#map',false);}}});
 view.renderer.domElement.addEventListener('click',()=>{if(state?.phase==='playing')lock();});
 function drawMap(){const p=state?.players[playerId];if(!p)return;$('#map-title').textContent=`ЭТАЖ 0${p.f+1}`;const c=$('#map-canvas').getContext('2d'),s=20;c.fillStyle='#142720';c.fillRect(0,0,420,420);for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){const tile=WORLD.floors[p.f][z][x];c.fillStyle=tile==='#'?'#647465':tile==='B'?'#3b4f43':tile==='D'?'#b89c5a':'#192f26';c.fillRect(x*s+1,z*s+1,s-2,s-2);}c.textAlign='center';c.font='bold 19px monospace';c.fillStyle='#c4c789';c.fillText('↑',2*s+10,10*s+16);c.fillText('↓',18*s+10,10*s+16);c.fillText(state.liftBroken?'×':'□',10*s+10,2*s+16);if(p.f===3)c.fillText('С',18*s+10,3*s+16);c.fillStyle='#edb963';c.beginPath();c.arc(p.x/CELL_X*s+10,p.z/CELL*s+10,5,0,Math.PI*2);c.fill();}
 function ui(dt){if(!state)return;const p=state.players[playerId];if(!p)return;
  if(phase!==state.phase){phase=state.phase;
-  if(phase==='playing'){started=true;show('#lobby',false);show('#hud',true);show('#menu',false);sound.briefing();show('#radio',true);if(mode==='online'&&!document.pointerLockElement){show('#pause',true);$('#pause-note').textContent='Вся смена готова. Нажмите «Вернуться на этаж», чтобы войти.';}toast('Найдите десять фрагментов Талмуда и ключ Саши.');}
+  if(phase==='playing'){started=true;show('#lobby',false);show('#hud',true);show('#menu',false);if(!resumedMatch){sound.briefing();show('#radio',true);}else show('#radio',false);if(mode==='online'&&!document.pointerLockElement){show('#pause',true);$('#pause-note').textContent=resumedMatch?'Вы снова в смене. Нажмите «Вернуться на этаж».':'Вся смена готова. Нажмите «Вернуться на этаж», чтобы войти.';}if(!resumedMatch)toast('Найдите десять фрагментов Талмуда и ключ Саши.');resumedMatch=false;}
   if(['won','lost'].includes(phase)){sound.stopBriefing();document.exitPointerLock();show('#hud',false);show('#pause',false);show('#map',false);show('#ending',true);$('#ending-label').textContent=phase==='won'?'ПРОТОКОЛ ЗАВЕРШЁН / ШТАТ СОХРАНЁН':'ПРОТОКОЛ ЗАВЕРШЁН / ШТАТ СПИСАН';$('#ending-title').innerHTML=phase==='won'?'МАТЕМАТИКА<br>СОШЛАСЬ.':'СОВЕЩАНИЕ<br>ОКОНЧЕНО.';$('#ending-copy').textContent=phase==='won'?'Саша щёлкнул паяльником. Сервер 12 впервые ничего не ответил. Вы вышли из Хвощевой. Почти все ваши тени — тоже.':'Вы просто хотели найти десять дурацких бумажек. В следующий раз — тише.';$('#ending-stats').textContent=`ТАЛМУД ${state.count}/10 · КЛЮЧ ${state.key?'НАЙДЕН':'НЕ НАЙДЕН'} · ${Math.floor(state.time/60)}:${String(Math.floor(state.time%60)).padStart(2,'0')}`;}
  }
  if(sound.intro?.ended)show('#radio',false);
@@ -73,7 +114,7 @@ function ui(dt){if(!state)return;const p=state.players[playerId];if(!p)return;
  show('#hidden-mask',!!p.hidden);show('#downed',p.down&&state.phase==='playing');show('#revive-bar',p.revive>0);$('#revive-bar progress').value=p.revive;
  const proxy=Object.assign(Object.create(Game.prototype),state);let action=null;try{action=proxy.nearby(p);}catch{}$('#interact').textContent=action?`[ E ] ${action.label}`:p.transition?(p.transition.kind==='lift'?'Лифт движется…':'По аварийной лестнице…'):'';
  if(action?.type==='lift'&&!state.liftBroken)$('#interact').textContent=`[1–4] Этаж · очередь: ${state.lift.queue.map(f=>f+1).join(' → ')||'—'} · ${state.lift.moving?'В пути':state.lift.floor===p.f?'Посадка '+Math.ceil(state.lift.wait)+' с':'[E] Вызвать'}`;
- $('#team-state').textContent=Object.values(state.players).filter(q=>q.id!==playerId).map(q=>`${q.name}: ${q.down?'НУЖНА ПОМОЩЬ':q.f+1+' эт.'}`).join(' · ');
+ $('#team-state').textContent=Object.values(state.players).filter(q=>q.id!==playerId).map(q=>`${q.name}: ${q.connected===false?'НЕТ СВЯЗИ':q.down?'НУЖНА ПОМОЩЬ':q.f+1+' эт.'}`).join(' · ');
  for(const e of state.events){if(e.id<=lastEvent)continue;lastEvent=e.id;if(e.type==='caught'&&e.text===p.id){show('#scare',true);scareUntil=performance.now()+2400;}else if(e.text&&e.type!=='start'&&e.type!=='caught')toast(e.text);}
  const scaring=performance.now()<scareUntil;show('#scare',scaring);if(state.phase==='lost')show('#ending',!scaring);if(mapOpen)drawMap();
 }
@@ -84,5 +125,6 @@ let last=performance.now();function frame(now){const elapsed=Math.min((now-last)
  const renderP=p?{...p,yaw,pitch}:null;view.update(state,renderP,dt,now/1000,!started);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+if(resumeSession)connect('resume');
 // Explicit test bridge is opt-in and only present in local preview URLs.
-if(new URLSearchParams(location.search).has('test')&&['localhost','127.0.0.1'].includes(location.hostname))window.__kh={get game(){return game},get state(){return state},get view(){return view},start:beginSolo,tick:(n)=>{for(let i=0;i<n;i++)game.tick(.025)},teleport:(p)=>Object.assign(game.players[playerId],p),get playerId(){return playerId},get sound(){return sound}};
+if(new URLSearchParams(location.search).has('test')&&['localhost','127.0.0.1'].includes(location.hostname))window.__kh={get game(){return game},get state(){return state},get view(){return view},start:beginSolo,tick:(n)=>{for(let i=0;i<n;i++)game.tick(.025)},teleport:(p)=>Object.assign(game.players[playerId],p),get playerId(){return playerId},get sound(){return sound},get socket(){return socket}};
