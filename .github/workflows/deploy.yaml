@@ -20,6 +20,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y sshpass
 
+      - name: Test SSH
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          export SSHPASS="$PASSWORD"
+
+          sshpass -e ssh \
+            -o StrictHostKeyChecking=no \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            -p "${PORT:-22}" \
+            "$USER@$HOST" \
+            "echo 'SSH OK' && whoami"
+
       - name: Upload source
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
@@ -34,9 +51,12 @@ jobs:
             --exclude=.git \
             --exclude=node_modules \
             --exclude=dist \
+            --exclude=.env \
             -czf - . \
           | sshpass -e ssh \
               -o StrictHostKeyChecking=no \
+              -o PreferredAuthentications=password \
+              -o PubkeyAuthentication=no \
               -p "$PORT" \
               "$USER@$HOST" \
               "mkdir -p /opt/khvoshchevaya && tar -xzf - -C /opt/khvoshchevaya"
@@ -49,11 +69,12 @@ jobs:
           PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
           export SSHPASS="$PASSWORD"
-          PORT="${PORT:-22}"
 
           sshpass -e ssh \
             -o StrictHostKeyChecking=no \
-            -p "$PORT" \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            -p "${PORT:-22}" \
             "$USER@$HOST" \
             "cd /opt/khvoshchevaya && docker compose build"
 
@@ -65,10 +86,28 @@ jobs:
           PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
           export SSHPASS="$PASSWORD"
-          PORT="${PORT:-22}"
 
           sshpass -e ssh \
             -o StrictHostKeyChecking=no \
-            -p "$PORT" \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            -p "${PORT:-22}" \
             "$USER@$HOST" \
             "cd /opt/khvoshchevaya && docker compose up -d --remove-orphans"
+
+      - name: Show status
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          export SSHPASS="$PASSWORD"
+
+          sshpass -e ssh \
+            -o StrictHostKeyChecking=no \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            -p "${PORT:-22}" \
+            "$USER@$HOST" \
+            "cd /opt/khvoshchevaya && docker compose ps"
