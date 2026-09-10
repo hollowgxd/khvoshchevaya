@@ -7,107 +7,38 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: khvoshchevaya-deploy
+  cancel-in-progress: true
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # Не запускаем произвольный код из PR внешних форков
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: self-hosted
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Install SSH tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y sshpass
-
-      - name: Test SSH
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          USER: ${{ secrets.DEPLOY_USER }}
-          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
-        run: |
-          export SSHPASS="$PASSWORD"
-
-          sshpass -e ssh \
-            -o StrictHostKeyChecking=no \
-            -o PreferredAuthentications=password \
-            -o PubkeyAuthentication=no \
-            -p "${PORT:-22}" \
-            "$USER@$HOST" \
-            "echo 'SSH OK' && whoami"
-
-      - name: Upload source
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          USER: ${{ secrets.DEPLOY_USER }}
-          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
-        run: |
-          export SSHPASS="$PASSWORD"
-          PORT="${PORT:-22}"
-
-          tar \
-            --exclude=.git \
-            --exclude=node_modules \
-            --exclude=dist \
-            --exclude=.env \
-            -czf - . \
-          | sshpass -e ssh \
-              -o StrictHostKeyChecking=no \
-              -o PreferredAuthentications=password \
-              -o PubkeyAuthentication=no \
-              -p "$PORT" \
-              "$USER@$HOST" \
-              "mkdir -p /opt/khvoshchevaya && tar -xzf - -C /opt/khvoshchevaya"
+        with:
+          clean: true
 
       - name: Build container
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          USER: ${{ secrets.DEPLOY_USER }}
-          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
-          export SSHPASS="$PASSWORD"
-
-          sshpass -e ssh \
-            -o StrictHostKeyChecking=no \
-            -o PreferredAuthentications=password \
-            -o PubkeyAuthentication=no \
-            -p "${PORT:-22}" \
-            "$USER@$HOST" \
-            "cd /opt/khvoshchevaya && docker compose build"
+          docker compose build
 
       - name: Start application
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          USER: ${{ secrets.DEPLOY_USER }}
-          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
-          export SSHPASS="$PASSWORD"
-
-          sshpass -e ssh \
-            -o StrictHostKeyChecking=no \
-            -o PreferredAuthentications=password \
-            -o PubkeyAuthentication=no \
-            -p "${PORT:-22}" \
-            "$USER@$HOST" \
-            "cd /opt/khvoshchevaya && docker compose up -d --remove-orphans"
+          docker compose up -d --remove-orphans
 
       - name: Show status
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          USER: ${{ secrets.DEPLOY_USER }}
-          PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
-          export SSHPASS="$PASSWORD"
+          docker compose ps
 
-          sshpass -e ssh \
-            -o StrictHostKeyChecking=no \
-            -o PreferredAuthentications=password \
-            -o PubkeyAuthentication=no \
-            -p "${PORT:-22}" \
-            "$USER@$HOST" \
-            "cd /opt/khvoshchevaya && docker compose ps"
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail=100
