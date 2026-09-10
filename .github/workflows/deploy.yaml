@@ -42,16 +42,37 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
+          set -e
+
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::error::DEPLOY_HOST is empty"
+            exit 1
+          fi
+
+          PORT="${DEPLOY_PORT:-22}"
+
+          echo "SSH host is configured"
+          echo "SSH port: $PORT"
+
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
-          ssh-keyscan \
-            -p "${DEPLOY_PORT:-22}" \
-            "$DEPLOY_HOST" \
-            >> ~/.ssh/known_hosts
+          echo "Testing TCP connection..."
+          timeout 5 bash -c "cat < /dev/null > /dev/tcp/$DEPLOY_HOST/$PORT" || {
+            echo "::error::Cannot connect to $DEPLOY_HOST:$PORT"
+            exit 1
+          }
+
+          echo "Getting SSH host key..."
+          ssh-keyscan -T 10 -p "$PORT" "$DEPLOY_HOST" > ~/.ssh/known_hosts
+
+          if [ ! -s ~/.ssh/known_hosts ]; then
+            echo "::error::ssh-keyscan returned no host keys"
+            exit 1
+          fi
 
           chmod 600 ~/.ssh/known_hosts
-
+          
       - name: Create application directory
         env:
           SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
