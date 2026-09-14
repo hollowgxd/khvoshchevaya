@@ -177,37 +177,25 @@ export class View{
   for(let i=0;i<8;i++){const vertebra=capsule(body,-.21+i*.025,1.35+i*.13,.31,.04,.09,bone);vertebra.rotation.z=.14;}
   const neck=capsule(body,.12,2.46,-.08,.115,.48,skin);neck.rotation.z=-.18;root.neck=neck;
   const head=new THREE.Group();head.position.set(.2,2.82,-.2);head.rotation.z=-.24;body.add(head);root.head=head;
-  const faceSkin=new THREE.MeshStandardMaterial({color:0x42453f,roughness:.98,metalness:0}),skullSkin=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:0}),crease=this.mat(0x252724),socket=this.mat(0x070807),wet=new THREE.MeshStandardMaterial({color:0x111310,roughness:.16,metalness:.08}),tooth=this.mat(0x777361);
-  // Sculpt the skull itself. Front vertices are pushed and pinched into brow,
-  // sockets, cheekbones and a long asymmetrical lower face.
-  const skullGeometry=new THREE.SphereGeometry(.5,36,30),skullPos=skullGeometry.attributes.position,skullColors=[],skinBase=new THREE.Color(0x5b5d54);
+  const skullSkin=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.72,metalness:0});
+  // A face-shaped volume with every recognisable feature erased. The front is
+  // slightly concave and off-axis, as if something pressed the face inward.
+  const skullGeometry=new THREE.SphereGeometry(.5,40,34),skullPos=skullGeometry.attributes.position,skullColors=[],skinBase=new THREE.Color(0x444840);
   for(let i=0;i<skullPos.count;i++){
-   let x=skullPos.getX(i)*.82,y=skullPos.getY(i)*1.34,z=skullPos.getZ(i)*.82;const front=z<0,ax=Math.abs(x);
-   if(front){const eyes=Math.exp(-((ax-.15)**2/.010+(y-.13)**2/.012)),cheeks=Math.exp(-((ax-.25)**2/.016+(y+.06)**2/.026)),mouth=Math.exp(-(x*x/.028+(y+.3)**2/.025));z+=eyes*.09-cheeks*.065+mouth*.045;if(y<-.14)x*=.8+(y+.67)*.2;}
-   const noise=Math.sin(x*61+y*37)+Math.sin(y*73+z*49),grain=.007*noise,radius=Math.hypot(x,y,z)||1,c=skinBase.clone().multiplyScalar(.72+(noise+Math.sin(x*113-z*57))*.045+(front&&y<-.08?.06:0));skullPos.setXYZ(i,x+x/radius*grain,y+y/radius*grain,z+z/radius*grain);skullColors.push(c.r,c.g,c.b);
+   let x=skullPos.getX(i)*.76,y=skullPos.getY(i)*1.48,z=skullPos.getZ(i)*.78;const front=z<0;
+   if(front){const hollow=Math.exp(-(x*x/.105+(y+.02)**2/.34)),seam=Math.exp(-((x+.025+.025*Math.sin(y*5))**2/.0025+(y+.04)**2/.42));z+=hollow*.072+seam*.027;x+=.018*Math.sin((y+.3)*4.2);if(y<-.12)x*=.72+(y+.74)*.22;}
+   const noise=Math.sin(x*53+y*41)+Math.sin(y*79+z*47),grain=.006*noise,radius=Math.hypot(x,y,z)||1,c=skinBase.clone().multiplyScalar(.62+(noise+Math.sin(x*109-z*61))*.035+(front?.04:0));skullPos.setXYZ(i,x+x/radius*grain,y+y/radius*grain,z+z/radius*grain);skullColors.push(c.r,c.g,c.b);
   }
-  skullGeometry.setAttribute('color',new THREE.Float32BufferAttribute(skullColors,3));skullGeometry.computeVertexNormals();const skull=part(head,skullGeometry,skullSkin,0,0,0);skull.name='sculpted-face';
-  // Deep sockets and tiny wet eyes sit inside the deformed brow rather than on a texture.
-  for(const side of [-1,1]){const sx=side<0?-.147:.139,sy=side<0?.142:.13;const eyeSocket=part(head,new THREE.SphereGeometry(.09,18,12),socket,sx,sy,-.397);eyeSocket.scale.set(1.15,.62,.18);eyeSocket.rotation.z=side*.1;eyeSocket.name='don-eye-socket';const eye=part(head,new THREE.SphereGeometry(.034,14,10),wet,sx,sy,-.423);eye.scale.y=.72;eye.name='don-eye';const glint=part(head,new THREE.SphereGeometry(.0045,7,5),this.mat(0x8c8a78,true),sx-side*.007,sy+.008,-.452);glint.name='don-eye-glint';const brow=capsule(head,sx,.23,-.385,.024,.14,faceSkin);brow.rotation.z=side*.78;}
-  // Nose bridge, hooked cartilage and nostrils are separate volumes for a readable profile.
-  const bridge=capsule(head,-.008,.035,-.41,.036,.2,faceSkin);bridge.rotation.z=.05;bridge.scale.z=.7;const nose=part(head,new THREE.ConeGeometry(.057,.24,7),faceSkin,-.006,-.055,-.465);nose.rotation.x=-Math.PI/2;nose.rotation.z=.07;
-  for(const side of [-1,1]){const nostril=part(head,new THREE.SphereGeometry(.018,10,7),socket,side*.029,-.128,-.53);nostril.scale.set(1,.55,.3);const ear=part(head,new THREE.SphereGeometry(.105,14,10),faceSkin,side*.402,-.025,.018);ear.scale.set(.42,.9,.34);const inner=part(head,new THREE.SphereGeometry(.052,10,7),crease,side*.418,-.025,-.002);inner.scale.set(.3,.68,.2);}
-  // The jaw is a real animated assembly: a recessed mouth, lip ridge and irregular teeth.
-  const jaw=new THREE.Group();jaw.position.set(.01,-.31,0);head.add(jaw);root.jaw=jaw;
-  const mouth=part(jaw,new THREE.SphereGeometry(.13,20,14),socket,0,0,-.407);mouth.scale.set(.58,1.32,.18);mouth.name='don-mouth';
-  const teeth=[[-.047,-.05,.026,.056],[-.012,-.057,.021,.045],[.025,-.052,.024,.061],[-.034,.055,.021,.044],[.004,.06,.026,.052],[.046,.052,.018,.038]];
-  for(let i=0;i<teeth.length;i++){const [x,y,w,h]=teeth[i],fang=part(jaw,new THREE.BoxGeometry(w,h,.018),tooth,x,y,-.437);fang.rotation.z=(i-2.4)*.045;fang.name='don-tooth';}
-  for(const side of [-1,1]){const foldCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.065,-.12,-.412),new THREE.Vector3(side*.105,-.2,-.417),new THREE.Vector3(side*.115,-.27,-.4)]);part(head,new THREE.TubeGeometry(foldCurve,8,.008,5,false),crease,0,0,0);}
-  // Raised forehead folds break the last smooth area when the flashlight hits it.
-  for(let i=0;i<3;i++){const y=.33+i*.07,curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.2,y,-.335),new THREE.Vector3(0,y-.018,-.405),new THREE.Vector3(.2,y+.008,-.335)]);part(head,new THREE.TubeGeometry(curve,10,.009,5,false),crease,0,0,0);}
+  skullGeometry.setAttribute('color',new THREE.Float32BufferAttribute(skullColors,3));skullGeometry.computeVertexNormals();const skull=part(head,skullGeometry,skullSkin,0,0,0);skull.name='faceless-head';
   // Uneven physical strands keep the hair silhouette alive from side and rear views.
   const strands=[];
   for(let i=0;i<72;i++){const angle=(i/71)*Math.PI,x=Math.cos(angle)*.36,z=Math.sin(angle)*.35,length=.8+(i%11)*.06;
    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x*.72,.48,z*.7),new THREE.Vector3(x*1.08,.05,z+.09),new THREE.Vector3(x*1.2,-.48,z+.15),new THREE.Vector3(x*1.1+Math.sin(i*2.7)*.07,-length,z+.08)]);
    strands.push(new THREE.TubeGeometry(curve,10,.008+(i%4)*.0025,4,false));}
   const hair=new THREE.Mesh(mergeGeometries(strands),hairMat);hair.name='grey-hair';hair.castShadow=true;head.add(hair);for(const g of strands)g.dispose();
+  const faceStrands=[],faceXs=[-.27,-.2,-.115,-.025,.075,.17,.255];for(let i=0;i<faceXs.length;i++){const x=faceXs[i],curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x*.6,.59,-.15),new THREE.Vector3(x+Math.sin(i*2.1)*.065,.24,-.405),new THREE.Vector3(x+Math.sin(i*3.7)*.085,-.24,-.42),new THREE.Vector3(x*.7+Math.cos(i*2.6)*.08,-.73,-.2)]);faceStrands.push(new THREE.TubeGeometry(curve,12,.009+(i%3)*.0025,4,false));}const veilHair=new THREE.Mesh(mergeGeometries(faceStrands),this.mat(0x222824));veilHair.name='face-hair';veilHair.castShadow=true;head.add(veilHair);root.veilHair=veilHair;for(const g of faceStrands)g.dispose();
   for(const side of [-1,1]){
-   const arm=new THREE.Group();arm.position.set(side*.4,2.12,.02);arm.rotation.z=side*.2;body.add(arm);capsule(arm,0,-.45,0,.115,.68,clothLight);
+   const arm=new THREE.Group();arm.position.set(side*.4,2.12+(side<0?.09:-.06),.02);arm.rotation.z=side*(side<0?.29:.16);arm.scale.y=side<0?1.12:.94;body.add(arm);capsule(arm,0,-.45,0,.115,.68,clothLight);
    const forearm=new THREE.Group();forearm.position.set(side*.04,-.88,-.025);forearm.rotation.x=-.22;arm.add(forearm);capsule(forearm,0,-.38,-.04,.085,.62,skin);
    const palm=capsule(forearm,0,-.82,-.1,.09,.2,skin);palm.scale.z=.55;
    for(let i=0;i<4;i++){const finger=capsule(forearm,(i-1.5)*.045,-1.08-i*.018,-.14,.018,.34+i*.035,bone);finger.rotation.x=-.08-i*.025;}
@@ -254,7 +242,7 @@ export class View{
    }
    const d=s.don;this.monster.visible=d.f===activeFloor||d.transition?.to===activeFloor;let dy=d.f*5,dx=d.x,dz=d.z;if(d.transition){const tr=d.transition,a=tr.t/tr.duration;dy=THREE.MathUtils.lerp(tr.from*5,tr.to*5,a);dx=THREE.MathUtils.lerp(tr.fromX,tr.x,a);dz=THREE.MathUtils.lerp(tr.fromZ,tr.z,a);}
    this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=d.yaw;const hunting=d.state==='CHASE',pace=hunting?10.5:4.2,gait=Math.sin(t*pace);this.monster.body.rotation.z=.12+Math.sin(t*(hunting?4.7:2.3))*(hunting?.11:.045);this.monster.body.rotation.x=.06+Math.abs(gait)*(hunting?.07:.025);this.monster.body.position.y=Math.abs(gait)*(hunting?.075:.035);
-   this.monster.head.rotation.z=-.24+Math.sin(t*(hunting?13:3.1))*(hunting?.045:.018);this.monster.head.rotation.x=-.08+Math.sin(t*(hunting?8.7:1.7))*(hunting?.055:.02);this.monster.jaw.scale.y=1+(hunting?Math.max(0,Math.sin(t*7.3))*.1:0);
+   const headSnap=hunting&&Math.sin(t*2.7)>.94?.14:0;this.monster.head.rotation.z=-.28+Math.sin(t*(hunting?13:3.1))*(hunting?.055:.02);this.monster.head.rotation.x=-.1+Math.sin(t*(hunting?8.7:1.7))*(hunting?.065:.025);this.monster.head.rotation.y=Math.sin(t*(hunting?11.3:1.15))*(hunting?.055:.018)+headSnap;this.monster.head.scale.y=1+(hunting?Math.max(0,Math.sin(t*6.7))*.035:0);this.monster.veilHair.rotation.z=Math.sin(t*(hunting?7:2.1))*(hunting?.035:.012);
    this.monster.arms.forEach((arm,i)=>{const side=i?1:-1;arm.rotation.x=-.18-gait*side*(hunting?.62:.22);arm.rotation.z=side*(.2+Math.sin(t*3+i)*.07);arm.userData.forearm.rotation.x=-.22-(hunting?.3:.08)+Math.max(0,gait*side)*.25;});
    this.monster.legs.forEach((leg,i)=>{const side=i?1:-1;leg.rotation.x=gait*side*(hunting?.48:.2);leg.userData.shin.rotation.x=(i?.08:.24)-Math.max(0,-gait*side)*(hunting?.42:.18);});
    for(const q of Object.values(s.players)){if(q.id===p?.id)continue;let actor=this.teammates.get(q.id);if(!actor){actor=this.makeTeammate();this.teammates.set(q.id,actor);}const {mesh,rig,limbs,flashArm,lampTip,flash,target}=actor,visible=(q.f===activeFloor||q.transition?.to===activeFloor)&&!q.hidden;let qy=q.f*FLOOR_HEIGHT;if(q.transition){const a=Math.min(1,q.transition.t/q.transition.duration);qy=THREE.MathUtils.lerp(q.transition.from*FLOOR_HEIGHT,q.transition.to*FLOOR_HEIGHT,a*a*(3-2*a));}mesh.visible=visible;mesh.position.set(q.x,qy,q.z);mesh.rotation.set(0,q.yaw||0,q.down?Math.PI/2:0);mesh.scale.y=q.down?.3:q.crawl?.67:1;const gait=q.moving&&!q.down?Math.sin(t*(q.sprinting?12:7))*(q.sprinting?.72:.46):0;for(const limb of limbs){limb.leg.rotation.x=gait*limb.side;limb.arm.rotation.x=limb.arm===flashArm&&q.flash&&!q.down?Math.PI/2+(q.pitch||0):-gait*limb.side;}rig.position.y=q.moving&&!q.down?Math.abs(Math.sin(t*(q.sprinting?12:7)))*.035:0;flash.visible=visible&&!!q.flash&&!q.down&&q.connected!==false;flash.intensity=24*(.7+.3*Math.min(1,(q.battery??100)/20));if(flash.visible){mesh.updateMatrixWorld(true);lampTip.getWorldPosition(flash.position);this.remoteFlashEuler.set(q.pitch||0,q.yaw||0,0);this.remoteFlashDirection.set(0,0,-1).applyEuler(this.remoteFlashEuler);target.position.copy(flash.position).addScaledVector(this.remoteFlashDirection,8);}}
