@@ -63,8 +63,14 @@ export class Sound {
    osc.onended=()=>{osc.disconnect();vibrato.disconnect();depth.disconnect();filter.disconnect();gain.disconnect();};
   }
   this.tone(65,1.2,.55,null,false,{endFreq:25});
+  // A dry impact arrives before the sustained voice; subharmonics are kept behind
+  // the limiter so the scare feels physical without turning into a volume spike.
+  this.tone(3600,.075,.58,null,true,{filter:'bandpass',cutoff:3600,q:1.4});
+  this.tone(47,1.65,.62,null,false,{wave:'triangle',endFreq:23,delay:.025});
+  this.tone(118,1.8,.22,null,false,{wave:'sawtooth',endFreq:39,filter:'bandpass',cutoff:520,endCutoff:180,q:1.6,delay:.11});
   this.tone(1600,.25,.46,null,true,{filter:'bandpass',cutoff:1600,q:.8});
   this.tone(950,2.2,.23,null,true,{filter:'bandpass',cutoff:950,endCutoff:2900,q:.8});
+  this.tone(5100,1.9,.09,null,true,{filter:'highpass',cutoff:4200,endCutoff:7800,q:.7,delay:.32});
  }
  update(s,p){
   if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;

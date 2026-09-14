@@ -26,7 +26,7 @@ test('resume keeps identity, clears held input, rejects wrong tokens and expires
   back.close();await delay(1700);const expired=await connect();send(expired,auth);assert.equal((await wait(expired,m=>m.type==='error')).code,'RESUME_EXPIRED');
   assert.equal((await (await fetch(`http://127.0.0.1:${port}/health`)).json()).rooms,0);
   const host=await connect();send(host,{type:'create'});const lobby=await wait(host,m=>m.type==='joined');
-  const guest=await connect();send(guest,{type:'join',code:lobby.room});await wait(guest,m=>m.type==='joined');send(host,{type:'ready',ready:true});send(guest,{type:'leave'});
+  const guest=await connect();send(guest,{type:'join',code:lobby.room});await wait(guest,m=>m.type==='joined');send(host,{type:'ready',ready:true});guest.close();
   await wait(host,m=>m.type==='state'&&m.state.phase==='playing');
 
  }finally{for(const ws of clients)ws.terminate();server.kill();}

@@ -1,20 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WORLD,fits,path,sight,PLAYER_RADIUS} from '../shared/world.js';
+const local=(p,x,z)=>{const c=Math.cos(p.rot||0),s=Math.sin(p.rot||0);return {...p,x:p.x+x*c+z*s,z:p.z-x*s+z*c};};
 
 test('chairs block their visible footprint, leaving the rest of the old cell walkable',()=>{
  const chair=WORLD.props.find(p=>p.f===0&&p.kind==='chair');
  assert.equal(fits(chair),false);
- for(const side of [-1,1])assert.equal(fits({...chair,x:chair.x+side*(.65/2+PLAYER_RADIUS+.02)}),true);
- assert.equal(fits({...chair,z:chair.z-.3-PLAYER_RADIUS-.02}),true);
+ for(const side of [-1,1])assert.equal(fits(local(chair,side*(.65/2+PLAYER_RADIUS+.02),0)),true);
+ assert.equal(fits(local(chair,0,-.3-PLAYER_RADIUS-.02)),true);
 });
 test('desk and its accompanying chair use separate compact footprints',()=>{
  const desk=WORLD.props.find(p=>p.f===0&&p.kind==='reception');
  assert.equal(fits(desk),false);
- assert.equal(fits({...desk,z:desk.z+.85/2+PLAYER_RADIUS+.02}),true);
- assert.equal(fits({...desk,x:desk.x+1.1+PLAYER_RADIUS+.02}),true);
- assert.equal(fits({...desk,z:desk.z-.85}),false);
- assert.equal(fits({...desk,x:desk.x+.3+PLAYER_RADIUS+.02,z:desk.z-1}),true);
+ assert.equal(fits(local(desk,0,.85/2+PLAYER_RADIUS+.02)),true);
+ assert.equal(fits(local(desk,1.1+PLAYER_RADIUS+.02,0)),true);
+ assert.equal(fits(local(desk,0,-.85)),false);
+ assert.equal(fits(local(desk,.3+PLAYER_RADIUS+.02,-1)),true);
 });
 test('Don can route around a chair to a player inside the formerly blocked cell',()=>{
  const chair=WORLD.props.find(p=>p.f===0&&p.kind==='chair');

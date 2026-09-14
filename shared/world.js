@@ -1,5 +1,5 @@
 import {propFootprints} from './props.js';
-export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5;
+export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5, DOOR_WIDTH=1.32, DOOR_HEIGHT=2.42, WALL_THICKNESS=.32;
 export const FLOOR_NAMES=['Приёмная / администрация','Открытый офис','Архив / технические помещения','Серверная / режимная зона'];
 // Atmospheric wall art only. Functional labels (floor, lift, stairs) are built separately.
 export const POSTER_ASSETS=[
@@ -20,7 +20,7 @@ export const cell=p=>({x:Math.round(p.x/CELL_X),z:Math.round(p.z/CELL)});
 export const id=(f,x,z)=>`${f}:${x}:${z}`;
 export const distance=(a,b)=>a.f===b.f?Math.hypot(a.x-b.x,a.z-b.z):Infinity;
 export function makeWorld(){
- const floors=[],spawns=[],hides=[],doors=[],props=[],signs=[],stairs=[],elevators=[];
+ const floors=[],spawns=[],hides=[],doors=[],props=[],structures=[],signs=[],stairs=[],elevators=[];
  const spawnCoords=[[[4,3],[8,6],[15,3],[17,7],[4,16],[10,17],[17,17]],[[3,3],[8,7],[15,4],[17,8],[3,17],[9,16],[17,17]],[[3,3],[9,5],[15,3],[17,7],[4,17],[10,17],[17,17]],[[3,4],[8,6],[14,3],[17,7],[4,17],[10,17],[17,16]]];
  for(let f=0;f<4;f++){
   const g=Array.from({length:SIZE},(_,z)=>Array.from({length:SIZE},(_,x)=>x===0||z===0||x===20||z===20?'#':'.'));
@@ -45,6 +45,15 @@ export function makeWorld(){
    wall(7,13,7,'z',[3]);wall(14,13,7,'z',[3]);wall(16,1,5,'z',[2]);
    door(4,9);door(16,12);door(12,5);
   }
+  // Extra internal walls turn the four broad rectangles into distinct, offset
+  // routes. Objectives are cleared below, so no collectible can be sealed in.
+  const mazeWalls=[
+   [[1,4,5,'x',[1,4]],[16,14,5,'z',[2]]],
+   [[14,5,6,'x',[2,5]],[8,16,5,'x',[1,4]]],
+   [[6,14,6,'x',[2,5]],[16,15,5,'z',[2]]],
+   [[1,4,7,'x',[2,5]],[15,14,5,'z',[2]]]
+  ];
+  for(const [x,z,len,axis,gaps] of mazeWalls[f])wall(x,z,len,axis,gaps);
   // Bathrooms are enclosed deliberately; each has a stall and a basin.
   wall(1,15,4,'x',[1]);wall(5,15,5,'z',[2]);door(2,15);
   const reserved=new Set();
@@ -57,32 +66,53 @@ export function makeWorld(){
   elevators.push({...pos(10,2,f),id:`lift-${f}`});
   // Fixed furniture arrangements; no random layout generation.
   const layouts=[
-   [[3,4,'desk'],[8,3,'desk'],[10,5,'desk'],[15,5,'desk'],[18,3,'plant'],[8,10,'reception'],[12,10,'chair'],[14,10,'chair'],[7,2,'vending'],[10,14,'cabinet'],[15,15,'desk'],[18,14,'plant'],[6,18,'crate']],
-   [[4,4,'desk'],[7,4,'desk'],[10,4,'desk'],[4,7,'desk'],[7,7,'desk'],[10,7,'desk'],[15,2,'table'],[17,4,'chair'],[15,7,'printer'],[8,14,'desk'],[10,14,'desk'],[15,16,'crate'],[16,17,'crate'],[18,15,'desk'],[7,18,'vending']],
-   [[3,2,'shelf'],[3,5,'shelf'],[7,2,'shelf'],[7,5,'shelf'],[9,2,'shelf'],[12,3,'cabinet'],[16,2,'shelf'],[18,4,'panel'],[3,14,'crate'],[8,16,'shelf'],[12,16,'shelf'],[16,14,'shelf'],[18,17,'panel'],[10,19,'crate']],
-   [[3,2,'rack'],[3,6,'rack'],[6,2,'rack'],[6,5,'rack'],[9,2,'rack'],[9,5,'rack'],[14,2,'ups'],[14,6,'ups'],[17,5,'tools'],[9,14,'rack'],[9,16,'rack'],[12,14,'rack'],[12,18,'rack'],[16,14,'desk'],[18,18,'panel']]
+   [[3,4,'desk'],[8,3,'desk'],[10,5,'desk'],[15,5,'desk'],[18,3,'plant'],[8,10,'reception'],[12,10,'chair'],[14,10,'chair'],[7,2,'vending'],[10,14,'cabinet'],[15,15,'desk'],[18,14,'plant'],[6,18,'crate'],[2,2,'sofa'],[4,6,'locker'],[11,6,'bench'],[16,6,'water'],[5,10,'bench'],[15,10,'trolley'],[9,17,'sofa'],[16,18,'locker'],[4,2,'chair'],[2,4,'plant'],[9,6,'chair'],[12,6,'cabinet'],[18,10,'bench'],[11,17,'trolley'],[15,18,'crate']],
+   [[4,4,'desk'],[7,4,'desk'],[10,4,'desk'],[4,7,'desk'],[7,7,'desk'],[10,7,'desk'],[15,2,'table'],[17,4,'chair'],[15,7,'printer'],[8,14,'desk'],[10,14,'desk'],[15,16,'crate'],[16,17,'crate'],[18,15,'desk'],[7,18,'vending'],[2,2,'locker'],[11,2,'water'],[15,5,'sofa'],[17,7,'chair'],[5,10,'bench'],[15,10,'bench'],[11,17,'trolley'],[18,14,'locker'],[5,2,'chair'],[8,2,'locker'],[11,5,'plant'],[2,7,'sofa'],[9,10,'trolley'],[12,10,'water'],[9,18,'chair']],
+   [[3,2,'shelf'],[3,5,'shelf'],[7,2,'shelf'],[7,5,'shelf'],[9,2,'shelf'],[12,3,'cabinet'],[16,2,'shelf'],[18,4,'panel'],[3,14,'crate'],[8,16,'shelf'],[12,16,'shelf'],[16,14,'shelf'],[18,17,'panel'],[10,19,'crate'],[2,6,'locker'],[9,6,'trolley'],[12,7,'locker'],[2,10,'bench'],[18,10,'trolley'],[7,14,'workbench'],[17,18,'locker'],[2,4,'trolley'],[8,6,'crate'],[12,6,'workbench'],[6,10,'locker'],[14,10,'trolley'],[7,18,'bench'],[17,19,'crate']],
+   [[3,2,'rack'],[3,6,'rack'],[6,2,'rack'],[6,5,'rack'],[9,2,'rack'],[9,5,'rack'],[14,2,'ups'],[14,6,'ups'],[17,5,'tools'],[9,14,'rack'],[9,16,'rack'],[12,14,'rack'],[12,18,'rack'],[16,14,'desk'],[18,18,'panel'],[2,4,'locker'],[5,7,'trolley'],[10,7,'console'],[15,3,'workbench'],[5,10,'bench'],[15,10,'trolley'],[10,15,'console'],[17,17,'locker'],[2,7,'console'],[7,7,'locker'],[15,7,'trolley'],[6,10,'console'],[14,10,'bench'],[10,17,'workbench'],[16,19,'crate']]
   ];
   for(const [x,z,kind] of [...layouts[f],[3,19,'toilet'],[1,17,'basin']]){
    if(g[z][x]==='.'&&!reserved.has(`${x},${z}`)){g[z][x]='B';props.push({...pos(x,z,f),kind,rot:(x+z)%4*Math.PI/2});}
   }
   // Keep soldering room and starting area navigable.
   if(f===3){g[3][18]='.';g[3][17]='.';}
+  // Full-height diagonal cuts turn the outer rooms into irregular spaces. Their
+  // collision is an oriented rectangle, so players cannot walk through the art.
+  const cuts=[
+   [[[1.5,6],[6,1.2]],[[54,1.2],[58.5,4.8]]],
+   [[[1.5,6],[6,1.2]],[[58.5,42],[54,46.8]]],
+   [[[54,1.2],[58.5,4.8]],[[1.5,42],[6,46.8]]],
+   [[[1.5,6],[6,1.2]],[[58.5,42],[54,46.8]]]
+  ];
+  const bends=[
+   [[[18,20.4],[22,24]],[[51,27.6],[48,24]]],
+   [[[21,22.8],[24,25.4]],[[39,27.6],[42,25]]],
+   [[[24,20.4],[28,24]],[[48,27.6],[45,24]]],
+   [[[24,22.8],[27,25.5]],[[36,27.6],[39,25]]]
+  ];
+  for(const [[ax,az],[bx,bz]] of [...cuts[f],...bends[f]])structures.push({f,x:(ax+bx)/2,z:(az+bz)/2,w:Math.hypot(bx-ax,bz-az),d:.3,rot:Math.atan2(az-bz,bx-ax),kind:'angled-wall'});
   for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),asset:POSTER_ASSETS[(f*4+i)%POSTER_ASSETS.length]});
   floors.push(g);
  }
- return {floors,spawns,hides,doors,props,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
+ return {floors,spawns,hides,doors,props,structures,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
 }
 export const WORLD=makeWorld();
 export function walkable(f,x,z,open={},ignoreDoors=false){const t=WORLD.floors[f]?.[z]?.[x];return !!t&&t!=='#'&&t!=='B'&&(t!=='D'||ignoreDoors||open[id(f,x,z)]);}
 export const PLAYER_RADIUS=.24;
-const furniture=WORLD.floors.map((_,f)=>WORLD.props.filter(p=>p.f===f).flatMap(p=>propFootprints(p.kind).map(b=>({x:p.x+b.x,z:p.z+b.z,w:b.w,d:b.d}))));
+const rotateBox=(p,b)=>{const rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot);return {x:p.x+b.x*c+b.z*s,z:p.z-b.x*s+b.z*c,w:b.w,d:b.d,rot};};
+const furniture=WORLD.floors.map((_,f)=>WORLD.props.filter(p=>p.f===f).flatMap(p=>propFootprints(p.kind).map(b=>rotateBox(p,b))));
+const architecture=WORLD.floors.map((_,f)=>[
+ ...WORLD.structures.filter(p=>p.f===f),
+ ...WORLD.doors.filter(p=>p.f===f).flatMap(p=>{const span=p.axis==='x'?CELL_X:CELL,side=(span-DOOR_WIDTH)/2,offset=(DOOR_WIDTH+side)/2;return p.axis==='x'?[{x:p.x-offset,z:p.z,w:side,d:WALL_THICKNESS,rot:0},{x:p.x+offset,z:p.z,w:side,d:WALL_THICKNESS,rot:0}]:[{x:p.x,z:p.z-offset,w:WALL_THICKNESS,d:side,rot:0},{x:p.x,z:p.z+offset,w:WALL_THICKNESS,d:side,rot:0}];})
+]);
+function hitsBox(p,b,r){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),x=dx*c-dz*s,z=dx*s+dz*c,qx=Math.max(Math.abs(x)-b.w/2,0),qz=Math.max(Math.abs(z)-b.d/2,0);return qx*qx+qz*qz<r*r||(r===0&&Math.abs(x)<b.w/2&&Math.abs(z)<b.d/2);}
 function clearPoint(p,open,ignoreDoors=false,r=0){
  const tiles=WORLD.floors[p.f];if(!tiles||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
  for(const dx of [-r,r])for(const dz of [-r,r]){
   const x=Math.round((p.x+dx)/CELL_X),z=Math.round((p.z+dz)/CELL),tile=tiles[z]?.[x];
   if(!tile||tile==='#'||(tile==='D'&&!ignoreDoors&&!open[id(p.f,x,z)]))return false;
  }
- return !furniture[p.f].some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r);
+ return !furniture[p.f].some(b=>hitsBox(p,b,r))&&!architecture[p.f].some(b=>hitsBox(p,b,r));
 }
 export function fits(p,open={},ignoreDoors=false){return clearPoint(p,open,ignoreDoors,PLAYER_RADIUS);}
 function clearSegment(a,b,open,ignoreDoors=false,r=PLAYER_RADIUS){

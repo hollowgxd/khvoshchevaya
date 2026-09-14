@@ -1,13 +1,20 @@
 import * as THREE from 'three';
-import {CELL,CELL_X} from '../shared/world.js';
+import {CELL,CELL_X,DOOR_WIDTH,DOOR_HEIGHT,WALL_THICKNESS} from '../shared/world.js';
 
 export function buildDoor(view,group,door,wallColor){
- const span=door.axis==='x'?CELL_X:CELL,depth=door.axis==='x'?CELL:CELL_X;
- const jamb=.12,leafWidth=span-2*jamb,leafHeight=3.4;
+ const span=door.axis==='x'?CELL_X:CELL,depth=WALL_THICKNESS;
+ const jamb=.08,opening=Math.min(DOOR_WIDTH,span-.4),leafWidth=opening-2*jamb,leafHeight=DOOR_HEIGHT-.06,shoulder=(span-opening)/2;
  const frame=new THREE.Group();frame.position.set(door.x,0,door.z);frame.rotation.y=door.axis==='x'?0:Math.PI/2;group.add(frame);
- // Fill the actual wall thickness, including the space above the leaf.
- for(const side of [-1,1])view.box(frame,side*(span-jamb)/2,1.8,0,jamb,3.6,depth,wallColor,false,'wall');
- view.box(frame,0,3.52,0,span,.16,depth,wallColor,false,'wall');
+ // A human-sized opening with real wall shoulders and a deep lintel. Signs over
+ // these portals now have masonry behind them instead of floating in empty cells.
+ for(const side of [-1,1]){
+  const offset=side*(opening+shoulder)/2;
+  if(door.axis==='x')view.box(group,door.x+offset,1.8,door.z,shoulder,3.6,depth,wallColor,false,'wall');
+  else view.box(group,door.x,1.8,door.z-offset,depth,3.6,shoulder,wallColor,false,'wall');
+ }
+ const header=door.axis==='x'?view.box(group,door.x,(DOOR_HEIGHT+3.6)/2,door.z,opening,3.6-DOOR_HEIGHT,depth,wallColor,false,'wall'):view.box(group,door.x,(DOOR_HEIGHT+3.6)/2,door.z,depth,3.6-DOOR_HEIGHT,opening,wallColor,false,'wall');header.name='door-lintel';
+ for(const side of [-1,1])view.box(frame,side*(opening-jamb)/2,DOOR_HEIGHT/2,-depth/2-.025,jamb,DOOR_HEIGHT,.1,0x56625c,false,'metal');
+ view.box(frame,0,DOOR_HEIGHT-jamb/2,-depth/2-.025,opening,jamb,.1,0x56625c,false,'metal');
  const pivot=new THREE.Group();pivot.position.set(-leafWidth/2,0,-depth/2-.085);frame.add(pivot);
  view.box(pivot,leafWidth/2,leafHeight/2+.02,0,leafWidth,leafHeight,.12,0x34483f,false,'metal');
  for(const side of [-1,1]){
