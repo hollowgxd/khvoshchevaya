@@ -7,21 +7,22 @@ for(const axis of ['x','z'])test(`door ${axis} pivots on its edge and its frame 
  const floor=new THREE.Group(),pivot=buildDoor(view,floor,{x:12,z:24,axis},0x777777),frame=pivot.parent,leaf=pivot.children[0];floor.updateMatrixWorld(true);
  assert.ok(Math.abs(leaf.position.x-pivot.userData.leafWidth/2)<1e-6);
  const closed=leaf.getWorldPosition(new THREE.Vector3()),hinge=pivot.getWorldPosition(new THREE.Vector3());
- assert.ok(Math.abs(closed.distanceTo(hinge)-Math.hypot(pivot.userData.leafWidth/2,1.72))<1e-6);
- const header=new THREE.Box3().setFromObject(frame.children[2]);assert.ok(Math.abs(header.max.y-3.6)<1e-6);
+ assert.ok(Math.abs(closed.distanceTo(hinge)-leaf.position.length())<1e-6);
+ const header=new THREE.Box3().setFromObject(floor.getObjectByName('door-lintel'));assert.ok(Math.abs(header.max.y-3.6)<1e-6);
  pivot.rotation.y=Math.PI/2;floor.updateMatrixWorld(true);
- const open=leaf.getWorldPosition(new THREE.Vector3());assert.ok(open.distanceTo(closed)>1.4);
+ const open=leaf.getWorldPosition(new THREE.Vector3());assert.ok(open.distanceTo(closed)>pivot.userData.leafWidth*.7);
  assert.ok(pivot.getWorldPosition(new THREE.Vector3()).distanceTo(hinge)<1e-6,'Hinges stay fixed');
  assert.ok(Math.abs(open.distanceTo(hinge)-closed.distanceTo(hinge))<1e-6,'Leaf rotates without shrinking');
 });
 
-test('doors can be opened and closed from 2.4 metres outside either face of the wall',async()=>{
- const {Game}=await import('../shared/sim.js');const {WORLD,CELL,CELL_X}=await import('../shared/world.js');
+test('doors require a close player looking directly at the leaf',async()=>{
+ const {Game}=await import('../shared/sim.js');const {WORLD,WALL_THICKNESS}=await import('../shared/world.js');
  for(const axis of ['x','z']){
-  const d=WORLD.doors.find(d=>d.axis===axis),g=new Game(42);g.addPlayer('p','Test');const p=g.players.p,depth=axis==='x'?CELL:CELL_X;
+  const d=WORLD.doors.find(d=>d.axis===axis),g=new Game(42);g.addPlayer('p','Test');const p=g.players.p,depth=WALL_THICKNESS;
   for(const sign of [-1,1]){
-   Object.assign(p,{f:d.f,x:d.x+(axis==='z'?sign*(depth/2+2.4):0),z:d.z+(axis==='x'?sign*(depth/2+2.4):0)});
+   Object.assign(p,{f:d.f,x:d.x+(axis==='z'?sign*(depth/2+1.4):0),z:d.z+(axis==='x'?sign*(depth/2+1.4):0)});p.yaw=Math.atan2(-(d.x-p.x),-(d.z-p.z));
    assert.equal(g.nearby(p)?.item.id,d.id);g.interact(p,{});assert.equal(g.open[d.id],true);g.interact(p,{});assert.equal(g.open[d.id],false);
+   p.yaw+=Math.PI;assert.notEqual(g.nearby(p)?.type,'door');
   }
  }
 });

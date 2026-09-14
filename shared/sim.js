@@ -1,5 +1,6 @@
-import {WORLD,CELL,CELL_X,cell,distance,id,fits,path,sight,rng} from './world.js';
+import {WORLD,CELL,CELL_X,DOOR_WIDTH,WALL_THICKNESS,cell,distance,id,fits,path,sight,rng} from './world.js';
 export const STATES={PATROL:'ПАТРУЛЬ',SUSPICIOUS:'ПОДОЗРЕНИЕ',INVESTIGATE:'ИССЛЕДУЕТ ШУМ',SEARCH:'ПОИСК',CONFIRM:'ПРИСМАТРИВАЕТСЯ',CHASE:'ПОГОНЯ',LOST:'ПОТЕРЯЛ СЛЕД',HIDE:'ПРОВЕРЯЕТ УКРЫТИЕ'};
+export const FLASH_DRAIN=2,FLASH_CHARGE=2,FLASH_RESTART=5;
 const clone=o=>({...o});
 export class Game{
  constructor(seed=Date.now()){
@@ -10,9 +11,9 @@ export class Game{
   this.fragments=chosen.map(p=>({...p,taken:false}));this.keyPos=clone(remaining[Math.floor(this.rand()*remaining.length)]);
   this.don={...WORLD.spawns[17],state:'PATROL',yaw:0,speed:2.3,target:null,lastKnown:null,attention:0,chaseTime:0,route:[],repath:0,until:0,attack:0,transition:null,seenHide:null};
  }
- addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length;this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,moving:false};this.inputs[playerId]={};return true;}
+ addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length;this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};this.inputs[playerId]={};return true;}
  removePlayer(id){delete this.players[id];delete this.inputs[id];if(this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
- ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
+ ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players).filter(p=>p.connected!==false);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
  input(id,input){if(this.players[id])this.inputs[id]=input;}
  emit(type,position,text=''){this.events.push({id:++this.eventId,type,actorId:position.id,x:position.x,z:position.z,f:position.f,text,time:this.time});if(this.events.length>32)this.events.shift();}
  noise(p,radius,intensity=1,type='step'){this.noises.push({...p,radius,intensity,expires:this.time+1.5});this.emit(type,p);}
@@ -29,15 +30,16 @@ export class Game{
   add('final',WORLD.final,this.count<10?'Паяльная · нужен полный Талмуд':!this.key?'Паяльная · нужен ключ':'Открыть паяльную · применить Математику',2.3);
   for(const q of WORLD.doors){
    if(q.f!==p.f)continue;
-   const span=q.axis==='x'?CELL_X:CELL,depth=q.axis==='x'?CELL:CELL_X;
+   const depth=WALL_THICKNESS;
    const lx=q.axis==='x'?p.x-q.x:-(p.z-q.z),lz=q.axis==='x'?p.z-q.z:p.x-q.x;
-   const half=span/2-.12,front=-depth/2-.085;
+   const half=DOOR_WIDTH/2-.08,front=-depth/2-.085;
    const closedDistance=Math.hypot(Math.max(0,Math.abs(lx)-half),lz-front);
    const openDistance=Math.hypot(lx+half,Math.max(front-2*half-lz,0,lz-front));
    const portalDistance=Math.hypot(Math.max(0,Math.abs(lx)-half),Math.max(0,Math.abs(lz)-depth/2));
    const d=Math.min(portalDistance,this.open[q.id]?openDistance:closedDistance);
    // Stay aligned with the opening; don't offer doors through the adjoining wall.
-   if(d<2.6&&Math.abs(lx)<half+.35)choices.push({type:'door',item:q,label:this.open[q.id]?'Закрыть дверь':'Открыть дверь · Shift: резко',d});
+   const dx=q.x-p.x,dz=q.z-p.z,range=Math.hypot(dx,dz),facing=range<.15||(-Math.sin(p.yaw||0)*dx-Math.cos(p.yaw||0)*dz)/range>.76;
+   if(d<1.75&&facing&&Math.abs(lx)<half+.35)choices.push({type:'door',item:q,label:this.open[q.id]?'Закрыть дверь':'Открыть дверь · Shift: резко',d});
   }
   for(const q of WORLD.hides)add('hide',q,`Спрятаться · ${q.kind}`,1.65);
   for(const q of WORLD.stairs)add('stairs',q,'Лестничная клетка · E вверх / Q вниз',1.9);
@@ -81,10 +83,11 @@ export class Game{
   if(this.phase!=='playing')return;dt=Math.min(dt,.1);this.time+=dt;this.noises=this.noises.filter(n=>n.expires>this.time);
   for(const p of Object.values(this.players)){
    const i=this.inputs[p.id]||{};p.invulnerable=Math.max(0,p.invulnerable-dt);p.yaw=Number.isFinite(i.yaw)?i.yaw:p.yaw;p.pitch=Number.isFinite(i.pitch)?Math.max(-1.4,Math.min(1.4,i.pitch)):p.pitch;
+   if(i.flash&&!p.prevFlash){if(p.flash)p.flash=false;else if(p.battery>=FLASH_RESTART)p.flash=true;}p.prevFlash=!!i.flash;
+   if(p.flash){p.battery=Math.max(0,p.battery-FLASH_DRAIN*dt);if(!p.battery){p.flash=false;this.emit('flashEmpty',p,'ФОНАРЬ РАЗРЯЖЕН. Выключите его и дайте батарее восстановиться.');}}else p.battery=Math.min(100,p.battery+FLASH_CHARGE*dt);
    if(p.transition){const t=p.transition;t.t+=dt;if(t.t>=t.duration){p.f=t.to;p.x=t.x;p.z=t.z;p.transition=null;}continue;}
    if(p.down){p.revive=0;continue;}
    p.crawl=!!i.crawl;p.moving=false;
-   if(i.flash&&!p.prevFlash)p.flash=!p.flash;p.prevFlash=!!i.flash;
    if(i.floor!==p.prevFloor)this.selectFloor(p,i.floor);p.prevFloor=i.floor;
    if(i.interact&&!p.prevInteract)this.interact(p,i);p.prevInteract=!!i.interact;
    if(i.throw&&!p.prevThrow&&!p.hidden){const q={f:p.f,x:p.x-Math.sin(p.yaw)*7,z:p.z-Math.cos(p.yaw)*7};if(sight(p,q,this.open))this.noise(q,22,2,'metal');else this.noise(p,18,2,'metal');}p.prevThrow=!!i.throw;
@@ -99,7 +102,7 @@ export class Game{
   this.updateLift(dt);if(this.time>20){this.updateDon(dt);this.recoverDon(dt);}
   const ps=Object.values(this.players);if(ps.length&&ps.every(p=>p.down)){this.phase='lost';this.emit('lost',this.don,'Совещание окончено.');}
  }
- catch(p){p.down=true;p.hidden=null;p.revive=0;this.don.attack=0;this.don.target=null;this.don.state='SEARCH';this.don.until=this.time+5;this.emit('caught',p,p.id);}
+ catch(p){p.down=true;p.hidden=null;p.revive=0;p.flash=false;this.don.attack=0;this.don.target=null;this.don.state='SEARCH';this.don.until=this.time+5;this.emit('caught',p,p.id);}
  updateDon(dt){
   const d=this.don;if(d.transition){d.transition.t+=dt;if(d.transition.t>=d.transition.duration){d.f=d.transition.to;d.x=d.transition.x;d.z=d.transition.z;d.transition=null;d.route=[];}return;}
   let visible=null,best=Infinity;
