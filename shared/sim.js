@@ -1,7 +1,9 @@
 import {WORLD,CELL,CELL_X,DOOR_WIDTH,WALL_THICKNESS,cell,distance,id,fits,path,sight,rng} from './world.js';
 export const STATES={PATROL:'ПАТРУЛЬ',SUSPICIOUS:'ПОДОЗРЕНИЕ',INVESTIGATE:'ИССЛЕДУЕТ ШУМ',SEARCH:'ПОИСК',CONFIRM:'ПРИСМАТРИВАЕТСЯ',CHASE:'ПОГОНЯ',LOST:'ПОТЕРЯЛ СЛЕД',HIDE:'ПРОВЕРЯЕТ УКРЫТИЕ'};
 export const FLASH_DRAIN=2,FLASH_CHARGE=2,FLASH_RESTART=5;
+export const SHIRT_COLORS=[0xc85b4b,0x3f79b8,0x4f9a67,0xd09a3e,0x8a63b8,0x36a0a0,0xc66c9b,0x9a7848];
 const clone=o=>({...o});
+const hash=value=>{let result=2166136261;for(const char of String(value)){result^=char.codePointAt(0);result=Math.imul(result,16777619);}return result>>>0;};
 export class Game{
  constructor(seed=Date.now()){
   this.rand=rng(seed);this.seed=seed;this.time=0;this.phase='lobby';this.players={};this.inputs={};this.open={};this.count=0;this.key=false;this.liftBroken=false;this.lift={floor:0,queue:[],direction:1,wait:3,moving:false,to:null,t:0,duration:0};this.events=[];this.eventId=0;this.noises=[];
@@ -11,7 +13,7 @@ export class Game{
   this.fragments=chosen.map(p=>({...p,taken:false}));this.keyPos=clone(remaining[Math.floor(this.rand()*remaining.length)]);
   this.don={...WORLD.spawns[17],state:'PATROL',yaw:0,speed:2.3,target:null,lastKnown:null,attention:0,chaseTime:0,route:[],repath:0,until:0,attack:0,transition:null,seenHide:null};
  }
- addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length;this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};this.inputs[playerId]={};return true;}
+ addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length,used=new Set(Object.values(this.players).map(p=>p.shirtColor)),start=hash(playerId)%SHIRT_COLORS.length;let shirtColor=SHIRT_COLORS[start];for(let i=0;i<SHIRT_COLORS.length;i++){const candidate=SHIRT_COLORS[(start+i)%SHIRT_COLORS.length];if(!used.has(candidate)){shirtColor=candidate;break;}}this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),shirtColor,...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};this.inputs[playerId]={};return true;}
  removePlayer(id){delete this.players[id];delete this.inputs[id];if(this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
  ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players).filter(p=>p.connected!==false);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
  input(id,input){if(this.players[id])this.inputs[id]=input;}

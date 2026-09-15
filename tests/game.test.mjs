@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../shared/sim.js';
+import {Game,SHIRT_COLORS} from '../shared/sim.js';
 import {WORLD,path,walkable,cell,sight,distance} from '../shared/world.js';
 const make=(count=1)=>{const g=new Game(42);for(let i=0;i<count;i++)g.addPlayer('p'+i,'Test '+i);for(let i=0;i<count;i++)g.ready('p'+i);return g;};
 const place=(p,q)=>Object.assign(p,{x:q.x,z:q.z,f:q.f});
@@ -16,6 +16,7 @@ test('28 handcrafted spawns and all objectives, hideouts and stairs reachable on
 });
 test('100 seeds choose exactly ten unique papers, every floor, and a separate key',()=>{for(let seed=0;seed<100;seed++){const g=new Game(seed);assert.equal(g.fragments.length,10);assert.equal(new Set(g.fragments.map(p=>p.id)).size,10);assert.equal(new Set(g.fragments.map(p=>p.f)).size,4);assert.ok(!g.fragments.some(p=>p.id===g.keyPos.id));}});
 test('co-op waits for every player; max four; no late joining',()=>{const g=new Game();for(let i=0;i<4;i++)assert.equal(g.addPlayer('p'+i,'x'),true);assert.equal(g.addPlayer('p4','x'),false);for(let i=0;i<3;i++)g.ready('p'+i);assert.equal(g.phase,'lobby');g.ready('p3');assert.equal(g.phase,'playing');g.removePlayer('p3');assert.equal(g.addPlayer('p4','x'),false);});
+test('players receive stable, distinct shirt colors included in snapshots',()=>{const a=new Game(1),b=new Game(99);for(let i=0;i<4;i++){a.addPlayer('player-'+i,'Игрок '+i);b.addPlayer('player-'+i,'Игрок '+i);}const colors=Object.values(a.players).map(p=>p.shirtColor);assert.equal(new Set(colors).size,4);assert.ok(colors.every(color=>SHIRT_COLORS.includes(color)));assert.deepEqual(colors,Object.values(b.players).map(p=>p.shirtColor));assert.deepEqual(colors,Object.values(a.snapshot().players).map(p=>p.shirtColor));});
 test('a disconnected lobby ghost cannot block the ready host',()=>{const g=new Game();g.addPlayer('host','Host');g.addPlayer('ghost','Ghost');g.players.host.connected=true;g.players.ghost.connected=false;g.ready('host');assert.equal(g.phase,'playing');});
 test('crawl is silent; sprint depletes stamina and produces a larger noise radius',()=>{const g=make(),p=g.players.p0;Object.assign(p,{x:24,z:24});g.input('p0',{yaw:0,forward:true,crawl:true});tick(g,1);assert.equal(g.noises.length,0);g.input('p0',{yaw:0,back:true,sprint:true});tick(g,1);assert.ok(p.stamina<90);assert.ok(g.noises.some(n=>n.radius===22));g.input('p0',{sprint:true,right:true});tick(g,5);assert.ok(p.exhausted>0||p.stamina<20);});
 test('flashlight drains while lit, recharges while off and cannot restart empty',()=>{const g=make(),p=g.players.p0;tick(g,5);assert.ok(Math.abs(p.battery-90)<.001);g.input('p0',{flash:true});tick(g,.05);g.input('p0',{});assert.equal(p.flash,false);const low=p.battery;tick(g,2.5);assert.ok(Math.abs(p.battery-Math.min(100,low+5))<.001);Object.assign(p,{battery:.01,flash:true});tick(g,.025);assert.equal(p.battery,0);assert.equal(p.flash,false);g.input('p0',{flash:true});tick(g,.025);assert.equal(p.flash,false);});
