@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {StoryView} from './story-view.js';
 import {Surfaces} from './surfaces.js';
 import {buildDoor} from './doors.js';
 import {prepareLightmap,attachLightmap,LIGHTMAP_INTENSITY} from './lightmaps.js';
@@ -24,7 +25,7 @@ export class View{
   this.surfaces=new Surfaces(this.renderer);this.materials=new Map();this.posterTextures=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.failureSet=false;this.lowQuality=false;
   this.remoteFlashDirection=new THREE.Vector3();this.remoteFlashEuler=new THREE.Euler(0,0,0,'YXZ');
   this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];
-  this.build();this.setupLightmaps();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;
+  this.storyView=new StoryView(this);this.build();this.setupLightmaps();this.storyView.init();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
  mat(color,emissive=false,surface=null){const key=`${color}-${emissive}-${surface}`;if(!this.materials.has(key))this.materials.set(key,surface&&!emissive?this.surfaces.material(color,surface):new THREE.MeshStandardMaterial({color,roughness:.94,metalness:.05,...(emissive?{emissive:color,emissiveIntensity:.8}:{})}));return this.materials.get(key);}
@@ -99,18 +100,14 @@ export class View{
    const paper=this.box(g,x*CELL_X+.3,.018,z*CELL-.3,.3,.01,.42,0xaab39a);paper.rotation.y=i*1.7;
    if(f>1)this.box(g,x*CELL_X,.04,z*CELL,1.6,.045,.055,0x151e1c);
   }}
+  if(f===3){this.storyView.build(g);const labLamp=this.box(g,54,3.43,5,3,.04,.5,0xddc99e,true);this.ceilingLamps.push({f:3,position:new THREE.Vector3(54,18.35,5),color:0xddc99e,intensity:65,material:labLamp.material});}
   this.mergeStatic(g);
  }
- const g=this.groups[3],q=WORLD.final;this.box(g,q.x,1.8,q.z+.8,2.3,3.6,.18,0x233e32,false,'metal');const label=this.text('САША ПАЯЛЬНИК\nМАТЕМАТИКА — ВНУТРЬ\nПОСТОРОННИМ ПО ЗАПИСИ',2.1,1.1,'#d6be7d','#20392b');label.position.set(q.x,1.8,q.z+.69);label.rotation.y=Math.PI;g.add(label);this.box(g,q.x,.8,q.z-.4,1.8,.1,.6,0x556d5a,false,'wood');this.box(g,q.x+.45,1,q.z-.4,.1,.3,.1,0xdca15b,true);
- // A warm task lamp marks Sasha's workbench against the cold server floor.
- this.box(g,q.x,3.04,q.z-1,1.6,.12,.3,0x3e3930);
- const workLamp=this.box(g,q.x,2.97,q.z-1,1.4,.025,.22,0xffbd70,true);
- this.ceilingLamps.push({f:3,position:new THREE.Vector3(q.x,3*FLOOR_HEIGHT+2.93,q.z-1),color:0xffbd70,intensity:48,material:workLamp.material});
  }
  architecture(group,f,pal){
   // Physical diagonal cuts are shared with the simulation, so their silhouettes
   // and collision stay in agreement.
-  for(const s of WORLD.structures.filter(s=>s.f===f)){
+  for(const s of WORLD.structures.filter(s=>s.f===f&&!s.kind.startsWith('lab-'))){
    const wall=this.box(group,s.x,1.8,s.z,s.w,3.6,s.d,pal.wall,false,'wall');wall.rotation.y=s.rot;
    const base=this.box(group,s.x,.18,s.z,s.w+.04,.2,s.d+.04,0x2d3c36);base.rotation.y=s.rot;
    const cap=this.box(group,s.x,3.48,s.z,s.w+.08,.13,s.d+.08,pal.accent);cap.rotation.y=s.rot;
@@ -243,7 +240,7 @@ export class View{
    for(const {mesh,f,side} of this.liftDoors){const closed=s.liftBroken||s.lift.moving||s.lift.floor!==f;mesh.position.x=THREE.MathUtils.lerp(mesh.position.x,side*(closed?1.12:2.22),Math.min(1,dt*5));mesh.scale.x=closed?2.2:.08;}
    for(const button of this.liftButtons){const active=!s.liftBroken&&s.lift.queue.includes(button.n);if(active!==button.active){button.active=active;const old=button.mesh.material;button.mesh.material=this.text(String(button.n+1),.48,.48,active?'#b87722':'#353b40',active?'#ffffff':'#e2ded0').material;old.map.dispose();old.dispose();}}
    const all=[...s.fragments.map(q=>({...q,type:'fragment',visible:!q.taken})),{...s.keyPos,id:'sasha-key',type:'key',visible:!s.key}];
-   for(const item of all){let mesh=this.items.get(item.id);if(!mesh){const group=new THREE.Group();group.position.set(item.x,.58,item.z);this.groups[item.f].add(group);if(item.type==='fragment'){const note=this.text('ТАЛМУД\nНОВОЙ МАТЕМАТИКИ\n∑ БУЗА ≠ 0',.58,.4,'#b79ac0','#292134');note.rotation.x=-Math.PI/3;group.add(note);this.box(group,0,-.02,0,.64,.09,.48,0x745579);this.box(group,-.29,.03,0,.035,.015,.45,0xbaa0cc,true);}else{this.box(group,0,0,0,.3,.06,.08,0xe3b968,true);this.box(group,-.14,0,0,.07,.06,.24,0xe3b968,true);this.box(group,.14,0,.05,.07,.06,.14,0xe3b968,true);}
+   for(const item of all){let mesh=this.items.get(item.id);if(!mesh){const group=new THREE.Group();group.position.set(item.x,.58,item.z);this.groups[item.f].add(group);if(item.type==='fragment'){const note=this.text('ТАЛМУД\nНОВОЙ МАТЕМАТИКИ\n∑ БУЗА ≠ 0',.58,.4,'#b79ac0','#292134');note.rotation.x=-Math.PI/3;group.add(note);this.box(group,0,-.02,0,.64,.09,.48,0x745579);this.box(group,-.29,.03,0,.035,.015,.45,0xbaa0cc,true);}else{this.box(group,0,0,0,.4,.035,.26,0xc3c6ae);this.box(group,0,.021,.07,.36,.007,.05,0x203c33);this.box(group,-.12,.023,-.04,.065,.007,.06,0xc49c58);const card=this.text('САША / ДОПУСК',.34,.09,'#c3c6ae','#203c33');card.rotation.x=-Math.PI/2;card.position.set(0,.025,-.065);group.add(card);}
     const glow=new THREE.Mesh(new THREE.RingGeometry(.2,.22,24),new THREE.MeshBasicMaterial({color:item.type==='key'?0xedba67:0xb7cb85,side:THREE.DoubleSide,transparent:true,opacity:.2}));glow.rotation.x=-Math.PI/2;glow.position.y=-.5;group.add(glow);mesh=group;this.items.set(item.id,mesh);}
     mesh.visible=item.visible;mesh.position.y=.6+Math.sin(t*2+item.x)*.025;
    }
@@ -258,6 +255,7 @@ export class View{
    if(s.count>=9&&!this.reducedFlash)this.localLight.intensity*=Math.sin(t*21)>.91?.12:1;
   }
   const ceilingPower=s?.liftBroken?.18:1;for(const material of this.bakedMaterials)material.lightMapIntensity=LIGHTMAP_INTENSITY*ceilingPower;for(const lamp of this.ceilingLamps)lamp.material.emissiveIntensity=(lamp.glow??.8)*ceilingPower;
+  this.storyView.update(s,p,t);
   this.renderer.render(this.scene,this.camera);
  }
 }

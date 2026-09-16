@@ -40,7 +40,7 @@ wss.on('connection',(ws,req)=>{
   if(!room.game.addPlayer(pid,m.name)){room=null;return send(ws,{type:'error',message:'Комната заполнена или игра уже началась.'});}
   const token=randomBytes(32).toString('hex');room.sessions.set(pid,{token,expires:0});room.game.players[pid].connected=true;room.clients.set(pid,ws);send(ws,{type:'joined',id:pid,room:room.code,token,reconnectMs:RECONNECT_MS},true);state(room,true);
  }else if(m.type==='ready'&&room){room.game.ready(pid,!!m.ready);state(room,true);}
- else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;if(Number.isInteger(m.input?.floor)&&m.input.floor>=0&&m.input.floor<4)input.floor=m.input.floor;room.game.input(pid,input);}
+ else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw','ac','camera'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;if(Number.isInteger(m.input?.floor)&&m.input.floor>=0&&m.input.floor<4)input.floor=m.input.floor;if(Number.isInteger(m.input?.wire)&&m.input.wire>=0&&m.input.wire<4)input.wire=m.input.wire;room.game.input(pid,input);}
  }catch{send(ws,{type:'error',message:'Некорректное сообщение.'});}});
  ws.on('close',()=>{clearInterval(budgetTimer);if(room&&room.clients.get(pid)===ws){
  room.clients.delete(pid);const session=room.sessions.get(pid);if(session)session.expires=Date.now()+RECONNECT_MS;

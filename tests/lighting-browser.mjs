@@ -23,6 +23,6 @@ try{
  await page.evaluate(()=>{const s=window.__kh.game.snapshot();window.drawBaked(s,{...s.players.local,x:30,z:24,f:0,yaw:0,pitch:1.1,flash:true},1,0);});
  await page.screenshot({path:'test-results/ceiling-variation.png'});
  const emergency=await page.evaluate(()=>{const v=window.__kh.view,s=window.__kh.game.snapshot();s.liftBroken=true;window.drawBaked(s,{...s.players.local,flash:false},1,0);return {power:v.bakedMaterials[0].lightMapIntensity,doorBaked:[...v.doors.values()].some(g=>g.children.some(m=>m.material?.lightMap)),lights:v.scene.children.filter(o=>o.isLight).length};});
- assert.ok(Math.abs(emergency.power-.72)<.001);assert.equal(emergency.doorBaked,false);assert.equal(emergency.lights,3,'No extra runtime ceiling lights');assert.deepEqual(errors,[]);
+ assert.ok(Math.abs(emergency.power-.72)<.001);assert.equal(emergency.doorBaked,false);assert.equal(emergency.lights,6,'Three base lights, Denis room fill, and two NPC flashlights (disabled)');assert.deepEqual(errors,[]);
  console.log(JSON.stringify({metrics,emergency,errors},null,2));
 }finally{await browser.close();}

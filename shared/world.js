@@ -43,7 +43,8 @@ export function makeWorld(){
   } else {
    wall(1,9,19,'x',[3,9,15]);wall(1,12,19,'x',[3,9,15]);wall(12,1,8,'z',[4]);
    wall(7,13,7,'z',[3]);wall(14,13,7,'z',[3]);wall(16,1,5,'z',[2]);
-   door(4,9);door(16,12);door(12,5);
+   door(4,9);door(16,12);door(12,5);door(16,3);
+   wall(17,4,3,'x');
   }
   // Extra internal walls turn the four broad rectangles into distinct, offset
   // routes. Objectives are cleared below, so no collectible can be sealed in.
@@ -75,7 +76,10 @@ export function makeWorld(){
    if(g[z][x]==='.'&&!reserved.has(`${x},${z}`)){g[z][x]='B';props.push({...pos(x,z,f),kind,rot:(x+z)%4*Math.PI/2});}
   }
   // Keep soldering room and starting area navigable.
-  if(f===3){g[3][18]='.';g[3][17]='.';}
+  if(f===3){g[3][18]='.';g[3][17]='.';g[2][20]='.';
+   structures.push({f,x:54,z:3.6,w:6,d:1.2,rot:0,kind:'lab-table'});
+   for(const x of [51,54,57])structures.push({f,x,z:1.7,w:1.4,d:.6,rot:0,kind:'lab-rack'});
+  }
   // Full-height diagonal cuts turn the outer rooms into irregular spaces. Their
   // collision is an oriented rectangle, so players cannot walk through the art.
   const cuts=[
@@ -94,7 +98,7 @@ export function makeWorld(){
   for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),asset:POSTER_ASSETS[(f*4+i)%POSTER_ASSETS.length]});
   floors.push(g);
  }
- return {floors,spawns,hides,doors,props,structures,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
+ return {floors,spawns,hides,doors,props,structures,signs,stairs,elevators,final:{x:45.8,z:9.6,f:3},start:pos(10,4,0)};
 }
 export const WORLD=makeWorld();
 export function walkable(f,x,z,open={},ignoreDoors=false){const t=WORLD.floors[f]?.[z]?.[x];return !!t&&t!=='#'&&t!=='B'&&(t!=='D'||ignoreDoors||open[id(f,x,z)]);}
@@ -107,7 +111,10 @@ const architecture=WORLD.floors.map((_,f)=>[
 ]);
 function hitsBox(p,b,r){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),x=dx*c-dz*s,z=dx*s+dz*c,qx=Math.max(Math.abs(x)-b.w/2,0),qz=Math.max(Math.abs(z)-b.d/2,0);return qx*qx+qz*qz<r*r||(r===0&&Math.abs(x)<b.w/2&&Math.abs(z)<b.d/2);}
 function clearPoint(p,open,ignoreDoors=false,r=0){
- const tiles=WORLD.floors[p.f];if(!tiles||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+ // Detached camera room across the visible fibre span; reachable only by rope.
+ if(p.f===3&&p.x>65)return p.x-r>=70.5&&p.x+r<=81.5&&p.z-r>=1.5&&p.z+r<=10.5&&!(p.x+r>77&&p.x-r<80&&p.z+r>2&&p.z-r<4);
+ const tiles=WORLD.floors[p.f];if(!tiles)return false;
  for(const dx of [-r,r])for(const dz of [-r,r]){
   const x=Math.round((p.x+dx)/CELL_X),z=Math.round((p.z+dz)/CELL),tile=tiles[z]?.[x];
   if(!tile||tile==='#'||(tile==='D'&&!ignoreDoors&&!open[id(p.f,x,z)]))return false;
