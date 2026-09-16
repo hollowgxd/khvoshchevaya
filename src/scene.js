@@ -3,7 +3,7 @@ import {Surfaces} from './surfaces.js';
 import {buildDoor} from './doors.js';
 import {prepareLightmap,attachLightmap,LIGHTMAP_INTENSITY} from './lightmaps.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,POSTER_ASSETS,FLOOR_NAMES} from '../shared/world.js';
+import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,LIFT_HALF_WIDTH,LIFT_HALF_DEPTH,STAIR_HALF_LENGTH,STAIR_HALF_WIDTH,STAIR_LANE_HALF_WIDTH,stairOpening,stairLandingBounds,POSTER_ASSETS,FLOOR_NAMES} from '../shared/world.js';
 const palettes=[{wall:0x777a68,floor:0x464c43,accent:0xb2b785},{wall:0x647577,floor:0x303d3f,accent:0x9db7b6},{wall:0x717252,floor:0x3d4230,accent:0xb1b67b},{wall:0x40575b,floor:0x253235,accent:0x87b8ab}];
 // Fixed lighting states: identical on every client and in the offline bake.
 const ceilingStyles=[
@@ -12,6 +12,12 @@ const ceilingStyles=[
  {color:0xc8c790,power:46,off:'16,4',dim:'4,16'},
  {color:0x9dc4d4,power:46,off:'4,16',dim:'16,10'}
 ];
+const smooth=a=>a*a*(3-2*a);
+function transitionPose(tr,a){
+ a=Math.max(0,Math.min(1,a));if(tr.kind!=='stairs'||!tr.path?.length){const t=smooth(a);return {x:THREE.MathUtils.lerp(tr.fromX,tr.x,t),z:THREE.MathUtils.lerp(tr.fromZ,tr.z,t),y:THREE.MathUtils.lerp(tr.from,tr.to,t)*FLOOR_HEIGHT};}
+ const lengths=[],point=(q)=>new THREE.Vector3(q.x,q.h*FLOOR_HEIGHT,q.z);let total=0;for(let i=1;i<tr.path.length;i++){total+=point(tr.path[i-1]).distanceTo(point(tr.path[i]));lengths.push(total);}let target=a*total,index=lengths.findIndex(n=>n>=target);if(index<0)index=lengths.length-1;const before=index?lengths[index-1]:0,span=lengths[index]-before||1,t=(target-before)/span,p=tr.path[index],q=tr.path[index+1];return {x:THREE.MathUtils.lerp(p.x,q.x,t),z:THREE.MathUtils.lerp(p.z,q.z,t),y:THREE.MathUtils.lerp(p.h,q.h,t)*FLOOR_HEIGHT,yaw:Math.atan2(-(q.x-p.x),-(q.z-p.z))};
+}
+function liftY(lift){if(!lift?.moving)return (lift?.floor||0)*FLOOR_HEIGHT;return THREE.MathUtils.lerp(lift.floor,lift.to,smooth(Math.min(1,lift.t/lift.duration)))*FLOOR_HEIGHT;}
 export class View{
  constructor(container){
   this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;container.appendChild(this.renderer.domElement);
@@ -21,14 +27,28 @@ export class View{
   this.flash.castShadow=true;this.flash.shadow.mapSize.set(1024,1024);this.flash.shadow.camera.near=.08;this.flash.shadow.camera.far=24;this.flash.shadow.bias=-.00015;this.flash.shadow.normalBias=.025;
   // A very short fill keeps nearby surfaces readable without lighting the room.
   this.localLight=new THREE.PointLight(0xb1c3b0,.25,2.5,2);this.scene.add(this.localLight);
-  this.surfaces=new Surfaces(this.renderer);this.materials=new Map();this.posterTextures=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.failureSet=false;this.lowQuality=false;
+  this.surfaces=new Surfaces(this.renderer);this.materials=new Map();this.posterTextures=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.liftCarDoors=[];this.stairFlights=[];this.currentLiftFloor=0;this.liftMoving=false;this.liftPoseReady=false;this.failureSet=false;this.lowQuality=false;
   this.remoteFlashDirection=new THREE.Vector3();this.remoteFlashEuler=new THREE.Euler(0,0,0,'YXZ');
-  this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];
-  this.build();this.setupLightmaps();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;
+  this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];this.staticShadowLights=[];
+  this.build();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;this.setupStaticShadowLights();this.ready=this.setupLightmaps().then(()=>this.prewarm()).catch(error=>console.error('Не удалось прогреть сцену',error));
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
  mat(color,emissive=false,surface=null){const key=`${color}-${emissive}-${surface}`;if(!this.materials.has(key))this.materials.set(key,surface&&!emissive?this.surfaces.material(color,surface):new THREE.MeshStandardMaterial({color,roughness:.94,metalness:.05,...(emissive?{emissive:color,emissiveIntensity:.8}:{})}));return this.materials.get(key);}
  box(group,x,y,z,w,h,d,color,emissive=false,surface=null){const geometry=surface&&!emissive?this.surfaces.geometry(this.unit,surface,x,y,z,w,h,d):this.unit;const m=new THREE.Mesh(geometry,this.mat(color,emissive,surface));m.userData.box=true;m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=!emissive;m.receiveShadow=true;group.add(m);return m;}
+	 slab(group,y,h,color,surface,holes=[]){
+	  const zs=[...new Set([-1,49,...holes.flatMap(q=>[q.z-q.d/2,q.z+q.d/2])])].sort((a,b)=>a-b);for(let zi=0;zi<zs.length-1;zi++){
+	   const z=(zs[zi]+zs[zi+1])/2,d=zs[zi+1]-zs[zi],cuts=holes.filter(q=>Math.abs(z-q.z)<q.d/2).map(q=>[q.x-q.w/2,q.x+q.w/2]).sort((a,b)=>a[0]-b[0]);let x=-1;
+	   for(const [a,b] of [...cuts,[61,61]]){if(a>x+.01)this.box(group,(x+a)/2,y,z,a-x,h,d,color,false,surface);x=Math.max(x,b);}
+	  }
+	 }
+ strip(group,along,fixed,y,h,thickness,color,holes=[]){
+  const min=-1,max=along==='x'?61:49,cuts=[];
+  for(const hole of holes){const across=along==='x'?hole.z:hole.x,halfAcross=(along==='x'?hole.d:hole.w)/2;if(Math.abs(fixed-across)>halfAcross)continue;cuts.push(along==='x'?[hole.x-hole.w/2,hole.x+hole.w/2]:[hole.z-hole.d/2,hole.z+hole.d/2]);}
+  cuts.sort((a,b)=>a[0]-b[0]);let cursor=min;for(const [rawA,rawB] of [...cuts,[max,max]]){const a=Math.max(min,rawA),b=Math.min(max,rawB);if(a>cursor+.01){const length=a-cursor;this.box(group,along==='x'?(cursor+a)/2:fixed,y,along==='x'?fixed:(cursor+a)/2,along==='x'?length:thickness,h,along==='x'?thickness:length,color);}cursor=Math.max(cursor,b);}
+ }
+ solid(group,solid,pal){
+  const shape=new THREE.Shape();solid.polygon.forEach(([x,z],i)=>(i?shape.lineTo(x,-z):shape.moveTo(x,-z)));shape.closePath();const geometry=new THREE.ExtrudeGeometry(shape,{depth:3.6,bevelEnabled:false});geometry.rotateX(-Math.PI/2);const mesh=new THREE.Mesh(geometry,this.mat(pal.wall,false,'wall'));mesh.name='solid-angled-room';mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
+ }
  // Text faces forward; a solid backing hides the reverse side and gives signs an edge.
  signPanel(texture,w,h){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:texture,roughness:1}));mesh.receiveShadow=true;
@@ -43,15 +63,17 @@ export class View{
   let texture=this.posterTextures.get(asset);if(!texture){texture=new THREE.TextureLoader().load(import.meta.env.BASE_URL+asset);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=this.renderer.capabilities.getMaxAnisotropy();this.posterTextures.set(asset,texture);}
   return this.signPanel(texture,w,h);
  }
- build(){for(let f=0;f<4;f++){
-  const g=new THREE.Group();g.position.y=f*FLOOR_HEIGHT;this.groups.push(g);this.scene.add(g);const pal=palettes[f];
-  this.box(g,30,-.15,24,62,.3,50,pal.floor,false,'floor');this.box(g,30,3.7,24,62,.18,50,0x343e39,false,'ceiling');
+	 build(){for(let f=0;f<4;f++){
+	  const g=new THREE.Group();g.position.y=f*FLOOR_HEIGHT;this.groups.push(g);this.scene.add(g);const pal=palettes[f];
+	  const elevator=WORLD.elevators[f],stairHoles=WORLD.stairs.filter(s=>s.f===f).map(stairOpening),liftHole={x:elevator.x,z:elevator.z,w:LIFT_HALF_WIDTH*2,d:LIFT_HALF_DEPTH*2},floorHoles=[liftHole,...(f>0?stairHoles:[])],ceilingHoles=f<3?[liftHole,...stairHoles]:[];
+	  this.slab(g,-.15,.3,pal.floor,'floor',floorHoles);this.slab(g,3.7,.18,0x343e39,'ceiling',ceilingHoles);
   for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){
    if(WORLD.floors[f][z][x]==='#'){this.box(g,x*CELL_X,1.8,z*CELL,CELL_X,3.6,CELL,pal.wall,false,'wall');this.box(g,x*CELL_X,.18,z*CELL,CELL_X+.018,.18,CELL+.018,0x323e36);}
   }
   this.architecture(g,f,pal);
-  // Ceiling grid and floor expansion joints use long shared geometry.
-  for(let n=0;n<21;n++){this.box(g,n*CELL_X,.003,24,.018,.008,48,0x192623);this.box(g,30,.003,n*CELL,60,.008,.018,0x192623);this.box(g,n*CELL_X,3.58,24,.035,.05,48,0x222d2c);}
+  // Expansion joints and ceiling ribs stop at every vertical opening. Long
+  // uncut strips used to hang in space while the elevator travelled past them.
+  for(let n=0;n<21;n++){this.strip(g,'z',n*CELL_X,.003,.008,.018,0x192623,floorHoles);this.strip(g,'x',n*CELL,.003,.008,.018,0x192623,floorHoles);this.strip(g,'z',n*CELL_X,3.58,.05,.035,0x222d2c,ceilingHoles);}
   for(const [x,z] of [[4,10],[10,10],[16,10],[4,4],[10,4],[16,4],[4,16],[10,16],[16,16]]){
    const style=ceilingStyles[f],key=`${x},${z}`,strength=key===style.off?0:key===style.dim?.35:1;
    const panel=this.box(g,x*CELL_X,3.5,z*CELL,1.7,.08,.35,strength?style.color:0x62695f,!!strength);
@@ -66,20 +88,12 @@ export class View{
    const box=new THREE.Group();box.position.set(h.x,0,h.z);g.add(box);this.box(box,0,1.25,.6,1.55,2.5,.08,0x33423c);this.box(box,-.75,1.25,0,.1,2.5,1.2,0x3c5148);this.box(box,.75,1.25,0,.1,2.5,1.2,0x3c5148);this.box(box,0,2.5,0,1.6,.1,1.2,0x3c5148);this.box(box,-.52,1.25,-.55,.4,2.5,.08,0x4b6558);
    const label=this.text(h.kind==='кабинка'?'WC':'ТИХИЙ РЕЖИМ',1,.32,'#59745d','#c2d0b7');label.position.set(0,2.25,-.62);label.rotation.y=Math.PI;box.add(label);this.hides.set(h.id,box);
   }
-  for(const stair of WORLD.stairs.filter(p=>p.f===f)){
-   const sg=new THREE.Group();sg.position.set(stair.x,0,stair.z);sg.rotation.y=stair.up?-Math.PI/2:Math.PI/2;g.add(sg);
-   this.box(sg,-1.05,1.8,0,.18,3.6,2.5,0x555a60);this.box(sg,1.05,1.8,0,.18,3.6,2.5,0x555a60);this.box(sg,0,3.5,0,2.28,.2,2.5,0x555a60);
-   for(let k=0;k<8;k++)this.box(sg,0,.09+k*.12,.1+k*.23,1.9,.18+k*.24,.23,0x83868a);
-   const door=new THREE.Group();door.position.set(-1,0,-1.35);door.rotation.y=1.15;sg.add(door);this.box(door,1,1.72,0,2,3.4,.14,0x969b9f,false,'metal');this.box(door,1.7,1.25,-.12,.12,.08,.22,0xd9dce0);
-   const label=this.text('ЛЕСТНИЦА\n↑ E     Q ↓',1.8,.24,'#555b62','#f0ebe0');label.position.set(0,3.47,-1.28);label.rotation.y=Math.PI;sg.add(label);
-   this.box(sg,0,.02,-1.2,2,.025,.18,0xd2bd76);
-  }
-  const el=WORLD.elevators[f];const cabin=new THREE.Group();cabin.position.set(el.x,0,el.z);g.add(cabin);
-  this.box(cabin,0,.03,0,4.6,.06,4.6,0x686e73,false,'metal');this.box(cabin,-2.3,1.5,0,.14,3,4.6,0x81868b,false,'metal');this.box(cabin,2.3,1.5,0,.14,3,4.6,0x81868b,false,'metal');this.box(cabin,0,1.5,-2.3,4.6,3,.14,0x6d747a,false,'metal');this.box(cabin,0,3,0,4.6,.1,4.6,0xa4a8a5);
-  this.box(cabin,0,2.92,0,2,.03,.5,0xded2b3,true);this.ceilingLamps.push({f,position:new THREE.Vector3(el.x,f*FLOOR_HEIGHT+2.88,el.z),color:0xded2b3,intensity:24,material:this.mat(0xded2b3,true)});
-  for(const side of [-1,1]){const panel=this.box(cabin,side*1.12,1.5,2.3,2.2,3,.12,0x7b8389,false,'metal');this.liftDoors.push({mesh:panel,f,side});}
-  const liftSign=this.text(`ЛИФТ ${f+1}\nПАНЕЛЬ 1 — 4`,1.9,.55,'#172023','#e7d7a4');liftSign.position.set(0,2.6,-2.2);cabin.add(liftSign);this.liftSigns.push(liftSign);
-  for(let n=0;n<4;n++){const button=this.text(String(n+1),.48,.48,'#353b40','#e2ded0');button.position.set(.85+(n%2)*.62,1.7-Math.floor(n/2)*.62,-2.2);cabin.add(button);this.liftButtons.push({mesh:button,f,n,active:false});}
+	  for(const stair of WORLD.stairs.filter(p=>p.f===f))if(f<3)this.stairFlight(stair,f,pal);
+	  const el=WORLD.elevators[f];
+	  for(const side of [-1,1]){const closedX=el.x+side*.96,openX=el.x+side*1.78,panel=this.box(g,closedX,1.5,el.z+LIFT_HALF_DEPTH+.14,1.92,3,.12,0x747d82,false,'metal');panel.name='lift-landing-door';panel.userData.box=false;this.liftDoors.push({mesh:panel,f,side,closedX,openX});}
+	  this.box(g,el.x,3.26,el.z+LIFT_HALF_DEPTH+.14,4.72,.68,.28,pal.wall,false,'wall');
+	  const liftSign=this.text(`ЛИФТ / ЭТАЖ ${f+1}\nE — ВЫЗОВ`,2.4,.58,'#172023','#e7d7a4');liftSign.position.set(el.x,3.28,el.z+LIFT_HALF_DEPTH+.3);g.add(liftSign);this.liftSigns.push(liftSign);
+	  const call=this.text('▲\n▼',.38,.72,'#30383a','#d7b765');call.position.set(el.x+2.22,1.45,el.z+LIFT_HALF_DEPTH+.3);g.add(call);
   const bathroom=this.text('САНУЗЕЛ\nНЕ СМЫВАЙТЕ МАТЕМАТИКУ',2,.65);bathroom.position.set(2*CELL_X,2.7,15*CELL-CELL/2-.025);bathroom.rotation.y=Math.PI;g.add(bathroom);
   // The floor marker is mounted to a real overhead wall panel spanning the route.
   this.box(g,10*CELL_X,2.88,8*CELL-CELL/2+.085,4.5,1.42,.22,pal.wall,false,'wall');
@@ -99,22 +113,56 @@ export class View{
    const paper=this.box(g,x*CELL_X+.3,.018,z*CELL-.3,.3,.01,.42,0xaab39a);paper.rotation.y=i*1.7;
    if(f>1)this.box(g,x*CELL_X,.04,z*CELL,1.6,.045,.055,0x151e1c);
   }}
-  this.mergeStatic(g);
- }
+	  this.mergeStatic(g);
+	 }
+	 this.buildLiftCar();
  const g=this.groups[3],q=WORLD.final;this.box(g,q.x,1.8,q.z+.8,2.3,3.6,.18,0x233e32,false,'metal');const label=this.text('САША ПАЯЛЬНИК\nМАТЕМАТИКА — ВНУТРЬ\nПОСТОРОННИМ ПО ЗАПИСИ',2.1,1.1,'#d6be7d','#20392b');label.position.set(q.x,1.8,q.z+.69);label.rotation.y=Math.PI;g.add(label);this.box(g,q.x,.8,q.z-.4,1.8,.1,.6,0x556d5a,false,'wood');this.box(g,q.x+.45,1,q.z-.4,.1,.3,.1,0xdca15b,true);
  // A warm task lamp marks Sasha's workbench against the cold server floor.
  this.box(g,q.x,3.04,q.z-1,1.6,.12,.3,0x3e3930);
- const workLamp=this.box(g,q.x,2.97,q.z-1,1.4,.025,.22,0xffbd70,true);
- this.ceilingLamps.push({f:3,position:new THREE.Vector3(q.x,3*FLOOR_HEIGHT+2.93,q.z-1),color:0xffbd70,intensity:48,material:workLamp.material});
- }
- architecture(group,f,pal){
+	 const workLamp=this.box(g,q.x,2.97,q.z-1,1.4,.025,.22,0xffbd70,true);
+	 this.ceilingLamps.push({f:3,position:new THREE.Vector3(q.x,3*FLOOR_HEIGHT+2.93,q.z-1),color:0xffbd70,intensity:48,material:workLamp.material});
+	 }
+	 stairFlight(stair,f,pal){
+	  const flight=new THREE.Group();flight.name=`stair-flight-${f}-${stair.up?'left':'right'}`;this.groups[f].add(flight);this.stairFlights.push({mesh:flight,from:f,to:f+1});
+	  const n=12,run=Math.abs(stair.outerX-stair.innerX),step=run/n,rise=2.5/n,steel=0x5e6767,concrete=0x858a84,tread=.16,treadDepth=STAIR_LANE_HALF_WIDTH*2+.16;
+	  for(let k=0;k<n;k++){
+	   const a=(k+.5)/n,x=THREE.MathUtils.lerp(stair.innerX,stair.outerX,a),top=(k+1)*rise;this.box(flight,x,top-tread/2,stair.lowerZ,step+.035,tread,treadDepth,concrete,false,'wall');
+	   const edge=THREE.MathUtils.lerp(stair.innerX,stair.outerX,k/n);this.box(flight,edge,top-rise/2,stair.lowerZ,.075,rise+.025,treadDepth,concrete,false,'wall');
+	   const x2=THREE.MathUtils.lerp(stair.outerX,stair.innerX,a),top2=2.5+(k+1)*rise;this.box(flight,x2,top2-tread/2,stair.upperZ,step+.035,tread,treadDepth,concrete,false,'wall');
+	   const edge2=THREE.MathUtils.lerp(stair.outerX,stair.innerX,k/n);this.box(flight,edge2,top2-rise/2,stair.upperZ,.075,rise+.025,treadDepth,concrete,false,'wall');
+	  }
+	  const landing=stairLandingBounds(stair),landingX=(landing.min+landing.max)/2,landingWidth=landing.max-landing.min;
+	  this.box(flight,landingX,2.4,10*CELL,landingWidth+.12,.2,STAIR_HALF_WIDTH*2+.08,concrete,false,'wall');
+	  for(const z of [10*CELL-STAIR_HALF_WIDTH+.06,10*CELL+STAIR_HALF_WIDTH-.06])this.box(flight,landingX,2.28,z,landingWidth+.12,.34,.12,0x69716e,false,'wall');
+	  for(const z of [10*CELL-STAIR_HALF_WIDTH,10*CELL+STAIR_HALF_WIDTH])this.box(flight,stair.shaftX,2.5,z,STAIR_HALF_LENGTH*2,.18,.18,pal.wall,false,'wall');
+	  this.box(flight,stair.shaftX+stair.side*STAIR_HALF_LENGTH,2.5,10*CELL,.18,5,STAIR_HALF_WIDTH*2,pal.wall,false,'wall');
+	  const beam=(x1,y1,x2,y2,z,h=.14,d=.14,color=steel)=>{const dx=x2-x1,dy=y2-y1,bar=this.box(flight,(x1+x2)/2,(y1+y2)/2,z,Math.hypot(dx,dy),h,d,color,false,'metal');bar.rotation.z=Math.atan2(dy,dx);return bar;};
+	  for(const z of [stair.lowerZ-STAIR_LANE_HALF_WIDTH+.16,stair.lowerZ+STAIR_LANE_HALF_WIDTH-.16])beam(stair.innerX,.02,stair.outerX,2.32,z,.18,.12,0x4c5654);
+	  for(const z of [stair.upperZ-STAIR_LANE_HALF_WIDTH+.16,stair.upperZ+STAIR_LANE_HALF_WIDTH-.16])beam(stair.outerX,2.52,stair.innerX,4.82,z,.18,.12,0x4c5654);
+	  const rail=(x1,y1,x2,y2,z)=>beam(x1,y1,x2,y2,z,.065,.065,steel);
+	  for(const z of [stair.lowerZ-STAIR_LANE_HALF_WIDTH,stair.lowerZ+STAIR_LANE_HALF_WIDTH])rail(stair.innerX,.92,stair.outerX,3.42,z);for(const z of [stair.upperZ-STAIR_LANE_HALF_WIDTH,stair.upperZ+STAIR_LANE_HALF_WIDTH])rail(stair.outerX,3.42,stair.innerX,5.92,z);
+	  for(let k=0;k<=6;k++){const a=k/6;for(const [z,x,y] of [[stair.lowerZ-STAIR_LANE_HALF_WIDTH,THREE.MathUtils.lerp(stair.innerX,stair.outerX,a),.9+a*2.5],[stair.lowerZ+STAIR_LANE_HALF_WIDTH,THREE.MathUtils.lerp(stair.innerX,stair.outerX,a),.9+a*2.5],[stair.upperZ-STAIR_LANE_HALF_WIDTH,THREE.MathUtils.lerp(stair.outerX,stair.innerX,a),3.4+a*2.5],[stair.upperZ+STAIR_LANE_HALF_WIDTH,THREE.MathUtils.lerp(stair.outerX,stair.innerX,a),3.4+a*2.5]])this.box(flight,x,y-.42,z,.05,.84,.05,steel,false,'metal');}
+	  const wallX=stair.shaftX+stair.side*(STAIR_HALF_LENGTH-.11),lamp=this.box(flight,wallX-stair.side*.03,3.5,10*CELL,.08,.32,1.35,0xe1d3aa,true);lamp.rotation.y=0;this.ceilingLamps.push({f,position:new THREE.Vector3(wallX-stair.side*.45,f*FLOOR_HEIGHT+3.35,10*CELL),color:0xe1d3aa,intensity:34,shadowIntensity:7,material:lamp.material,glow:.8});
+	  this.mergeStatic(flight);
+	 }
+	 buildLiftCar(){
+	  const el=WORLD.elevators[0],car=new THREE.Group();car.name='moving-lift-car';car.position.set(el.x,0,el.z);this.scene.add(car);this.liftCar=car;
+	  this.box(car,0,.025,0,4.3,.05,4.3,0x666f72,false,'metal');this.box(car,-2.15,1.58,0,.14,3.15,4.3,0x7c8588,false,'metal');this.box(car,2.15,1.58,0,.14,3.15,4.3,0x7c8588,false,'metal');this.box(car,0,1.58,-2.15,4.3,3.15,.14,0x687174,false,'metal');this.box(car,0,3.16,0,4.3,.12,4.3,0x989e9c,false,'metal');
+	  this.box(car,0,3.08,0,2.1,.035,.55,0xe4d7b5,true);const glow=new THREE.PointLight(0xe4d7b5,5.5,5.5,1.7);glow.position.set(0,2.8,0);car.add(glow);
+	  for(const side of [-1,1]){const panel=this.box(car,side*.96,1.5,2.16,1.92,3,.1,0x7b8389,false,'metal');panel.userData.box=false;this.liftCarDoors.push({mesh:panel,side,closedX:side*.96,openX:side*1.78});}
+	  const sign=this.text('КАБИНА № 04\nГРУЗОПОДЪЁМНОСТЬ: НЕ СПРАШИВАТЬ',2.7,.58,'#202829','#dfd1a6');sign.position.set(-.45,2.52,-2.07);car.add(sign);this.liftSigns.push(sign);
+	  for(let n=0;n<4;n++){const button=this.text(String(n+1),.48,.48,'#353b40','#e2ded0');button.position.set(.85+(n%2)*.62,1.62-Math.floor(n/2)*.62,-2.07);car.add(button);this.liftButtons.push({mesh:button,n,active:false});}
+	  const service=this.box(car,-1.7,1.5,-2.055,.44,2.45,.035,0x202a29,false,'metal');service.name='moving-cabin-service-panel';for(let y=.45;y<2.65;y+=.28)this.box(car,-1.7,y,-2.075,.34,.025,.02,0x9a8d65);
+	 }
+	 architecture(group,f,pal){
   // Physical diagonal cuts are shared with the simulation, so their silhouettes
   // and collision stay in agreement.
-  for(const s of WORLD.structures.filter(s=>s.f===f)){
-   const wall=this.box(group,s.x,1.8,s.z,s.w,3.6,s.d,pal.wall,false,'wall');wall.rotation.y=s.rot;
-   const base=this.box(group,s.x,.18,s.z,s.w+.04,.2,s.d+.04,0x2d3c36);base.rotation.y=s.rot;
-   const cap=this.box(group,s.x,3.48,s.z,s.w+.08,.13,s.d+.08,pal.accent);cap.rotation.y=s.rot;
-  }
+	  for(const s of WORLD.structures.filter(s=>s.f===f)){
+	   const wall=this.box(group,s.x,1.8,s.z,s.w,3.6,s.d,pal.wall,false,'wall');wall.rotation.y=s.rot;
+	   const base=this.box(group,s.x,.18,s.z,s.w+.04,.2,s.d+.04,0x2d3c36);base.rotation.y=s.rot;
+	   const cap=this.box(group,s.x,3.48,s.z,s.w+.08,.13,s.d+.08,pal.accent);cap.rotation.y=s.rot;
+	  }
+	  for(const solid of WORLD.solids.filter(s=>s.f===f))this.solid(group,solid,pal);
   // Crooked service bulkheads break the long, flat ceiling line while keeping
   // the full walking volume clear underneath.
   const shifts=[[.16,-.1,.12],[-.12,.14,-.16],[.1,-.15,.12],[-.14,.1,-.12]][f];
@@ -129,15 +177,27 @@ export class View{
    const plate=this.box(group,x,1.45,z+(rot?-.11:.11),.31,.52,.035,pal.accent);plate.rotation.y=rot;
   }
  }
+ setupStaticShadowLights(){
+  for(let i=0;i<2;i++){const light=new THREE.SpotLight(0xffffff,0,11,1.08,.72,1.7),target=new THREE.Object3D();light.target=target;light.castShadow=true;light.shadow.mapSize.set(256,256);light.shadow.camera.near=.08;light.shadow.camera.far=11;light.shadow.bias=-.0003;light.shadow.normalBias=.04;this.scene.add(light,target);this.staticShadowLights.push({light,target,source:null});}
+ }
+ updateStaticShadowLights(power,menu){
+  const position=this.camera.position,candidates=menu?[]:this.ceilingLamps.filter(source=>Math.abs(source.position.y-position.y)<4.2&&source.position.distanceToSquared(position)<196).sort((a,b)=>a.position.distanceToSquared(position)-b.position.distanceToSquared(position));
+  for(let i=0;i<this.staticShadowLights.length;i++){const slot=this.staticShadowLights[i],source=candidates[i];slot.source=source||null;if(!source){slot.light.intensity=0;continue;}slot.light.color.setHex(source.color);slot.light.position.copy(source.position);slot.target.position.copy(source.position).add(new THREE.Vector3(0,-4,0));slot.light.intensity=(source.shadowIntensity??Math.min(8,3+source.intensity*.08))*power;}
+ }
  setupLightmaps(){
   const excluded=new Set([...this.doors.values(),...this.liftDoors.map(d=>d.mesh),...this.liftSigns,...this.liftButtons.map(b=>b.mesh)]);
   this.lightmapReady=Promise.all(this.groups.map(async(group,f)=>{
    const layout=prepareLightmap(group,excluded);this.lightmapLayouts.push(layout);
    if(new URLSearchParams(location.search).has('bake')&&['localhost','127.0.0.1'].includes(location.hostname))return;
    const texture=await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL+`lightmaps/floor-${f}.png`);
-   this.bakedMaterials.push(...attachLightmap(layout,texture));
+   this.bakedMaterials.push(...attachLightmap(layout,texture));this.renderer.initTexture?.(texture);
   }));
-  this.lightmapReady.catch(error=>console.error('Не удалось загрузить карты освещения',error));
+  this.lightmapReady=this.lightmapReady.catch(error=>console.error('Не удалось загрузить карты освещения',error));return this.lightmapReady;
+ }
+ async prewarm(){
+  const oldPosition=this.camera.position.clone(),oldRotation=this.camera.rotation.clone(),oldMonster=this.monster.visible,oldShadow=this.localShadow.visible,target=new THREE.WebGLRenderTarget(16,16);
+  try{this.monster.visible=true;this.localShadow.visible=true;this.scene.updateMatrixWorld(true);if(this.renderer.compileAsync)await this.renderer.compileAsync(this.scene,this.camera);else this.renderer.compile(this.scene,this.camera);this.renderer.setRenderTarget(target);for(let f=0;f<4;f++){this.camera.position.set(30,f*FLOOR_HEIGHT+1.7,24);this.camera.lookAt(f%2?55:5,f*FLOOR_HEIGHT+2.4,24);this.updateStaticShadowLights(1,false);this.renderer.render(this.scene,this.camera);}for(const stair of WORLD.stairs.filter(q=>q.f<3).slice(0,3)){this.camera.position.set(stair.innerX,stair.f*FLOOR_HEIGHT+2,stair.lowerZ);this.camera.lookAt(stair.outerX,stair.f*FLOOR_HEIGHT+2.5,24);this.updateStaticShadowLights(1,false);this.renderer.render(this.scene,this.camera);}}
+  finally{this.renderer.setRenderTarget(null);target.dispose();this.camera.position.copy(oldPosition);this.camera.rotation.copy(oldRotation);this.monster.visible=oldMonster;this.localShadow.visible=oldShadow;for(const slot of this.staticShadowLights)slot.light.intensity=0;}
  }
  mergeStatic(g){const batches=new Map(),remove=[];g.updateMatrixWorld(true);for(const child of g.children){if(child.isMesh&&child.userData.box){const geo=child.geometry.clone();child.updateMatrix();geo.applyMatrix4(child.matrix);const list=batches.get(child.material)||[];list.push(geo);batches.set(child.material,list);remove.push(child);if(child.geometry!==this.unit)child.geometry.dispose();}}for(const child of remove)g.remove(child);for(const [mat,geos] of batches){const geo=mergeGeometries(geos);for(const old of geos)old.dispose();const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mat.emissive.getHex()===0;mesh.receiveShadow=true;g.add(mesh);}}
  prop(group,p){const {x,z,kind}=p,rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot),metalKinds=['rack','shelf','cabinet','ups','panel','locker','trolley','console'];const b=(dx,y,dz,w,h,d,color,e=false)=>{const mesh=this.box(group,x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,color,e,e?null:color===0x6e7057?'wood':metalKinds.includes(kind)||color===0x344641?'metal':'plastic');mesh.rotation.y=rot;return mesh;};const wood=0x6e7057,steel=0x344641;
@@ -219,38 +279,41 @@ export class View{
   const limbs=[];let flashArm,lamp,lampTip;for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.15,.77,0);rig.add(leg);part(leg,new THREE.CapsuleGeometry(.075,.48,3,8),trousers,0,-.25,0);part(leg,new THREE.BoxGeometry(.17,.12,.3),rubber,0,-.55,-.06);const arm=new THREE.Group();arm.position.set(side*.3,1.43,0);rig.add(arm);part(arm,new THREE.CapsuleGeometry(.065,.45,3,8),jacket,0,-.25,0);part(arm,new THREE.SphereGeometry(.075,8,6),skin,0,-.53,0);if(side===1){flashArm=arm;lamp=part(arm,new THREE.CylinderGeometry(.055,.07,.26,10),metal,0,-.66,0);part(arm,new THREE.CylinderGeometry(.085,.085,.045,12),rubber,0,-.79,0);lampTip=new THREE.Object3D();lampTip.position.set(0,-.83,0);arm.add(lampTip);}limbs.push({leg,arm,side});}
   const flash=new THREE.SpotLight(0xf3e6bf,24,20,.54,.75,1.35),target=new THREE.Object3D();flash.castShadow=true;flash.shadow.mapSize.set(this.lowQuality?256:512,this.lowQuality?256:512);flash.shadow.camera.near=.08;flash.shadow.camera.far=20;flash.shadow.bias=-.00015;flash.shadow.normalBias=.035;flash.target=target;this.scene.add(root,flash,target);return {mesh:root,rig,limbs,flashArm,lamp,lampTip,flash,target};
  }
- pickLiftFloor(f){const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),this.camera);const buttons=this.liftButtons.filter(b=>b.f===f);const hit=ray.intersectObjects(buttons.map(b=>b.mesh))[0];return hit&&hit.distance<4?buttons.find(b=>b.mesh===hit.object).n:undefined;}
- setQuality(low){this.lowQuality=low;this.flash.shadow.mapSize.set(low?512:1024,low?512:1024);this.flash.shadow.map?.dispose();this.flash.shadow.map=null;for(const {flash} of this.teammates.values()){flash.shadow.mapSize.set(low?256:512,low?256:512);flash.shadow.map?.dispose();flash.shadow.map=null;}this.renderer.setPixelRatio(low?1:Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);}
- update(s,p,dt,t,menu=false){
-  const activeFloor=p?.f??0;for(let f=0;f<4;f++)this.groups[f].visible=f===activeFloor||p?.transition?.to===f;
+	 pickLiftFloor(f){if(this.liftMoving||this.currentLiftFloor!==f)return undefined;const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),this.camera);const hit=ray.intersectObjects(this.liftButtons.map(b=>b.mesh))[0];return hit&&hit.distance<4?this.liftButtons.find(b=>b.mesh===hit.object||b.mesh===hit.object.parent).n:undefined;}
+ setQuality(low){this.lowQuality=low;this.flash.shadow.mapSize.set(low?512:1024,low?512:1024);this.flash.shadow.map?.dispose();this.flash.shadow.map=null;for(const {flash} of this.teammates.values()){flash.shadow.mapSize.set(low?256:512,low?256:512);flash.shadow.map?.dispose();flash.shadow.map=null;}for(const {light} of this.staticShadowLights){light.shadow.mapSize.set(low?128:256,low?128:256);light.shadow.map?.dispose();light.shadow.map=null;}this.renderer.setPixelRatio(low?1:Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);}
+	 update(s,p,dt,t,menu=false){
+	  const activeFloor=p?.f??0,visibleFloors=new Set([0,1,2,3]);for(const group of this.groups)group.visible=true;for(const flight of this.stairFlights)flight.mesh.visible=true;
+	  if(s?.lift){const target=liftY(s.lift);if(!this.liftPoseReady||!s.lift.moving&&Math.abs(target-this.liftCar.position.y)>FLOOR_HEIGHT*1.5)this.liftCar.position.y=target;else this.liftCar.position.y=THREE.MathUtils.lerp(this.liftCar.position.y,target,1-Math.exp(-dt*18));this.liftPoseReady=true;}
   if(menu){this.camera.position.set(5.5*CELL_X,1.7,10.25*CELL);this.camera.rotation.set(-.035,-Math.PI/2+Math.sin(t*.05)*.07,0);}
   else if(p){
-   let x=p.x,z=p.z,y=p.f*5+(p.down?.38:p.hidden?.95:p.crawl?.64:1.65);
-   if(p.transition){const tr=p.transition,a=Math.min(tr.t/tr.duration,1),ease=a*a*(3-2*a);y=THREE.MathUtils.lerp(tr.from*5,tr.to*5,ease)+1.65;x=THREE.MathUtils.lerp(tr.fromX,tr.x,ease);z=THREE.MathUtils.lerp(tr.fromZ,tr.z,ease);}
+	   let x=p.x,z=p.z,y=(p.y??p.f*FLOOR_HEIGHT)+(p.down?.38:p.hidden?.95:p.crawl?.64:1.65);
+		   if(p.transition){const pose=transitionPose(p.transition,p.transition.t/p.transition.duration);y=(p.transition.kind==='lift'?this.liftCar.position.y:pose.y)+1.65;x=pose.x;z=pose.z;}
    if(p.moving&&!p.hidden&&!p.crawl&&!p.transition)y+=Math.sin(t*(p.sprinting?16:9))*(p.sprinting?.035:.018);
-   const a=1-Math.exp(-dt*22);this.camera.position.lerp(new THREE.Vector3(x,y,z),this.camera.position.distanceTo(new THREE.Vector3(x,y,z))>8?1:a);
-   this.camera.rotation.set(p.pitch||0,p.yaw||0,0);this.camera.fov=THREE.MathUtils.lerp(this.camera.fov,p.sprinting?82:76,dt*5);this.camera.updateProjectionMatrix();
+	   const a=1-Math.exp(-dt*22);this.camera.position.lerp(new THREE.Vector3(x,y,z),this.camera.position.distanceTo(new THREE.Vector3(x,y,z))>8?1:a);
+		   this.camera.rotation.set(p.pitch||0,p.yaw||0,0);this.camera.fov=THREE.MathUtils.lerp(this.camera.fov,p.sprinting?82:76,dt*5);this.camera.updateProjectionMatrix();
   }
-  this.flash.position.set(.22,-.12,-.08).applyQuaternion(this.camera.quaternion).add(this.camera.position);const forward=new THREE.Vector3(0,0,-1).applyQuaternion(this.camera.quaternion);this.flash.target.position.copy(this.camera.position).add(forward.multiplyScalar(8));this.flash.visible=menu||!!p?.flash;this.flash.intensity=32*(.7+.3*Math.min(1,(p?.battery??100)/20));this.localLight.position.copy(this.camera.position);this.localLight.intensity=.25;
-  if(s){if(s.liftBroken&&!this.failureSet){this.failureSet=true;for(const sign of this.liftSigns){const old=sign.material;sign.material=this.text('ОБРЫВ КАБЕЛЯ\nТОЛЬКО ЛЕСТНИЦЫ',1.8,.6,'#281d14','#db9d60').material;old.map.dispose();old.dispose();}for(const group of this.groups){this.box(group,23.6,2,25,.035,2,.035,0x101b17);this.box(group,24.5,2.4,25,.035,1.3,.035,0x18221c);}}for(const [id,door] of this.doors){const target=s.open[id]?Math.PI/2:0;door.rotation.y=THREE.MathUtils.lerp(door.rotation.y,target,1-Math.exp(-dt*7));}
-   for(const {mesh,f,side} of this.liftDoors){const closed=s.liftBroken||s.lift.moving||s.lift.floor!==f;mesh.position.x=THREE.MathUtils.lerp(mesh.position.x,side*(closed?1.12:2.22),Math.min(1,dt*5));mesh.scale.x=closed?2.2:.08;}
+	  const ceilingPower=s?.liftBroken?.18:1;this.updateStaticShadowLights(ceilingPower,menu);this.flash.position.set(.22,-.12,-.08).applyQuaternion(this.camera.quaternion).add(this.camera.position);const forward=new THREE.Vector3(0,0,-1).applyQuaternion(this.camera.quaternion);this.flash.target.position.copy(this.camera.position).add(forward.multiplyScalar(8));this.flash.visible=menu||!!p?.flash;this.flash.intensity=32*(.7+.3*Math.min(1,(p?.battery??100)/20));this.localLight.position.copy(this.camera.position);this.localLight.intensity=.25;
+	  if(s){if(s.liftBroken&&!this.failureSet){this.failureSet=true;for(const sign of this.liftSigns){const old=sign.material;sign.material=this.text('ОБРЫВ КАБЕЛЯ\nТОЛЬКО ЛЕСТНИЦЫ',1.8,.6,'#281d14','#db9d60').material;old.map.dispose();old.dispose();}for(const group of this.groups){this.box(group,23.6,2,25,.035,2,.035,0x101b17);this.box(group,24.5,2.4,25,.035,1.3,.035,0x18221c);}}for(const [id,door] of this.doors){const target=s.open[id]?Math.PI/2:0;door.rotation.y=THREE.MathUtils.lerp(door.rotation.y,target,1-Math.exp(-dt*7));}
+		   this.liftMoving=!!s.lift.moving;this.currentLiftFloor=s.lift.moving?null:s.lift.floor;const carOpen=!s.lift.moving;
+	   for(const {mesh,f,closedX,openX} of this.liftDoors){const open=carOpen&&s.lift.floor===f;mesh.position.x=THREE.MathUtils.lerp(mesh.position.x,open?openX:closedX,Math.min(1,dt*7));}
+	   for(const {mesh,closedX,openX} of this.liftCarDoors)mesh.position.x=THREE.MathUtils.lerp(mesh.position.x,carOpen?openX:closedX,Math.min(1,dt*7));
    for(const button of this.liftButtons){const active=!s.liftBroken&&s.lift.queue.includes(button.n);if(active!==button.active){button.active=active;const old=button.mesh.material;button.mesh.material=this.text(String(button.n+1),.48,.48,active?'#b87722':'#353b40',active?'#ffffff':'#e2ded0').material;old.map.dispose();old.dispose();}}
    const all=[...s.fragments.map(q=>({...q,type:'fragment',visible:!q.taken})),{...s.keyPos,id:'sasha-key',type:'key',visible:!s.key}];
    for(const item of all){let mesh=this.items.get(item.id);if(!mesh){const group=new THREE.Group();group.position.set(item.x,.58,item.z);this.groups[item.f].add(group);if(item.type==='fragment'){const note=this.text('ТАЛМУД\nНОВОЙ МАТЕМАТИКИ\n∑ БУЗА ≠ 0',.58,.4,'#b79ac0','#292134');note.rotation.x=-Math.PI/3;group.add(note);this.box(group,0,-.02,0,.64,.09,.48,0x745579);this.box(group,-.29,.03,0,.035,.015,.45,0xbaa0cc,true);}else{this.box(group,0,0,0,.3,.06,.08,0xe3b968,true);this.box(group,-.14,0,0,.07,.06,.24,0xe3b968,true);this.box(group,.14,0,.05,.07,.06,.14,0xe3b968,true);}
     const glow=new THREE.Mesh(new THREE.RingGeometry(.2,.22,24),new THREE.MeshBasicMaterial({color:item.type==='key'?0xedba67:0xb7cb85,side:THREE.DoubleSide,transparent:true,opacity:.2}));glow.rotation.x=-Math.PI/2;glow.position.y=-.5;group.add(glow);mesh=group;this.items.set(item.id,mesh);}
     mesh.visible=item.visible;mesh.position.y=.6+Math.sin(t*2+item.x)*.025;
    }
-   const d=s.don;this.monster.visible=d.f===activeFloor||d.transition?.to===activeFloor;let dy=d.f*5,dx=d.x,dz=d.z;if(d.transition){const tr=d.transition,a=tr.t/tr.duration;dy=THREE.MathUtils.lerp(tr.from*5,tr.to*5,a);dx=THREE.MathUtils.lerp(tr.fromX,tr.x,a);dz=THREE.MathUtils.lerp(tr.fromZ,tr.z,a);}
-   this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=d.yaw;const hunting=d.state==='CHASE',pace=hunting?10.5:4.2,gait=Math.sin(t*pace);this.monster.body.rotation.z=.12+Math.sin(t*(hunting?4.7:2.3))*(hunting?.11:.045);this.monster.body.rotation.x=.06+Math.abs(gait)*(hunting?.07:.025);this.monster.body.position.y=Math.abs(gait)*(hunting?.075:.035);
+		   const d=s.don;this.monster.visible=visibleFloors.has(d.f)||d.stair&&(visibleFloors.has(d.stair.lower)||visibleFloors.has(d.stair.lower+1));let dy=d.y??d.f*FLOOR_HEIGHT,dx=d.x,dz=d.z,donYaw=d.yaw;if(d.transition){const pose=transitionPose(d.transition,d.transition.t/d.transition.duration);dy=pose.y;dx=pose.x;dz=pose.z;}
+	   this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=donYaw;const hunting=d.state==='CHASE',pace=hunting?10.5:4.2,gait=Math.sin(t*pace);this.monster.body.rotation.z=.12+Math.sin(t*(hunting?4.7:2.3))*(hunting?.11:.045);this.monster.body.rotation.x=.06+Math.abs(gait)*(hunting?.07:.025);this.monster.body.position.y=Math.abs(gait)*(hunting?.075:.035);
    const headSnap=hunting&&Math.sin(t*2.7)>.94?.14:0;this.monster.head.rotation.z=-.28+Math.sin(t*(hunting?13:3.1))*(hunting?.055:.02);this.monster.head.rotation.x=-.1+Math.sin(t*(hunting?8.7:1.7))*(hunting?.065:.025);this.monster.head.rotation.y=Math.sin(t*(hunting?11.3:1.15))*(hunting?.055:.018)+headSnap;this.monster.head.scale.y=1+(hunting?Math.max(0,Math.sin(t*6.7))*.035:0);this.monster.veilHair.rotation.z=Math.sin(t*(hunting?7:2.1))*(hunting?.035:.012);
    this.monster.arms.forEach((arm,i)=>{const side=i?1:-1;arm.rotation.x=-.18-gait*side*(hunting?.62:.22);arm.rotation.z=side*(.2+Math.sin(t*3+i)*.07);arm.userData.forearm.rotation.x=-.22-(hunting?.3:.08)+Math.max(0,gait*side)*.25;});
    this.monster.legs.forEach((leg,i)=>{const side=i?1:-1;leg.rotation.x=gait*side*(hunting?.48:.2);leg.userData.shin.rotation.x=(i?.08:.24)-Math.max(0,-gait*side)*(hunting?.42:.18);});
-   for(const q of Object.values(s.players)){if(q.id===p?.id)continue;let actor=this.teammates.get(q.id);if(!actor){actor=this.makeTeammate();this.teammates.set(q.id,actor);}const {mesh,rig,limbs,flashArm,lampTip,flash,target}=actor,visible=(q.f===activeFloor||q.transition?.to===activeFloor)&&!q.hidden;let qy=q.f*FLOOR_HEIGHT;if(q.transition){const a=Math.min(1,q.transition.t/q.transition.duration);qy=THREE.MathUtils.lerp(q.transition.from*FLOOR_HEIGHT,q.transition.to*FLOOR_HEIGHT,a*a*(3-2*a));}mesh.visible=visible;mesh.position.set(q.x,qy,q.z);mesh.rotation.set(0,q.yaw||0,q.down?Math.PI/2:0);mesh.scale.y=q.down?.3:q.crawl?.67:1;const gait=q.moving&&!q.down?Math.sin(t*(q.sprinting?12:7))*(q.sprinting?.72:.46):0;for(const limb of limbs){limb.leg.rotation.x=gait*limb.side;limb.arm.rotation.x=limb.arm===flashArm&&q.flash&&!q.down?Math.PI/2+(q.pitch||0):-gait*limb.side;}rig.position.y=q.moving&&!q.down?Math.abs(Math.sin(t*(q.sprinting?12:7)))*.035:0;flash.visible=visible&&!!q.flash&&!q.down&&q.connected!==false;flash.intensity=24*(.7+.3*Math.min(1,(q.battery??100)/20));if(flash.visible){mesh.updateMatrixWorld(true);lampTip.getWorldPosition(flash.position);this.remoteFlashEuler.set(q.pitch||0,q.yaw||0,0);this.remoteFlashDirection.set(0,0,-1).applyEuler(this.remoteFlashEuler);target.position.copy(flash.position).addScaledVector(this.remoteFlashDirection,8);}}
+	   for(const q of Object.values(s.players)){if(q.id===p?.id)continue;let actor=this.teammates.get(q.id);if(!actor){actor=this.makeTeammate();this.teammates.set(q.id,actor);}const {mesh,rig,limbs,flashArm,lampTip,flash,target}=actor,visible=!q.hidden;let qx=q.x,qy=q.y??q.f*FLOOR_HEIGHT,qz=q.z;if(q.transition){const pose=transitionPose(q.transition,q.transition.t/q.transition.duration);qx=pose.x;qy=q.transition.kind==='lift'?this.liftCar.position.y:pose.y;qz=pose.z;}mesh.visible=visible;mesh.position.set(qx,qy,qz);mesh.rotation.set(0,q.yaw||0,q.down?Math.PI/2:0);mesh.scale.y=q.down?.3:q.crawl?.67:1;const gait=q.moving&&!q.down?Math.sin(t*(q.sprinting?12:7))*(q.sprinting?.72:.46):0;for(const limb of limbs){limb.leg.rotation.x=gait*limb.side;limb.arm.rotation.x=limb.arm===flashArm&&q.flash&&!q.down?Math.PI/2+(q.pitch||0):-gait*limb.side;}rig.position.y=q.moving&&!q.down?Math.abs(Math.sin(t*(q.sprinting?12:7)))*.035:0;flash.visible=visible&&!!q.flash&&!q.down&&q.connected!==false;flash.intensity=24*(.7+.3*Math.min(1,(q.battery??100)/20));if(flash.visible){mesh.updateMatrixWorld(true);lampTip.getWorldPosition(flash.position);this.remoteFlashEuler.set(q.pitch||0,q.yaw||0,0);this.remoteFlashDirection.set(0,0,-1).applyEuler(this.remoteFlashEuler);target.position.copy(flash.position).addScaledVector(this.remoteFlashDirection,8);}}
    for(const [id,{mesh,flash}] of this.teammates)if(!s.players[id]){mesh.visible=false;flash.visible=false;}
-   this.localShadow.visible=!menu&&!!p&&!p.hidden&&!p.transition&&!p.down&&[...this.teammates.values()].some(({flash})=>flash.visible);if(this.localShadow.visible){this.localShadow.position.set(p.x,p.f*FLOOR_HEIGHT,p.z);this.localShadow.rotation.y=p.yaw||0;this.localShadow.scale.y=p.crawl?.55:1;}
+	   this.localShadow.visible=!menu&&!!p&&!p.hidden&&!p.transition&&!p.down&&([...this.teammates.values()].some(({flash})=>flash.visible)||this.staticShadowLights.some(({light})=>light.intensity>0));if(this.localShadow.visible){this.localShadow.position.set(p.x,p.y??p.f*FLOOR_HEIGHT,p.z);this.localShadow.rotation.y=p.yaw||0;this.localShadow.scale.y=p.crawl?.55:1;}
    if(s.count>=9&&!this.reducedFlash)this.localLight.intensity*=Math.sin(t*21)>.91?.12:1;
   }
-  const ceilingPower=s?.liftBroken?.18:1;for(const material of this.bakedMaterials)material.lightMapIntensity=LIGHTMAP_INTENSITY*ceilingPower;for(const lamp of this.ceilingLamps)lamp.material.emissiveIntensity=(lamp.glow??.8)*ceilingPower;
+  for(const material of this.bakedMaterials)material.lightMapIntensity=LIGHTMAP_INTENSITY*ceilingPower;for(const lamp of this.ceilingLamps)lamp.material.emissiveIntensity=(lamp.glow??.8)*ceilingPower;
   this.renderer.render(this.scene,this.camera);
  }
 }

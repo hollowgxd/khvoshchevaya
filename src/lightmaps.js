@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export const LIGHTMAP_SIZE=2048;
 export const LIGHTMAP_INTENSITY=4;
-const DENSITY=8, GUTTER=3;
+const DENSITY=7, GUTTER=3;
 
 // Every box face gets its own chart. Keep the existing UVs for signs/posters.
 // Layout is deterministic: the same procedural geometry reproduces the bake UVs.

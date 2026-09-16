@@ -25,3 +25,10 @@ test('joining players at zero lobby time never become undefined actors',()=>{
  const rendered=renderSnapshot(history,'host',1010);
  assert.equal(history.length,1);assert.equal(rendered.players.guest.id,'guest');
 });
+
+test('shared elevator time is interpolated between network snapshots',()=>{
+ const history=[],state=(time,t)=>({...sample(time,0),lift:{floor:0,to:2,moving:true,t,duration:5,queue:[2]}});
+ addSnapshot(history,state(1,0),1000);addSnapshot(history,state(1.1,.1),1100);
+ const rendered=renderSnapshot(history,'local',1100,.05);
+ assert.ok(Math.abs(rendered.lift.t-.05)<1e-9);
+});

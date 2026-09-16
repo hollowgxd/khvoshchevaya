@@ -31,6 +31,6 @@ test('sight through empty space beside furniture is not blocked by the old cell'
  assert.equal(sight({...chair,x:chair.x-1},{...chair,x:chair.x+1}),false);
 });
 test('routes through closed doors retain an explicit door waypoint',()=>{
- const door=WORLD.doors[0],a={...door,z:door.z-2.4},b={...door,z:door.z+2.4};
+ const door=WORLD.doors[0],a={...door},b={...door};if(door.axis==='x'){a.z-=2.4;b.z+=2.4;}else{a.x-=3;b.x+=3;}
  assert.ok(path(a,b).some(p=>Math.abs(p.x-door.x)<.1&&Math.abs(p.z-door.z)<.1));
 });

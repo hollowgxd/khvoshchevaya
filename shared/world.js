@@ -1,5 +1,6 @@
 import {propFootprints} from './props.js';
 export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5, DOOR_WIDTH=1.32, DOOR_HEIGHT=2.42, WALL_THICKNESS=.32;
+export const LIFT_HALF_WIDTH=2.3,LIFT_HALF_DEPTH=2.3,STAIR_HALF_LENGTH=4.5,STAIR_HALF_WIDTH=3.05,STAIR_LANE_HALF_WIDTH=1.1,STAIR_LANDING_INNER_DEPTH=1.55,STAIR_WALL_CLEARANCE=.32;
 export const FLOOR_NAMES=['Приёмная / администрация','Открытый офис','Архив / технические помещения','Серверная / режимная зона'];
 // Atmospheric wall art only. Functional labels (floor, lift, stairs) are built separately.
 export const POSTER_ASSETS=[
@@ -20,7 +21,7 @@ export const cell=p=>({x:Math.round(p.x/CELL_X),z:Math.round(p.z/CELL)});
 export const id=(f,x,z)=>`${f}:${x}:${z}`;
 export const distance=(a,b)=>a.f===b.f?Math.hypot(a.x-b.x,a.z-b.z):Infinity;
 export function makeWorld(){
- const floors=[],spawns=[],hides=[],doors=[],props=[],structures=[],signs=[],stairs=[],elevators=[];
+ const floors=[],spawns=[],hides=[],doors=[],props=[],structures=[],solids=[],signs=[],stairs=[],elevators=[];
  const spawnCoords=[[[4,3],[8,6],[15,3],[17,7],[4,16],[10,17],[17,17]],[[3,3],[8,7],[15,4],[17,8],[3,17],[9,16],[17,17]],[[3,3],[9,5],[15,3],[17,7],[4,17],[10,17],[17,17]],[[3,4],[8,6],[14,3],[17,7],[4,17],[10,17],[17,16]]];
  for(let f=0;f<4;f++){
   const g=Array.from({length:SIZE},(_,z)=>Array.from({length:SIZE},(_,x)=>x===0||z===0||x===20||z===20?'#':'.'));
@@ -60,10 +61,27 @@ export function makeWorld(){
   for(const [x,z] of spawnCoords[f]){g[z][x]='.';spawns.push({...pos(x,z,f),id:`fragment-${f}-${x}-${z}`});reserved.add(`${x},${z}`);}
   const hideCoords=[[2,6],[18,6],[8,14],[18,18],[2,18]];
   for(const [x,z] of hideCoords){g[z][x]='.';hides.push({...pos(x,z,f),id:`hide-${f}-${x}-${z}`,kind:x===2&&z===18?'кабинка':'шкаф'});reserved.add(`${x},${z}`);}
-  for(const [x,z] of [[2,10],[18,10]]){g[z][x]='.';stairs.push({...pos(x,z,f),id:`stairs-${f}-${x}`,up:x===2});reserved.add(`${x},${z}`);}
+  // Wide switchback stairwells sit in open vestibules. Clear two rows around
+  // the shaft as well as the old nearby room doors so no room facade can clip
+  // the opening or appear to be a fake stair door.
+  for(const x of [2,18]){
+   const shaftX=x*CELL_X,side=x===2?-1:1,innerX=shaftX-side*3.05,outerX=shaftX+side*3.05;
+   for(let zz=8;zz<=12;zz++)for(let xx=x===2?1:16;xx<=(x===2?4:19);xx++){g[zz][xx]='.';reserved.add(`${xx},${zz}`);}
+   stairs.push({x:innerX-side*.62,z:10*CELL,f,id:`stairs-${f}-${x}`,up:x===2,side,shaftX,innerX,outerX,lowerZ:10*CELL-1.18,upperZ:10*CELL+1.18});
+  }
+  for(let i=doors.length-1;i>=0;i--){const d=doors[i],c=cell(d);if(d.f===f&&c.z>=8&&c.z<=12&&(c.x<=4||c.x>=16))doors.splice(i,1);}
   for(let z=1;z<=3;z++)for(let x=9;x<=11;x++){g[z][x]='.';reserved.add(`${x},${z}`);}
   for(let z=3;z<=10;z++)g[z][10]='.';
-  elevators.push({...pos(10,2,f),id:`lift-${f}`});
+  const elevator={...pos(10,2,f),id:`lift-${f}`};elevators.push(elevator);
+  // Permanent shaft shell. Only the front portal is open, and the simulation
+  // closes it whenever the shared car is away from this floor.
+  structures.push(
+   {f,x:elevator.x-LIFT_HALF_WIDTH-.12,z:elevator.z,w:.24,d:LIFT_HALF_DEPTH*2+.48,rot:0,kind:'shaft-wall'},
+   {f,x:elevator.x+LIFT_HALF_WIDTH+.12,z:elevator.z,w:.24,d:LIFT_HALF_DEPTH*2+.48,rot:0,kind:'shaft-wall'},
+   {f,x:elevator.x,z:elevator.z-LIFT_HALF_DEPTH-.12,w:LIFT_HALF_WIDTH*2+.48,d:.24,rot:0,kind:'shaft-wall'},
+   {f,x:elevator.x-2.08,z:elevator.z+LIFT_HALF_DEPTH+.12,w:.64,d:.24,rot:0,kind:'shaft-wall'},
+   {f,x:elevator.x+2.08,z:elevator.z+LIFT_HALF_DEPTH+.12,w:.64,d:.24,rot:0,kind:'shaft-wall'}
+  );
   // Fixed furniture arrangements; no random layout generation.
   const layouts=[
    [[3,4,'desk'],[8,3,'desk'],[10,5,'desk'],[15,5,'desk'],[18,3,'plant'],[8,10,'reception'],[12,10,'chair'],[14,10,'chair'],[7,2,'vending'],[10,14,'cabinet'],[15,15,'desk'],[18,14,'plant'],[6,18,'crate'],[2,2,'sofa'],[4,6,'locker'],[11,6,'bench'],[16,6,'water'],[5,10,'bench'],[15,10,'trolley'],[9,17,'sofa'],[16,18,'locker'],[4,2,'chair'],[2,4,'plant'],[9,6,'chair'],[12,6,'cabinet'],[18,10,'bench'],[11,17,'trolley'],[15,18,'crate']],
@@ -79,24 +97,34 @@ export function makeWorld(){
   // Full-height diagonal cuts turn the outer rooms into irregular spaces. Their
   // collision is an oriented rectangle, so players cannot walk through the art.
   const cuts=[
-   [[[1.5,6],[6,1.2]],[[54,1.2],[58.5,4.8]]],
-   [[[1.5,6],[6,1.2]],[[58.5,42],[54,46.8]]],
-   [[[54,1.2],[58.5,4.8]],[[1.5,42],[6,46.8]]],
-   [[[1.5,6],[6,1.2]],[[58.5,42],[54,46.8]]]
+   [{line:[[1.5,6],[6,1.2]],polygon:[[-1,-1],[6,-1],[6,1.2],[1.5,6],[-1,6]]},{line:[[54,1.2],[58.5,4.8]],polygon:[[54,-1],[61,-1],[61,4.8],[58.5,4.8],[54,1.2]]}],
+   [{line:[[1.5,6],[6,1.2]],polygon:[[-1,-1],[6,-1],[6,1.2],[1.5,6],[-1,6]]},{line:[[58.5,42],[54,46.8]],polygon:[[61,42],[61,49],[54,49],[54,46.8],[58.5,42]]}],
+   [{line:[[54,1.2],[58.5,4.8]],polygon:[[54,-1],[61,-1],[61,4.8],[58.5,4.8],[54,1.2]]},{line:[[1.5,42],[6,46.8]],polygon:[[-1,42],[1.5,42],[6,46.8],[6,49],[-1,49]]}],
+   [{line:[[1.5,6],[6,1.2]],polygon:[[-1,-1],[6,-1],[6,1.2],[1.5,6],[-1,6]]},{line:[[58.5,42],[54,46.8]],polygon:[[61,42],[61,49],[54,49],[54,46.8],[58.5,42]]}]
   ];
   const bends=[
-   [[[18,20.4],[22,24]],[[51,27.6],[48,24]]],
+   [[[18,20.4],[22,24]],[[48,27.6],[45,24]]],
    [[[21,22.8],[24,25.4]],[[39,27.6],[42,25]]],
    [[[24,20.4],[28,24]],[[48,27.6],[45,24]]],
    [[[24,22.8],[27,25.5]],[[36,27.6],[39,25]]]
   ];
-  for(const [[ax,az],[bx,bz]] of [...cuts[f],...bends[f]])structures.push({f,x:(ax+bx)/2,z:(az+bz)/2,w:Math.hypot(bx-ax,bz-az),d:.3,rot:Math.atan2(az-bz,bx-ax),kind:'angled-wall'});
+  for(const cut of cuts[f])solids.push({f,polygon:cut.polygon,line:cut.line,kind:'corner-fill'});
+  // Interior diagonals are solid wedges tied back to an orthogonal wall, never
+  // free-standing facades with an empty pocket behind them.
+  for(const [[ax,az],[bx,bz]] of bends[f])solids.push({f,line:[[ax,az],[bx,bz]],polygon:[[ax,az],[bx,bz],[ax,bz]],kind:'wedge-fill'});
   for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),asset:POSTER_ASSETS[(f*4+i)%POSTER_ASSETS.length]});
   floors.push(g);
  }
- return {floors,spawns,hides,doors,props,structures,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
+ return {floors,spawns,hides,doors,props,structures,solids,signs,stairs,elevators,final:pos(18,3,3),start:pos(10,4,0)};
 }
 export const WORLD=makeWorld();
+// Stair openings are asymmetric: the inner edge meets the corridor floor
+// exactly, while the outer edge clears the enclosing shaft wall.
+export function stairOpening(stair){const outerEdge=stair.shaftX+stair.side*STAIR_HALF_LENGTH;return {x:(outerEdge+stair.innerX)/2,z:10*CELL,w:Math.abs(outerEdge-stair.innerX),d:STAIR_HALF_WIDTH*2};}
+// The turn platform reaches into the shaft wall visually. Walking bounds keep
+// a player-radius buffer from that wall, while leaving extra room on the inner
+// side of the switchback.
+export function stairLandingBounds(stair,clearance=0){const wall=stair.shaftX+stair.side*STAIR_HALF_LENGTH-stair.side*clearance,inner=stair.outerX-stair.side*STAIR_LANDING_INNER_DEPTH;return {min:Math.min(wall,inner),max:Math.max(wall,inner)};}
 export function walkable(f,x,z,open={},ignoreDoors=false){const t=WORLD.floors[f]?.[z]?.[x];return !!t&&t!=='#'&&t!=='B'&&(t!=='D'||ignoreDoors||open[id(f,x,z)]);}
 export const PLAYER_RADIUS=.24;
 const rotateBox=(p,b)=>{const rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot);return {x:p.x+b.x*c+b.z*s,z:p.z-b.x*s+b.z*c,w:b.w,d:b.d,rot};};
@@ -106,13 +134,20 @@ const architecture=WORLD.floors.map((_,f)=>[
  ...WORLD.doors.filter(p=>p.f===f).flatMap(p=>{const span=p.axis==='x'?CELL_X:CELL,side=(span-DOOR_WIDTH)/2,offset=(DOOR_WIDTH+side)/2;return p.axis==='x'?[{x:p.x-offset,z:p.z,w:side,d:WALL_THICKNESS,rot:0},{x:p.x+offset,z:p.z,w:side,d:WALL_THICKNESS,rot:0}]:[{x:p.x,z:p.z-offset,w:WALL_THICKNESS,d:side,rot:0},{x:p.x,z:p.z+offset,w:WALL_THICKNESS,d:side,rot:0}];})
 ]);
 function hitsBox(p,b,r){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),x=dx*c-dz*s,z=dx*s+dz*c,qx=Math.max(Math.abs(x)-b.w/2,0),qz=Math.max(Math.abs(z)-b.d/2,0);return qx*qx+qz*qz<r*r||(r===0&&Math.abs(x)<b.w/2&&Math.abs(z)<b.d/2);}
+function hitsPolygon(p,polygon,r=0){
+ let inside=false,min=Infinity;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+  const a=polygon[j],b=polygon[i],cross=(a[1]>p.z)!==(b[1]>p.z)&&p.x<(b[0]-a[0])*(p.z-a[1])/(b[1]-a[1])+a[0];if(cross)inside=!inside;
+  const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.z-a[1])*dz)/l)):0;min=Math.min(min,Math.hypot(p.x-a[0]-dx*t,p.z-a[1]-dz*t));
+ }
+ return inside||min<r;
+}
 function clearPoint(p,open,ignoreDoors=false,r=0){
  const tiles=WORLD.floors[p.f];if(!tiles||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
  for(const dx of [-r,r])for(const dz of [-r,r]){
   const x=Math.round((p.x+dx)/CELL_X),z=Math.round((p.z+dz)/CELL),tile=tiles[z]?.[x];
   if(!tile||tile==='#'||(tile==='D'&&!ignoreDoors&&!open[id(p.f,x,z)]))return false;
  }
- return !furniture[p.f].some(b=>hitsBox(p,b,r))&&!architecture[p.f].some(b=>hitsBox(p,b,r));
+ return !furniture[p.f].some(b=>hitsBox(p,b,r))&&!architecture[p.f].some(b=>hitsBox(p,b,r))&&!WORLD.solids.some(s=>s.f===p.f&&hitsPolygon(p,s.polygon,r));
 }
 export function fits(p,open={},ignoreDoors=false){return clearPoint(p,open,ignoreDoors,PLAYER_RADIUS);}
 function clearSegment(a,b,open,ignoreDoors=false,r=PLAYER_RADIUS){

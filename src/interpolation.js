@@ -10,9 +10,16 @@ function sameTransition(a,b){
 function entity(a,b,t){
  if(!a||!b||a.f!==b.f&&!sameTransition(a.transition,b.transition))return b||a;
  const result={...b,x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),yaw:angle(a.yaw||0,b.yaw||0,t)};
+ if(Number.isFinite(a.y)&&Number.isFinite(b.y))result.y=lerp(a.y,b.y,t);
  if(Number.isFinite(a.pitch)&&Number.isFinite(b.pitch))result.pitch=angle(a.pitch,b.pitch,t);
  if(sameTransition(a.transition,b.transition))result.transition={...b.transition,t:lerp(a.transition.t,b.transition.t,t)};
  return result;
+}
+
+function liftState(a,b,t){
+ if(!a||!b)return b||a;
+ if(a.moving&&b.moving&&a.floor===b.floor&&a.to===b.to&&a.duration===b.duration)return {...b,t:lerp(a.t,b.t,t)};
+ return {...b};
 }
 
 export function addSnapshot(history,state,receivedAt){
@@ -42,5 +49,6 @@ export function renderSnapshot(history,localId,now,delay=INTERPOLATION_DELAY){
   state.players[id]=entity(before.state.players[id],after.state.players[id],t)||latest.state.players[id];
  }
  state.don=entity(before.state.don,after.state.don,t);
+ state.lift=liftState(before.state.lift,after.state.lift,t)||latest.state.lift;
  return state;
 }
