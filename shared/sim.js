@@ -1,30 +1,9 @@
 import {WORLD,CELL,CELL_X,FLOOR_HEIGHT,DOOR_WIDTH,WALL_THICKNESS,LIFT_HALF_WIDTH,LIFT_HALF_DEPTH,STAIR_HALF_WIDTH,STAIR_LANE_HALF_WIDTH,STAIR_WALL_CLEARANCE,stairLandingBounds,cell,distance,id,fits,path,sight,rng} from './world.js';
 export const STATES={PATROL:'ПАТРУЛЬ',SUSPICIOUS:'ПОДОЗРЕНИЕ',INVESTIGATE:'ИССЛЕДУЕТ ШУМ',SEARCH:'ПОИСК',CONFIRM:'ПРИСМАТРИВАЕТСЯ',CHASE:'ПОГОНЯ',LOST:'ПОТЕРЯЛ СЛЕД',HIDE:'ПРОВЕРЯЕТ УКРЫТИЕ'};
 export const FLASH_DRAIN=2,FLASH_CHARGE=2,FLASH_RESTART=5;
+export const SHIRT_COLORS=[0xc85b4b,0x3f79b8,0x4f9a67,0xd09a3e,0x8a63b8,0x36a0a0,0xc66c9b,0x9a7848];
 const clone=o=>({...o});
-const insideLift=(p,e)=>p.f===e.f&&Math.abs(p.x-e.x)<LIFT_HALF_WIDTH-.12&&Math.abs(p.z-e.z)<LIFT_HALF_DEPTH-.12;
-const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
-const smoothStep=n=>n*n*(3-2*n);
-const corridorSide=(s,x)=>(x-s.innerX)*-s.side>=-.04;
-const stairFootprint=(s,x,z)=>{const landing=stairLandingBounds(s,STAIR_WALL_CLEARANCE);return x>=Math.min(landing.min,s.innerX)-.04&&x<=Math.max(landing.max,s.innerX)+.04&&Math.abs(z-10*CELL)<STAIR_HALF_WIDTH;};
-function stairSurface(s,lower,x,z){
- if(!stairFootprint(s,x,z))return null;const t=clamp((x-s.innerX)/(s.outerX-s.innerX)),base=lower*FLOOR_HEIGHT,lowerLane=Math.abs(z-s.lowerZ)<=STAIR_LANE_HALF_WIDTH,upperLane=Math.abs(z-s.upperZ)<=STAIR_LANE_HALF_WIDTH,turn=stairLandingBounds(s,STAIR_WALL_CLEARANCE),landing=x>=turn.min&&x<=turn.max;
- if(lowerLane)return base+t*FLOOR_HEIGHT/2;if(upperLane)return base+FLOOR_HEIGHT-t*FLOOR_HEIGHT/2;
- if(landing&&z>=s.lowerZ-STAIR_LANE_HALF_WIDTH&&z<=s.upperZ+STAIR_LANE_HALF_WIDTH)return base+FLOOR_HEIGHT/2;return null;
-}
-function stairPath(from,to,source,dest,start){
- const lower=Math.min(from,to),canonical=[
-  {x:source.x,z:source.lowerZ,h:lower},
-  {x:source.innerX,z:source.lowerZ,h:lower},
-  {x:source.outerX,z:source.lowerZ,h:lower+.5},
-  {x:source.outerX,z:source.upperZ,h:lower+.5},
-  {x:source.innerX,z:source.upperZ,h:lower+1},
-  {x:dest.x,z:source.upperZ,h:lower+1}
- ];
- const route=to>from?canonical:canonical.reverse();return [{x:start.x,z:start.z,h:from},...route,{x:dest.x,z:dest.z,h:to}];
-}
-function routeMetrics(route){const lengths=[];let total=0;for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i];total+=Math.hypot(b.x-a.x,b.z-a.z,(b.h-a.h)*FLOOR_HEIGHT);lengths.push(total);}return {lengths,total};}
-function routePoint(route,lengths,distance){let i=lengths.findIndex(n=>n>=distance);if(i<0)i=lengths.length-1;const before=i?lengths[i-1]:0,span=lengths[i]-before||1,t=clamp((distance-before)/span),a=route[i],b=route[i+1];return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,y:(a.h+(b.h-a.h)*t)*FLOOR_HEIGHT,yaw:Math.atan2(-(b.x-a.x),-(b.z-a.z))};}
+const hash=value=>{let result=2166136261;for(const char of String(value)){result^=char.codePointAt(0);result=Math.imul(result,16777619);}return result>>>0;};
 export class Game{
  constructor(seed=Date.now()){
   this.rand=rng(seed);this.seed=seed;this.time=0;this.phase='lobby';this.players={};this.inputs={};this.open={};this.count=0;this.key=false;this.liftBroken=false;this.lift={floor:0,queue:[],direction:1,wait:3,moving:false,to:null,t:0,duration:0};this.events=[];this.eventId=0;this.noises=[];
@@ -34,7 +13,7 @@ export class Game{
   this.fragments=chosen.map(p=>({...p,taken:false}));this.keyPos=clone(remaining[Math.floor(this.rand()*remaining.length)]);
   this.don={...WORLD.spawns[17],y:WORLD.spawns[17].f*FLOOR_HEIGHT,state:'PATROL',yaw:0,speed:2.3,target:null,lastKnown:null,attention:0,chaseTime:0,route:[],repath:0,until:0,attack:0,transition:null,stair:null,seenHide:null};
  }
- addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length;this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),...WORLD.start,x:WORLD.start.x+n*.65,y:WORLD.start.f*FLOOR_HEIGHT,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,stair:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};this.inputs[playerId]={};return true;}
+ addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length,used=new Set(Object.values(this.players).map(p=>p.shirtColor)),start=hash(playerId)%SHIRT_COLORS.length;let shirtColor=SHIRT_COLORS[start];for(let i=0;i<SHIRT_COLORS.length;i++){const candidate=SHIRT_COLORS[(start+i)%SHIRT_COLORS.length];if(!used.has(candidate)){shirtColor=candidate;break;}}this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),shirtColor,...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};this.inputs[playerId]={};return true;}
  removePlayer(id){delete this.players[id];delete this.inputs[id];if(this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
  ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players).filter(p=>p.connected!==false);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
  input(id,input){if(this.players[id])this.inputs[id]=input;}
