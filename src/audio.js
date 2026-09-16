@@ -86,6 +86,9 @@ export class Sound {
    if(!sameFloor)continue;
    if(e.type==='step')this.footstep(e,p);
    if(e.type==='donStep'||e.type==='donStairs')this.donStep(e);
+   if(e.type==='ac')this.tone(480,3,.15,e,true,{filter:'lowpass',cutoff:950,endCutoff:200});
+   if(e.type==='camera'||e.type==='wire'||e.type==='usb')this.tone(960,.18,.1,e);
+   if(e.type==='recheck')this.tone(170,.6,.12,e,false,{wave:'sawtooth',endFreq:80});
    if(e.type==='door')this.tone(850,.55,.28,e,true);
    if(e.type==='metal'){this.tone(430,.8,.3,e);this.tone(1600,.9,.2,e,true);}
    if(['fragment','key'].includes(e.type)){this.tone(760,.4,.15,e);this.tone(540,.5,.1,e,false,{delay:.13});}
