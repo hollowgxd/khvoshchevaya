@@ -1,3 +1,5 @@
+import {FireView} from './fire-view.js';
+import {createDon,animateDon} from './don-model.js';
 import * as THREE from 'three';
 import {StoryView} from './story-view.js';
 import {Surfaces} from './surfaces.js';
@@ -25,7 +27,7 @@ export class View{
   this.surfaces=new Surfaces(this.renderer);this.materials=new Map();this.posterTextures=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.failureSet=false;this.lowQuality=false;
   this.remoteFlashDirection=new THREE.Vector3();this.remoteFlashEuler=new THREE.Euler(0,0,0,'YXZ');
   this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];
-  this.storyView=new StoryView(this);this.build();this.setupLightmaps();this.storyView.init();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;
+  this.storyView=new StoryView(this);this.build();this.setupLightmaps();this.storyView.init();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;this.fireView=new FireView(this);
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
  mat(color,emissive=false,surface=null){const key=`${color}-${emissive}-${surface}`;if(!this.materials.has(key))this.materials.set(key,surface&&!emissive?this.surfaces.material(color,surface):new THREE.MeshStandardMaterial({color,roughness:.94,metalness:.05,...(emissive?{emissive:color,emissiveIntensity:.8}:{})}));return this.materials.get(key);}
@@ -161,48 +163,7 @@ export class View{
   else if(kind==='printer'){b(0,.6,0,.85,1.2,.8,0x899383);b(0,1.3,0,.9,.2,.85,0xa4ad95);b(0,1.41,-.1,.5,.025,.4,0xc6c6a9);}
   else {b(0,.5,0,1,1,1,wood);b(0,.52,-.51,.06,.95,.02,steel);}
  }
- makeDon(){const root=new THREE.Group(),body=new THREE.Group();body.scale.y=.88;root.add(body);root.body=body;root.limbs=[];root.arms=[];root.legs=[];
-  const cloth=this.mat(0x202523),clothLight=this.mat(0x303430),skin=this.mat(0x68675e),bone=this.mat(0x918c7d),hairMat=this.mat(0x3c423e);
-  const part=(parent,geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;};
-  const capsule=(parent,x,y,z,r,length,material)=>part(parent,new THREE.CapsuleGeometry(r,length,5,9),material,x,y,z);
-  // A pinched, top-heavy silhouette: recognisably human until it starts moving.
-  const pelvis=capsule(body,0,1.02,.08,.25,.46,cloth);pelvis.scale.z=.7;
-  const chest=capsule(body,-.08,1.72,.08,.37,.78,clothLight);chest.scale.set(1,1,.58);chest.rotation.z=.17;root.chest=chest;
-  const skirt=part(body,new THREE.CylinderGeometry(.33,.48,1.08,7,1,true),cloth,-.02,.82,.08);skirt.rotation.z=.04;
-  const leftLap=part(body,new THREE.BoxGeometry(.15,.88,.025),cloth,-.2,1.72,-.19);leftLap.rotation.z=-.17;const rightLap=part(body,new THREE.BoxGeometry(.13,.74,.026),cloth,.12,1.75,-.2);rightLap.rotation.z=.21;
-  const hump=part(body,new THREE.SphereGeometry(.42,14,10),clothLight,-.17,2.12,.25);hump.scale.set(1.15,.8,.72);
-  for(let i=0;i<8;i++){const vertebra=capsule(body,-.21+i*.025,1.35+i*.13,.31,.04,.09,bone);vertebra.rotation.z=.14;}
-  const neck=capsule(body,.12,2.46,-.08,.115,.48,skin);neck.rotation.z=-.18;root.neck=neck;
-  const head=new THREE.Group();head.position.set(.2,2.82,-.2);head.rotation.z=-.24;body.add(head);root.head=head;
-  const skullSkin=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.72,metalness:0});
-  // A face-shaped volume with every recognisable feature erased. The front is
-  // slightly concave and off-axis, as if something pressed the face inward.
-  const skullGeometry=new THREE.SphereGeometry(.5,40,34),skullPos=skullGeometry.attributes.position,skullColors=[],skinBase=new THREE.Color(0x444840);
-  for(let i=0;i<skullPos.count;i++){
-   let x=skullPos.getX(i)*.76,y=skullPos.getY(i)*1.48,z=skullPos.getZ(i)*.78;const front=z<0;
-   if(front){const hollow=Math.exp(-(x*x/.105+(y+.02)**2/.34)),seam=Math.exp(-((x+.025+.025*Math.sin(y*5))**2/.0025+(y+.04)**2/.42));z+=hollow*.072+seam*.027;x+=.018*Math.sin((y+.3)*4.2);if(y<-.12)x*=.72+(y+.74)*.22;}
-   const noise=Math.sin(x*53+y*41)+Math.sin(y*79+z*47),grain=.006*noise,radius=Math.hypot(x,y,z)||1,c=skinBase.clone().multiplyScalar(.62+(noise+Math.sin(x*109-z*61))*.035+(front?.04:0));skullPos.setXYZ(i,x+x/radius*grain,y+y/radius*grain,z+z/radius*grain);skullColors.push(c.r,c.g,c.b);
-  }
-  skullGeometry.setAttribute('color',new THREE.Float32BufferAttribute(skullColors,3));skullGeometry.computeVertexNormals();const skull=part(head,skullGeometry,skullSkin,0,0,0);skull.name='faceless-head';
-  // Uneven physical strands keep the hair silhouette alive from side and rear views.
-  const strands=[];
-  for(let i=0;i<72;i++){const angle=(i/71)*Math.PI,x=Math.cos(angle)*.36,z=Math.sin(angle)*.35,length=.8+(i%11)*.06;
-   const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x*.72,.48,z*.7),new THREE.Vector3(x*1.08,.05,z+.09),new THREE.Vector3(x*1.2,-.48,z+.15),new THREE.Vector3(x*1.1+Math.sin(i*2.7)*.07,-length,z+.08)]);
-   strands.push(new THREE.TubeGeometry(curve,10,.008+(i%4)*.0025,4,false));}
-  const hair=new THREE.Mesh(mergeGeometries(strands),hairMat);hair.name='grey-hair';hair.castShadow=true;head.add(hair);for(const g of strands)g.dispose();
-  const faceStrands=[],faceXs=[-.27,-.2,-.115,-.025,.075,.17,.255];for(let i=0;i<faceXs.length;i++){const x=faceXs[i],curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x*.6,.59,-.15),new THREE.Vector3(x+Math.sin(i*2.1)*.065,.24,-.405),new THREE.Vector3(x+Math.sin(i*3.7)*.085,-.24,-.42),new THREE.Vector3(x*.7+Math.cos(i*2.6)*.08,-.73,-.2)]);faceStrands.push(new THREE.TubeGeometry(curve,12,.009+(i%3)*.0025,4,false));}const veilHair=new THREE.Mesh(mergeGeometries(faceStrands),this.mat(0x222824));veilHair.name='face-hair';veilHair.castShadow=true;head.add(veilHair);root.veilHair=veilHair;for(const g of faceStrands)g.dispose();
-  for(const side of [-1,1]){
-   const arm=new THREE.Group();arm.position.set(side*.4,2.12+(side<0?.09:-.06),.02);arm.rotation.z=side*(side<0?.29:.16);arm.scale.y=side<0?1.12:.94;body.add(arm);capsule(arm,0,-.45,0,.115,.68,clothLight);
-   const forearm=new THREE.Group();forearm.position.set(side*.04,-.88,-.025);forearm.rotation.x=-.22;arm.add(forearm);capsule(forearm,0,-.38,-.04,.085,.62,skin);
-   const palm=capsule(forearm,0,-.82,-.1,.09,.2,skin);palm.scale.z=.55;
-   for(let i=0;i<4;i++){const finger=capsule(forearm,(i-1.5)*.045,-1.08-i*.018,-.14,.018,.34+i*.035,bone);finger.rotation.x=-.08-i*.025;}
-   arm.userData.forearm=forearm;root.arms.push(arm);root.limbs.push(arm);
-   const leg=new THREE.Group();leg.position.set(side*.19,1.13,.08);body.add(leg);capsule(leg,0,-.34,0,.15,.55,cloth);
-   const shin=new THREE.Group();shin.position.set(0,-.72,.08);shin.rotation.x=side===-1?.2:-.08;leg.add(shin);capsule(shin,0,-.3,0,.105,.48,skin);const foot=capsule(shin,0,-.63,-.12,.11,.26,cloth);foot.rotation.x=Math.PI/2;
-   leg.userData.shin=shin;root.legs.push(leg);root.limbs.push(leg);
-  }
-  return root;
- }
+ makeDon(){return createDon();}
  makePlayerShadow(){
   const root=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:0,colorWrite:false,depthWrite:false});
   const part=(geometry,x,y,z,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=false;mesh.onBeforeShadow=(renderer,object,camera,shadowCamera,geo,depthMaterial)=>{object.userData.depthWrite=[depthMaterial,depthMaterial.colorWrite,depthMaterial.depthWrite];if(shadowCamera===this.flash.shadow.camera){depthMaterial.colorWrite=false;depthMaterial.depthWrite=false;}};mesh.onAfterShadow=(renderer,object)=>{const saved=object.userData.depthWrite;if(saved){saved[0].colorWrite=saved[1];saved[0].depthWrite=saved[2];object.userData.depthWrite=null;}};root.add(mesh);};
@@ -245,17 +206,14 @@ export class View{
     mesh.visible=item.visible;mesh.position.y=.6+Math.sin(t*2+item.x)*.025;
    }
    const d=s.don;this.monster.visible=d.f===activeFloor||d.transition?.to===activeFloor;let dy=d.f*5,dx=d.x,dz=d.z;if(d.transition){const tr=d.transition,a=tr.t/tr.duration;dy=THREE.MathUtils.lerp(tr.from*5,tr.to*5,a);dx=THREE.MathUtils.lerp(tr.fromX,tr.x,a);dz=THREE.MathUtils.lerp(tr.fromZ,tr.z,a);}
-   this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=d.yaw;const hunting=d.state==='CHASE',pace=hunting?10.5:4.2,gait=Math.sin(t*pace);this.monster.body.rotation.z=.12+Math.sin(t*(hunting?4.7:2.3))*(hunting?.11:.045);this.monster.body.rotation.x=.06+Math.abs(gait)*(hunting?.07:.025);this.monster.body.position.y=Math.abs(gait)*(hunting?.075:.035);
-   const headSnap=hunting&&Math.sin(t*2.7)>.94?.14:0;this.monster.head.rotation.z=-.28+Math.sin(t*(hunting?13:3.1))*(hunting?.055:.02);this.monster.head.rotation.x=-.1+Math.sin(t*(hunting?8.7:1.7))*(hunting?.065:.025);this.monster.head.rotation.y=Math.sin(t*(hunting?11.3:1.15))*(hunting?.055:.018)+headSnap;this.monster.head.scale.y=1+(hunting?Math.max(0,Math.sin(t*6.7))*.035:0);this.monster.veilHair.rotation.z=Math.sin(t*(hunting?7:2.1))*(hunting?.035:.012);
-   this.monster.arms.forEach((arm,i)=>{const side=i?1:-1;arm.rotation.x=-.18-gait*side*(hunting?.62:.22);arm.rotation.z=side*(.2+Math.sin(t*3+i)*.07);arm.userData.forearm.rotation.x=-.22-(hunting?.3:.08)+Math.max(0,gait*side)*.25;});
-   this.monster.legs.forEach((leg,i)=>{const side=i?1:-1;leg.rotation.x=gait*side*(hunting?.48:.2);leg.userData.shin.rotation.x=(i?.08:.24)-Math.max(0,-gait*side)*(hunting?.42:.18);});
+   this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=d.yaw;animateDon(this.monster,d,t,dt);
    for(const q of Object.values(s.players)){if(q.id===p?.id)continue;let actor=this.teammates.get(q.id);if(!actor){actor=this.makeTeammate(q);this.teammates.set(q.id,actor);}const {mesh,rig,limbs,flashArm,lampTip,flash,target}=actor,visible=(q.f===activeFloor||q.transition?.to===activeFloor)&&!q.hidden;let qy=q.f*FLOOR_HEIGHT;if(q.transition){const a=Math.min(1,q.transition.t/q.transition.duration);qy=THREE.MathUtils.lerp(q.transition.from*FLOOR_HEIGHT,q.transition.to*FLOOR_HEIGHT,a*a*(3-2*a));}mesh.visible=visible;mesh.position.set(q.x,qy,q.z);mesh.rotation.set(0,q.yaw||0,q.down?Math.PI/2:0);mesh.scale.y=q.down?.3:q.crawl?.67:1;const gait=q.moving&&!q.down?Math.sin(t*(q.sprinting?12:7))*(q.sprinting?.72:.46):0;for(const limb of limbs){limb.leg.rotation.x=gait*limb.side;limb.arm.rotation.x=limb.arm===flashArm&&q.flash&&!q.down?Math.PI/2+(q.pitch||0):-gait*limb.side;}rig.position.y=q.moving&&!q.down?Math.abs(Math.sin(t*(q.sprinting?12:7)))*.035:0;flash.visible=visible&&!!q.flash&&!q.down&&q.connected!==false;flash.intensity=24*(.7+.3*Math.min(1,(q.battery??100)/20));if(flash.visible){mesh.updateMatrixWorld(true);lampTip.getWorldPosition(flash.position);this.remoteFlashEuler.set(q.pitch||0,q.yaw||0,0);this.remoteFlashDirection.set(0,0,-1).applyEuler(this.remoteFlashEuler);target.position.copy(flash.position).addScaledVector(this.remoteFlashDirection,8);}}
    for(const [id,{mesh,flash}] of this.teammates)if(!s.players[id]){mesh.visible=false;flash.visible=false;}
    this.localShadow.visible=!menu&&!!p&&!p.hidden&&!p.transition&&!p.down&&[...this.teammates.values()].some(({flash})=>flash.visible);if(this.localShadow.visible){this.localShadow.position.set(p.x,p.f*FLOOR_HEIGHT,p.z);this.localShadow.rotation.y=p.yaw||0;this.localShadow.scale.y=p.crawl?.55:1;}
    if(s.count>=9&&!this.reducedFlash)this.localLight.intensity*=Math.sin(t*21)>.91?.12:1;
   }
   const ceilingPower=s?.liftBroken?.18:1;for(const material of this.bakedMaterials)material.lightMapIntensity=LIGHTMAP_INTENSITY*ceilingPower;for(const lamp of this.ceilingLamps)lamp.material.emissiveIntensity=(lamp.glow??.8)*ceilingPower;
-  this.storyView.update(s,p,t);
+  this.storyView.update(s,p,t);this.fireView.update(s,p,t);
   this.renderer.render(this.scene,this.camera);
  }
 }

@@ -1,3 +1,4 @@
+import {animateDon} from './don-model.js';
 import * as THREE from 'three';
 import {STORY} from '../shared/story.js';
 
@@ -48,19 +49,19 @@ export class StoryView{
  }
  display(text,percent,reversed){const key=text+percent+reversed;if(key===this.lastDisplay)return;this.lastDisplay=key;const c=this.canvas.getContext('2d');c.fillStyle='#091913';c.fillRect(0,0,768,384);c.fillStyle=reversed?'#c18a64':'#b5caa6';c.font='bold 33px monospace';c.fillText('МАТЕМАТИКА / ГЛАВНЫЙ МОДУЛЬ',30,55);c.font='bold 80px monospace';c.fillText(`${percent}%`,35,165);c.fillRect(35,200,6.9*percent,18);c.font='25px monospace';c.fillText(text,35,278);c.fillText(reversed?'23:59 ← 23:58 ← 23:57':'СИНХРОНИЗАЦИЯ ШТАТНАЯ',35,332);this.texture.needsUpdate=true;}
  update(s,p,t){
-  if(!this.sasha)return;const v=this.v,story=s?.story,stage=story?.stage,cin=stage==='cinematic',escape=stage==='escape',hunt=stage==='hunt',elapsed=cin?s.time-story.startedAt:0;
+  if(!this.sasha)return;const v=this.v,story=s?.story,stage=story?.stage,cin=stage==='cinematic',escape=stage==='escape',hunt=stage==='hunt'||stage==='fire',elapsed=cin?s.time-story.startedAt:0;
   this.outside.visible=p?.f===3;this.fill.visible=p?.f===3;this.monitor.visible=p?.f===3;this.button.visible=p?.f===3;this.phone.visible=p?.f===3;this.denis.mesh.visible=p?.f===3;this.denis.flash.visible=false;
   this.sasha.mesh.visible=p?.f===(story?.sasha?.f??3)&&(cin||escape||hunt);this.sasha.flash.visible=false;
   const a=story?.sasha;this.sasha.mesh.position.set(hunt?a.x:54,(hunt?a.f:3)*5,hunt?a.z:2.9);this.sasha.mesh.rotation.y=hunt?a.yaw:Math.PI;this.sasha.mesh.scale.y=1;if(hunt&&a.transition)this.sasha.mesh.position.y=5*THREE.MathUtils.lerp(a.transition.from,a.transition.to,Math.min(1,a.transition.t/a.transition.duration));
   for(const limb of this.sasha.limbs){limb.arm.rotation.x=cin&&elapsed>=14&&elapsed<25?1.3:Math.sin(t*5)*.2;limb.leg.rotation.x=hunt&&a.stunnedUntil>s.time?0:Math.sin(t*5)*.23*limb.side;}
-  this.cineDon.visible=p?.f===3&&(escape||cin&&elapsed>=9);this.cineDon.position.set(54,15,7.6);this.cineDon.rotation.y=0;this.cineDon.scale.y=escape?.8:1;
+  this.cineDon.visible=p?.f===3&&(escape||cin&&elapsed>=9);this.cineDon.position.set(54,15,7.6);this.cineDon.rotation.y=0;this.cineDon.scale.y=1;animateDon(this.cineDon,{state:escape?'STUNNED':'PATROL'},t);
   this.wireLinks.forEach((link,i)=>link.visible=p?.f===3&&(story?.wires.length||0)>i);this.powerLead.visible=cin&&elapsed>=14&&elapsed<30;
   this.sinfaze.visible=cin&&elapsed>=26&&elapsed<36;
   this.arm.visible=cin&&elapsed>=20&&elapsed<30;if(this.arm.visible){this.arm.position.set(54.4,16.25,7);this.arm.scale.z=1+Math.min(1,(elapsed-20)/3)*2;this.arm.rotation.x=-.05;}
   const percent=cin?(elapsed<9?Math.floor(elapsed/9*90):elapsed<24?90:Math.max(0,90-Math.floor((elapsed-24)*15))):0;this.display(stage==='collect'||stage==='wiring'?'ОЖИДАНИЕ КОМПОНЕНТОВ':cin&&elapsed<24?'ОБНОВЛЕНИЕ ШТАТНО': 'ОБНОВЛЕНИЕ ПРЕРВАНО',percent,elapsed>=24||hunt||escape);
   this.phone.rotation.z=cin&&elapsed>=36&&elapsed<40?Math.sin(t*40)*.07:0;
   if(cin){v.monster.visible=false;v.localShadow.visible=false;v.camera.position.set(elapsed>=9&&elapsed<14?53:52,16.65,elapsed>=9&&elapsed<14?4.7:7.7);v.camera.lookAt(elapsed>=9&&elapsed<14?new THREE.Vector3(54,17,7.6):new THREE.Vector3(54,16.5,3.1));if(elapsed>=36){v.camera.position.set(55,16.9,6.1);v.camera.lookAt(56.3,16.5,3.7);}v.flash.position.copy(v.camera.position);v.flash.target.position.set(elapsed>=36?56.3:54,16.5,elapsed>=36?3.7:3);}
-  if(escape)v.monster.visible=false;if(s&&s.don.stunnedUntil>s.time)v.monster.body.rotation.x=.45;
+  if(escape)v.monster.visible=false;
   if(p?.transition?.kind==='rope'){const q=p.transition,k=Math.min(1,q.t/q.duration);v.camera.position.set(THREE.MathUtils.lerp(q.fromX,q.x,k),16.25-Math.sin(k*Math.PI)*.8,THREE.MathUtils.lerp(q.fromZ,q.z,k));v.camera.lookAt(q.x,16.2,q.z);}
   while(this.air.length<(story?.fields.length||0)){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(STORY.acRadius,STORY.acRadius,2,32,1,true),new THREE.MeshBasicMaterial({color:0x90cbbb,wireframe:true,transparent:true,opacity:.1,depthWrite:false}));v.scene.add(mesh);this.air.push(mesh);}
   this.air.forEach((mesh,i)=>{const q=story?.fields[i];mesh.visible=!!q&&q.f===p?.f;if(q){mesh.position.set(q.x,q.f*5+1,q.z);mesh.rotation.y=t*.15;}});
