@@ -86,6 +86,8 @@ export class Sound {
    if(!sameFloor)continue;
    if(e.type==='step')this.footstep(e,p);
    if(e.type==='donStep'||e.type==='donStairs')this.donStep(e);
+   if(e.type==='siegeBang'){this.tone(90,.6,.18,e,true);this.tone(420,.3,.12,e);}
+   if(e.type==='extinguisher'||e.type==='floorAC')this.tone(620,1,.1,e,true,{filter:'lowpass',cutoff:1100});
    if(e.type==='ac')this.tone(480,3,.15,e,true,{filter:'lowpass',cutoff:950,endCutoff:200});
    if(e.type==='camera'||e.type==='wire'||e.type==='usb')this.tone(960,.18,.1,e);
    if(e.type==='recheck')this.tone(170,.6,.12,e,false,{wave:'sawtooth',endFreq:80});

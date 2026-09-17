@@ -1,3 +1,4 @@
+import {vote,cameraControl} from './shared/fire.js';
 import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
@@ -12,7 +13,7 @@ const wss=new WebSocketServer({server,path:'/socket',maxPayload:4096});
 const send=(ws,o,critical=false)=>{if(ws.readyState===WebSocket.OPEN&&(critical||ws.bufferedAmount<256000))ws.send(JSON.stringify(o));};
 // Membership and phase changes are reliable control messages. They must not be
 // dropped by the backpressure guard used for disposable 20 Hz snapshots.
-function state(room,critical=false){const s={type:'state',room:room.code,state:room.game.snapshot()};for(const ws of room.clients.values())send(ws,s,critical);}
+function state(room,critical=false){const snapshot=room.game.snapshot();const s={type:'state',room:room.code,state:critical?snapshot:{...snapshot,chatMessages:undefined}};for(const ws of room.clients.values())send(ws,s,critical);}
 function startIfReady(room){
  const players=Object.values(room.game.players).filter(p=>p.connected!==false);
  if(room.game.phase==='lobby'&&players.length&&players.every(p=>p.ready))room.game.ready(players[0].id,true);
@@ -39,6 +40,9 @@ wss.on('connection',(ws,req)=>{
   if(!room)return send(ws,{type:'error',message:'Комната не найдена.'});
   if(!room.game.addPlayer(pid,m.name)){room=null;return send(ws,{type:'error',message:'Комната заполнена или игра уже началась.'});}
   const token=randomBytes(32).toString('hex');room.sessions.set(pid,{token,expires:0});room.game.players[pid].connected=true;room.clients.set(pid,ws);send(ws,{type:'joined',id:pid,room:room.code,token,reconnectMs:RECONNECT_MS},true);state(room,true);
+ }else if(m.type==='vote'&&room){if(vote(room.game,pid,m.candidate))state(room,true);
+ }else if(m.type==='cameraControl'&&room){cameraControl(room.game,pid,m.control||{});
+ }else if(m.type==='chat'&&room){const result=room.game.chat(pid,m.text);send(ws,{type:'chatAck',ok:result.ok,message:result.message||''},true);if(result.ok)state(room,true);
  }else if(m.type==='ready'&&room){room.game.ready(pid,!!m.ready);state(room,true);}
  else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw','ac','camera'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;if(Number.isInteger(m.input?.floor)&&m.input.floor>=0&&m.input.floor<4)input.floor=m.input.floor;if(Number.isInteger(m.input?.wire)&&m.input.wire>=0&&m.input.wire<4)input.wire=m.input.wire;room.game.input(pid,input);}
  }catch{send(ws,{type:'error',message:'Некорректное сообщение.'});}});

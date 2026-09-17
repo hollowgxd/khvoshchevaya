@@ -1,6 +1,6 @@
 {
   "name": "khvoshchevaya",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,9 @@
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:story": "node tests/story-browser.mjs",
-    "bake:lighting": "node scripts/bake-lighting.mjs"
+    "bake:lighting": "node scripts/bake-lighting.mjs",
+    "test:chat-don": "node tests/chat-don-browser.mjs",
+    "test:fire": "node tests/fire-browser.mjs"
   },
   "dependencies": {
     "three": "^0.183.0",

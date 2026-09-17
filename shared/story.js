@@ -1,3 +1,4 @@
+import {beginSiege} from './fire.js';
 import {distance,sight,WORLD,id} from './world.js';
 
 export const STORY={
@@ -46,7 +47,7 @@ export function storyInteract(g,p,a){
   const to=inDenis(p)?STORY.window:STORY.landing;p.transition={kind:'rope',from:3,to:3,fromX:p.x,fromZ:p.z,x:to.x,z:to.z,t:0,duration:STORY.ropeDuration};g.emit('rope',p,'Держитесь за оптоволоконный аплинк.');return true;
  }
  if(a.type==='usb') {s.flash={status:'carried',carrier:p.id};g.emit('usb',p,'Флешка у вас. Верните актуальную Математику Дэнису.');return true;}
- if(a.type==='denis'){if(s.flash.status==='carried'&&s.flash.carrier===p.id){s.flash={status:'delivered'};s.stage='complete';g.phase='won';g.emit('win',p,'ДЭНИС: Актуальная Математика у нас. Продолжение следует.');}return true;}
+ if(a.type==='denis'){if(s.flash.status==='carried'&&s.flash.carrier===p.id){beginSiege(g);}return true;}
  return false;
 }
 export function storyInput(g,p,i){
