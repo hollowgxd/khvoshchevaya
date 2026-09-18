@@ -1,6 +1,6 @@
 import {tickFire,fireNearby,fireInteract,floorCooled,allowedFireStair,crawlDown,inYard} from './fire.js';
 import {initChat,roomChat} from './chat.js';
-import {WORLD,CELL,CELL_X,DOOR_WIDTH,WALL_THICKNESS,cell,distance,id,fits,path,sight,rng} from './world.js';
+import {WORLD,CELL,CELL_X,DOOR_WIDTH,WALL_THICKNESS,cell,distance,id,fits,path,sight,rng,FLOOR_HEIGHT} from './world.js';
 import {STORY,initStory,initAbilities,storyNearby,storyInteract,storyInput,tickStory,cooled,dropFlash,inDenis} from './story.js';
 export const STATES={PATROL:'ПАТРУЛЬ',SUSPICIOUS:'ПОДОЗРЕНИЕ',INVESTIGATE:'ИССЛЕДУЕТ ШУМ',SEARCH:'ПОИСК',CONFIRM:'ПРИСМАТРИВАЕТСЯ',CHASE:'ПОГОНЯ',LOST:'ПОТЕРЯЛ СЛЕД',HIDE:'ПРОВЕРЯЕТ УКРЫТИЕ'};
 export const FLASH_DRAIN=2,FLASH_CHARGE=2,FLASH_RESTART=5;
@@ -16,7 +16,7 @@ export class Game{
   this.fragments=chosen.map(p=>({...p,taken:false}));this.keyPos=clone(remaining[Math.floor(this.rand()*remaining.length)]);
   this.don={...WORLD.spawns[17],state:'PATROL',yaw:0,speed:2.3,target:null,lastKnown:null,attention:0,chaseTime:0,route:[],repath:0,until:0,attack:0,transition:null,seenHide:null};
  }
- addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length,used=new Set(Object.values(this.players).map(p=>p.shirtColor)),start=hash(playerId)%SHIRT_COLORS.length;let shirtColor=SHIRT_COLORS[start];for(let i=0;i<SHIRT_COLORS.length;i++){const candidate=SHIRT_COLORS[(start+i)%SHIRT_COLORS.length];if(!used.has(candidate)){shirtColor=candidate;break;}}this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),shirtColor,...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};initAbilities(this.players[playerId]);this.inputs[playerId]={};return true;}
+ addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length,used=new Set(Object.values(this.players).map(p=>p.shirtColor)),start=hash(playerId)%SHIRT_COLORS.length;let shirtColor=SHIRT_COLORS[start];for(let i=0;i<SHIRT_COLORS.length;i++){const candidate=SHIRT_COLORS[(start+i)%SHIRT_COLORS.length];if(!used.has(candidate)){shirtColor=candidate;break;}}this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),shirtColor,...WORLD.start,x:WORLD.start.x+n*.65,yaw:0,pitch:0,stamina:100,exhausted:0,ready:false,down:false,hidden:null,transition:null,climb:null,inLift:false,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};initAbilities(this.players[playerId]);this.inputs[playerId]={};return true;}
  chat(id,text,now){return roomChat(this,id,text,now);}
  removePlayer(id){this.chatBudgets.delete(id);if(this.players[id])dropFlash(this,this.players[id]);delete this.players[id];delete this.inputs[id];if(this.story.stage!=='fire'&&this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
  ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players).filter(p=>p.connected!==false);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
@@ -26,7 +26,7 @@ export class Game{
  baseSpeed(){return 2.3*(1+.10*this.count);}
  currentSpeed(){return this.baseSpeed()*(1+Math.min(this.don.chaseTime/20,.40));}
  nearby(p){
-  if(p.down||p.transition||['cinematic','siege','vote'].includes(this.story?.stage))return null;
+  if(p.down||p.transition||p.climb||p.inLift||['cinematic','siege','vote'].includes(this.story?.stage))return null;
   const fireAction=fireNearby(this,p);if(fireAction)return fireAction;if(this.story.stage==='fire'&&p.fireRole==='operator')return null;const action=storyNearby(this,p);if(action)return action;
   if(p.hidden)return {type:'unhide',label:'Выйти из укрытия'};
   const choices=[];
@@ -53,14 +53,15 @@ export class Game{
   for(const q of WORLD.elevators)add('lift',q,this.liftBroken?'Лифт уничтожен. Ищите лестницу.':'Панель лифта · кнопки 1–4 / E вызвать',3);
   choices.sort((a,b)=>(a.type==='revive'?-10:a.d)-(b.type==='revive'?-10:b.d));return choices[0]||null;
  }
- transition(p,to,kind){if(this.story.stage==='fire'&&kind==='stairs'&&!allowedFireStair(p.f,to,p.x<30)){this.emit('blocked',p,'Пролёт завален. Пройдите через крыло к противоположной лестнице.');return;}if(to<0||to>3||p.transition)return;const target=kind==='lift'?WORLD.elevators[to]:WORLD.stairs.filter(s=>s.f===to).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];p.transition={from:p.f,to,t:0,duration:kind==='lift'?2.6:3,kind,fromX:p.x,fromZ:p.z,x:target.x+(kind==='lift'?0:(target.up?2.4:-2.4)),z:target.z};this.noise(p,kind==='lift'?18:5,1,kind==='lift'?'lift':'step');}
+ transition(p,to,kind){if(this.story.stage==='fire'&&kind==='stairs'&&!allowedFireStair(p.f,to,p.x<30)){this.emit('blocked',p,'Пролёт завален. Пройдите через крыло к противоположной лестнице.');return;}if(to<0||to>3||p.transition)return;const target=kind==='lift'?WORLD.elevators[to]:WORLD.stairs.filter(s=>s.f===to).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];p.transition={from:p.f,to,t:0,duration:kind==='lift'?2.6:3,kind,fromX:p.x,fromZ:p.z,x:target.x+(kind==='lift'?0:(target.up?2.4:-2.4)),z:target.z};this.noise(p,kind==='lift'?18:5,1,kind==='lift'?'lift':'step');}startClimb(p,stair,dir){if(p.down||p.hidden||p.climb||p.transition)return;const to=p.f+dir;if(to<0||to>3)return;if(this.story.stage==='fire'&&this.time>=20&&!allowedFireStair(p.f,to,stair.up)){this.emit('blocked',p,'Пролёт завален. Пройдите через крыло к противоположной лестнице.');return;}const dest=WORLD.stairs.find(s=>s.f===to&&s.up===stair.up);if(!dest)return;p.climb={from:p.f,to,dir,x:stair.x,z:stair.z,progress:0,landX:dest.x+(dest.up?2.4:-2.4),landZ:dest.z};this.noise(p,5,1,'step');}
+ 
  interact(p,input){const a=this.nearby(p);if(!a)return;if(fireInteract(this,p,a)||storyInteract(this,p,a))return;
   if(a.type==='fragment'){a.item.taken=true;this.count++;this.emit('fragment',a.item,`Талмуд: ${this.count} / 10`);this.noise(p,8);if(this.count===9){this.liftBroken=true;this.emit('collapse',p,'ЛИФТ УНИЧТОЖЕН. Теперь только лестницы.');this.noise(p,60,4,'metal');}if(this.count===10)this.emit('finalReady',p,'Математика найдена. Паяльная — на четвёртом.');}
   if(a.type==='key'){this.key=true;this.emit('key',p,'Ключ-карта Саши найдена. Доступ: паяльная.');}
   if(a.type==='hide'){p.hidden=a.item.id;p.x=a.item.x;p.z=a.item.z;const d=this.don;if(d.target===p.id&&d.state==='CHASE'&&sight(d,p,this.open)){d.seenHide={id:p.hidden,pid:p.id,until:this.time+14};d.lastKnown=clone(p);d.state='HIDE';d.until=this.time+3;}}
   if(a.type==='unhide'){p.hidden=null;p.x+=.65;}
   if(a.type==='door'){const occupied=Object.values(this.players).some(q=>distance(q,a.item)<.85)||distance(this.don,a.item)<.85;if(!this.open[a.item.id]||!occupied){this.open[a.item.id]=!this.open[a.item.id];this.noise(p,input.sprint?24:5,input.sprint?2:1,'door');}}
-  if(a.type==='stairs')this.transition(p,p.f+(input.lower?-1:1),'stairs');
+  if(a.type==='stairs'){this.startClimb(p,a.item,input.lower?-1:1);return;}
   if(a.type==='lift'&&!this.liftBroken)this.callLift(p.f);
 
  }
@@ -71,13 +72,13 @@ export class Game{
   return true;
  }
  callLift(floor){if(this.liftBroken)return;const l=this.lift;if(floor===l.floor&&!l.moving)return;if(!l.queue.includes(floor))l.queue.push(floor);}
- selectFloor(p,floor){if(!Number.isInteger(floor)||floor<0||floor>3||p.down||p.hidden||p.transition||this.liftBroken)return;const l=this.lift;if(l.moving||p.f!==l.floor||distance(p,WORLD.elevators[p.f])>2.6)return;this.callLift(floor);}
+ selectFloor(p,floor){if(!Number.isInteger(floor)||floor<0||floor>3||p.down||p.hidden||p.climb||p.transition||this.liftBroken)return;const l=this.lift;if(l.moving||p.f!==l.floor||distance(p,WORLD.elevators[p.f])>2.6)return;this.callLift(floor);}
  updateLift(dt){const l=this.lift;if(this.liftBroken&&!l.moving){l.queue=[];return;}
-  if(l.moving){l.t+=dt;if(l.t>=l.duration){l.floor=l.to;l.moving=false;l.to=null;l.wait=3;l.queue=l.queue.filter(f=>f!==l.floor);this.emit('liftArrive',WORLD.elevators[l.floor],`Этаж ${l.floor+1}`);}return;}
+  if(l.moving){l.t+=dt;if(l.t>=l.duration){l.floor=l.to;l.moving=false;l.to=null;l.wait=3;l.queue=l.queue.filter(f=>f!==l.floor);for(const p of Object.values(this.players))if(p.inLift)p.f=l.floor;this.emit('liftArrive',WORLD.elevators[l.floor],`Этаж ${l.floor+1}`);}return;}
   if(!l.queue.length){l.wait=3;return;}l.wait-=dt;if(l.wait>0)return;
   let ahead=l.queue.filter(f=>(f-l.floor)*l.direction>0);if(!ahead.length){l.direction*=-1;ahead=l.queue.filter(f=>(f-l.floor)*l.direction>0);}const to=ahead.sort((a,b)=>Math.abs(a-l.floor)-Math.abs(b-l.floor))[0];if(to===undefined){l.queue=[];return;}
   l.to=to;l.moving=true;l.t=0;l.duration=1.2+Math.abs(to-l.floor)*2;
-  for(const p of Object.values(this.players))if(!p.down&&!p.hidden&&!p.transition&&p.f===l.floor&&distance(p,WORLD.elevators[l.floor])<2.6){p.transition={from:p.f,to,t:0,duration:l.duration,kind:'lift',fromX:p.x,fromZ:p.z,x:p.x,z:p.z};}
+  for(const p of Object.values(this.players))if(!p.down&&!p.hidden&&!p.transition&&!p.climb&&Math.abs(p.x-WORLD.elevators[l.floor].x)<2.2&&Math.abs(p.z-WORLD.elevators[l.floor].z)<2.2){p.inLift=true;}
   this.noise(WORLD.elevators[l.floor],18,1,'lift');
  }
  recoverDon(dt){const d=this.don;if(d.transition)return;const moving=['CHASE','INVESTIGATE','LOST','HIDE'].includes(d.state)||d.route.length;
@@ -93,6 +94,27 @@ export class Game{
    if(i.flash&&!p.prevFlash){if(p.flash)p.flash=false;else if(p.battery>=FLASH_RESTART)p.flash=true;}p.prevFlash=!!i.flash;
    if(p.flash){p.battery=Math.max(0,p.battery-FLASH_DRAIN*dt);if(!p.battery){p.flash=false;this.emit('flashEmpty',p,'ФОНАРЬ РАЗРЯЖЕН. Выключите его и дайте батарее восстановиться.');}}else p.battery=Math.min(100,p.battery+FLASH_CHARGE*dt);
    if(p.transition){const t=p.transition;t.t+=dt;if(t.t>=t.duration){p.f=t.to;p.x=t.x;p.z=t.z;p.transition=null;if(['exit','rescueRope'].includes(t.kind))this.emit('outside',p,'Вы снаружи. Оптика и блок трансформатора — впереди.');}continue;}
+   if(p.climb){const c=p.climb;
+    const up=Number(!!i.forward)-Number(!!i.back);
+    if(i.interact&&!p.prevInteract){c.dir*=-1;}
+    p.prevInteract=!!i.interact;
+    const speed=this.currentSpeed()*.8;
+    c.progress=Math.max(0,Math.min(1,c.progress+(up*c.dir)*speed*dt/FLOOR_HEIGHT));
+    p.moving=up!==0;
+    if(c.progress>=1){p.f=c.to;p.x=c.landX;p.z=c.landZ;p.climb=null;p.prevInteract=false;this.noise(p,5,1,'step');}
+    else if(c.progress<=0){p.f=c.from;p.x=c.x;p.z=c.z;p.climb=null;p.prevInteract=false;}
+    continue;}
+   if(p.inLift){
+    const e=WORLD.elevators[p.f],l=this.lift;
+    const canLeave=!l.moving&&l.floor===p.f&&!this.liftBroken;
+    let x=Number(i.right||0)-Number(i.left||0),z=Number(i.back||0)-Number(i.forward||0),m=Math.hypot(x,z);
+    if(m){x/=m;z/=m;const speed=this.currentSpeed()*(i.crawl?.4:.8);
+      const dx=(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*speed*dt,dz=(-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z)*speed*dt;
+      const nx=p.x+dx,nz=p.z+dz,insideN=Math.abs(nx-e.x)<2.2&&Math.abs(nz-e.z)<2.2,insideP=Math.abs(p.x-e.x)<2.2&&Math.abs(p.z-e.z)<2.2;
+      if(insideN){p.x=nx;p.z=nz;}
+      else if(canLeave&&insideP){if(this.canMove(p,{...p,x:nx}))p.x=nx;if(this.canMove(p,{...p,z:nz}))p.z=nz;if(!(Math.abs(p.x-e.x)<2.2&&Math.abs(p.z-e.z)<2.2))p.inLift=false;}
+    }
+    p.moving=false;continue;}
    if(p.down){p.revive=0;if(this.story.stage==='fire'&&p.fireRole==='runner')crawlDown(this,p,i,dt);continue;}if(this.story.stage==='fire'&&p.fireRole==='operator'){p.moving=false;continue;}
    p.crawl=!!i.crawl;p.moving=false;
    if(i.floor!==p.prevFloor&&i.wire===undefined)this.selectFloor(p,i.floor);p.prevFloor=i.floor;
@@ -108,7 +130,7 @@ export class Game{
   }
   this.updateLift(dt);if(this.time>20&&this.story.stage!=='escape'){
    this.updateDon(dt);if(!(this.don.stunnedUntil>this.time))this.recoverDon(dt);
-   if(['hunt','fire'].includes(this.story.stage)&&this.story.sasha&&!this.fire?.sashaSaved){const don=this.don;try{this.don=this.story.sasha;this.updateDon(dt);if(!(this.don.stunnedUntil>this.time))this.recoverDon(dt);for(const p of Object.values(this.players))if(!p.testMode&&!p.down&&!p.hidden&&!p.transition&&!inDenis(p)&&distance(p,this.don)<4&&sight(p,this.don,this.open)&&!(this.don.stunnedUntil>this.time)&&this.time>=(this.don.recheckAt||0)){p.recheckUntil=this.time+1.5;this.don.recheckAt=this.time+8;this.emit('recheck',this.don,'САША: Всё перепроверить! Ещё раз!');break;}}finally{this.don=don;}}
+   if(['hunt','fire'].includes(this.story.stage)&&this.story.sasha&&!this.fire?.sashaSaved){const don=this.don;try{this.don=this.story.sasha;this.updateDon(dt);if(!(this.don.stunnedUntil>this.time))this.recoverDon(dt);for(const p of Object.values(this.players))if(!p.testMode&&!p.down&&!p.hidden&&!p.transition&&!p.climb&&!p.inLift&&!inDenis(p)&&distance(p,this.don)<4&&sight(p,this.don,this.open)&&!(this.don.stunnedUntil>this.time)&&this.time>=(this.don.recheckAt||0)){p.recheckUntil=this.time+1.5;this.don.recheckAt=this.time+8;this.emit('recheck',this.don,'САША: Всё перепроверить! Ещё раз!');break;}}finally{this.don=don;}}
   }
   const ps=Object.values(this.players);if(this.story.stage!=='fire'&&ps.length&&ps.every(p=>p.down)){this.phase='lost';this.emit('lost',this.don,'Совещание окончено.');}
  }
@@ -116,7 +138,7 @@ export class Game{
  updateDon(dt){
   const d=this.don;if(cooled(this,d)||floorCooled(this,d.f)){d.stunnedUntil=Math.max(d.stunnedUntil||0,floorCooled(this,d.f)?this.fire.floorUntil[d.f]:this.time+.5);d.attack=0;d.state='STUNNED';return;}if(d.stunnedUntil>this.time)return;if(d.state==='STUNNED'){d.state='PATROL';d.route=[];d.target=null;d.lastKnown=null;}if(d.transition){d.transition.t+=dt;if(d.transition.t>=d.transition.duration){d.f=d.transition.to;d.x=d.transition.x;d.z=d.transition.z;d.transition=null;d.route=[];}return;}
   let visible=null,best=Infinity;
-  for(const p of Object.values(this.players)){if(p.down||p.transition||p.hidden||p.invulnerable||inDenis(p)||inYard(p))continue;const dist=distance(d,p),angle=Math.atan2(-(p.x-d.x),-(p.z-d.z)),facing=Math.cos(angle-d.yaw)>.10;const range=(p.flash?10:6)*(1+this.count*.025)*(p.moving?1:.65)*(p.crawl?.7:1);if(dist<range&&(facing||dist<2)&&sight(d,p,this.open)&&dist<best){visible=p;best=dist;}}
+  for(const p of Object.values(this.players)){if(p.down||p.transition||p.hidden||p.invulnerable||inDenis(p)||inYard(p)||p.climb||p.inLift)continue;const dist=distance(d,p),angle=Math.atan2(-(p.x-d.x),-(p.z-d.z)),facing=Math.cos(angle-d.yaw)>.10;const range=(p.flash?10:6)*(1+this.count*.025)*(p.moving?1:.65)*(p.crawl?.7:1);if(dist<range&&(facing||dist<2)&&sight(d,p,this.open)&&dist<best){visible=p;best=dist;}}
   if(visible){d.attention+=dt*(visible.sprinting?4:2);if(d.attention>.45||best<2){d.state='CHASE';d.target=visible.id;d.lastKnown=clone(visible);d.lastSeen=this.time;d.seenHide=null;d.chaseTime+=dt;}else d.state='CONFIRM';}
   else{d.attention=Math.max(0,d.attention-dt);if(d.state==='CHASE'&&this.time-d.lastSeen>1.1){d.state='LOST';d.until=this.time+3+this.count*.7;}d.chaseTime=Math.max(0,d.chaseTime-dt*.5);}
   if(!['CHASE','HIDE'].includes(d.state)){
