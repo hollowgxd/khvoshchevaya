@@ -1,5 +1,6 @@
 import {propFootprints} from './props.js';
 export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5, DOOR_WIDTH=1.32, DOOR_HEIGHT=2.42, WALL_THICKNESS=.32;
+export const STAIR_HALF_RUN=4.5,STAIR_HALF_WIDTH=2.6,STAIR_LANE_OFFSET=1.3,STAIR_LANDING_DEPTH=3,LIFT_HALF_SIZE=2.3;
 export const FLOOR_NAMES=['Приёмная / администрация','Открытый офис','Архив / технические помещения','Серверная / режимная зона'];
 // Atmospheric wall art only. Functional labels (floor, lift, stairs) are built separately.
 export const POSTER_ASSETS=[
@@ -61,7 +62,10 @@ export function makeWorld(){
   for(const [x,z] of spawnCoords[f]){g[z][x]='.';spawns.push({...pos(x,z,f),id:`fragment-${f}-${x}-${z}`});reserved.add(`${x},${z}`);}
   const hideCoords=[[2,6],[18,6],[8,14],[18,18],[2,18]];
   for(const [x,z] of hideCoords){g[z][x]='.';hides.push({...pos(x,z,f),id:`hide-${f}-${x}-${z}`,kind:x===2&&z===18?'кабинка':'шкаф'});reserved.add(`${x},${z}`);}
-  for(const [x,z] of [[2,10],[18,10]]){g[z][x]='.';stairs.push({...pos(x,z,f),id:`stairs-${f}-${x}`,up:x===2});reserved.add(`${x},${z}`);}
+  for(const [x,z] of [[3,10],[17,10]]){stairs.push({...pos(x,z,f),id:`stairs-${f}-${x}`,up:x===3});const from=x===3?1:15,to=x===3?5:19;for(let cz=z-1;cz<=z+1;cz++)for(let cx=from;cx<=to;cx++){g[cz][cx]='.';reserved.add(`${cx},${cz}`);}}
+  // A former corridor door can remain in the door list after its tile is opened
+  // for the extended stair landing. Remove that geometry and collision as well.
+  for(let i=doors.length-1;i>=0;i--){const d=doors[i],c=cell(d),inStair=d.f===f&&c.z>=9&&c.z<=11&&(c.x>=1&&c.x<=5||c.x>=15&&c.x<=19);if(inStair)doors.splice(i,1);}
   for(let z=1;z<=3;z++)for(let x=9;x<=11;x++){g[z][x]='.';reserved.add(`${x},${z}`);}
   for(let z=3;z<=10;z++)g[z][10]='.';
   elevators.push({...pos(10,2,f),id:`lift-${f}`});
@@ -94,13 +98,18 @@ export function makeWorld(){
    [[[24,20.4],[28,24]],[[48,27.6],[45,24]]],
    [[[24,22.8],[27,25.5]],[[36,27.6],[39,25]]]
   ];
-  for(const [[ax,az],[bx,bz]] of [...cuts[f],...bends[f]])structures.push({f,x:(ax+bx)/2,z:(az+bz)/2,w:Math.hypot(bx-ax,bz-az),d:.3,rot:Math.atan2(az-bz,bx-ax),kind:'angled-wall'});
+  for(const [[ax,az],[bx,bz]] of [...cuts[f],...bends[f]]){const minX=Math.min(ax,bx),maxX=Math.max(ax,bx),minZ=Math.min(az,bz),maxZ=Math.max(az,bz),crossesStair=[9,51].some(x=>maxX>x-STAIR_HALF_RUN-STAIR_LANDING_DEPTH-.5&&minX<x+STAIR_HALF_RUN+STAIR_LANDING_DEPTH+.5&&maxZ>24-STAIR_HALF_WIDTH-.5&&minZ<24+STAIR_HALF_WIDTH+.5);if(!crossesStair)structures.push({f,x:(ax+bx)/2,z:(az+bz)/2,w:Math.hypot(bx-ax,bz-az),d:.3,rot:Math.atan2(az-bz,bx-ax),kind:'angled-wall'});}
   for(let i=0;i<4;i++)signs.push({...pos([4,10,16,19][i],[8,12,9,5][i],f),asset:POSTER_ASSETS[(f*4+i)%POSTER_ASSETS.length]});
   floors.push(g);
  }
  return {floors,spawns,hides,doors,props,structures,signs,stairs,elevators,final:{x:45.8,z:9.6,f:3},start:pos(10,4,0)};
 }
 export const WORLD=makeWorld();
+export function stairEndpoints(stair){const inward=stair.up?1:-1,innerX=stair.x+inward*STAIR_HALF_RUN,landingX=stair.x-inward*STAIR_HALF_RUN,outerEdgeX=landingX-inward*STAIR_LANDING_DEPTH,turnX=(landingX+outerEdgeX)/2;return {innerX,landingX,outerX:turnX,outerEdgeX,lowerX:innerX,upperX:innerX,lowerZ:stair.z-STAIR_LANE_OFFSET,upperZ:stair.z+STAIR_LANE_OFFSET};}
+export function stairBounds(stair,margin=0){const {innerX,outerEdgeX}=stairEndpoints(stair);return {x0:Math.min(innerX,outerEdgeX)-margin,x1:Math.max(innerX,outerEdgeX)+margin,z0:stair.z-STAIR_HALF_WIDTH-margin,z1:stair.z+STAIR_HALF_WIDTH+margin};}
+export function stairShaftAt(p,margin=0){return WORLD.stairs.find(s=>{if(s.f!==p.f)return false;const b=stairBounds(s,margin);return p.x>b.x0&&p.x<b.x1&&p.z>b.z0&&p.z<b.z1;});}
+export function stairRoute(stair,ascending=true){const {innerX,landingX,outerX,lowerZ,upperZ}=stairEndpoints(stair),points=[{x:innerX,z:lowerZ},{x:landingX,z:lowerZ},{x:outerX,z:lowerZ},{x:outerX,z:upperZ},{x:landingX,z:upperZ},{x:innerX,z:upperZ}];return ascending?points:points.reverse();}
+export function stairProgress(stair,ascending,p){const points=stairRoute(stair,ascending);let best={distance:Infinity,segment:0,t:0};for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z,length2=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/length2)),x=a.x+dx*t,z=a.z+dz*t,distance=Math.hypot(p.x-x,p.z-z);if(distance<best.distance)best={distance,segment:i,t};}if(best.segment===0)return best.t*.5;if(best.segment<4)return .5;return .5+best.t*.5;}
 export function walkable(f,x,z,open={},ignoreDoors=false){const t=WORLD.floors[f]?.[z]?.[x];return !!t&&t!=='#'&&t!=='B'&&(t!=='D'||ignoreDoors||open[id(f,x,z)]);}
 export const PLAYER_RADIUS=.24;
 const rotateBox=(p,b)=>{const rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot);return {x:p.x+b.x*c+b.z*s,z:p.z-b.x*s+b.z*c,w:b.w,d:b.d,rot};};

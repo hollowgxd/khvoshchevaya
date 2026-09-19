@@ -17,7 +17,7 @@ export const connected=g=>Object.values(g.players).filter(p=>p.connected!==false
 export function beginSiege(g){
  const ids=connected(g).map(p=>p.id);g.phase='playing';g.story.stage='siege';g.story.flash={status:'delivered'};g.story.fields=[];
  g.fire={startedAt:g.time,participants:ids,votes:{},operator:null,deadline:0,initialSeconds:0,battery:100,cameraFloor:3,cameraIndex:0,cameraActive:true,acReadyAt:0,floorUntil:[0,0,0,0],crankTurns:0,crankProgress:0,upload:0,sashaSaved:false,patch:'connected',anchored:false,extinguishers:[],flames:[]};
- let i=0;for(const p of Object.values(g.players)){Object.assign(p,{f:3,x:74+i++*.7,z:6,hidden:null,transition:null,down:false,heat:0,moving:false,flash:true,battery:100});g.inputs[p.id]={};}
+ let i=0;for(const p of Object.values(g.players)){Object.assign(p,{f:3,y:15,x:74+i++*.7,z:6,hidden:null,transition:null,stair:null,down:false,heat:0,moving:false,flash:true,battery:100});g.inputs[p.id]={};}
  g.emit('siege',{f:3,x:70.2,z:4.8},'ДЭНИС: Дверь обесточена. Засовы держат.');
 }
 function activeVoters(g){return connected(g).filter(p=>g.fire.participants.includes(p.id));}
@@ -35,7 +35,7 @@ function objectiveSpots(f){return [...WORLD.spawns,...WORLD.stairs,...WORLD.hide
 export function startFire(g,operator){
  const s=g.fire,players=connected(g);s.operator=operator;s.initialSeconds=players.length*60;s.deadline=g.time+s.initialSeconds;g.story.stage='fire';g.liftBroken=true;
  s.solo=players.length===1;s.patch=s.solo?'not-required':'connected';s.anchored=s.solo;
- let i=0;for(const p of Object.values(g.players)){p.fireRole=p.id===operator?'operator':'runner';p.suit=p.fireRole==='runner';p.heat=0;p.escaped=false;p.down=false;p.transition=null;p.hidden=null;p.invulnerable=5;
+ let i=0;for(const p of Object.values(g.players)){p.fireRole=p.id===operator?'operator':'runner';p.suit=p.fireRole==='runner';p.heat=0;p.escaped=false;p.down=false;p.transition=null;p.stair=null;p.hidden=null;p.invulnerable=5;
   if(p.fireRole==='operator')Object.assign(p,{f:3,x:77,z:6});else Object.assign(p,{f:3,x:55.6+(i++%3)*.6,z:6.4});
  }
  for(let f=0;f<4;f++){
@@ -43,9 +43,9 @@ export function startFire(g,operator){
   // Fixed initial fires at five reachable landmarks; more ignite as time runs out.
   for(let j=0;j<8;j++){const p=spots[(j*2+1)%spots.length];s.flames.push({...p,id:`fire-${f}-${j}`,radius:1.65+(j%2)*.3,ignitesAt:g.time+(j<5?0:(j-4)*20),outUntil:0});}
  }
- Object.assign(g.don,{f:2,x:30,z:24,route:[],transition:null,target:null,lastKnown:null,state:'PATROL',attack:0});
+ Object.assign(g.don,{f:2,y:10,x:30,z:24,route:[],transition:null,stair:null,target:null,lastKnown:null,state:'PATROL',attack:0});
  if(!g.story.sasha)g.story.sasha={...g.don};
- if(g.story.sasha)Object.assign(g.story.sasha,{f:1,x:30,z:24,route:[],transition:null,target:null,lastKnown:null,state:'PATROL',attack:0});
+ if(g.story.sasha)Object.assign(g.story.sasha,{f:1,y:5,x:30,z:24,route:[],transition:null,stair:null,target:null,lastKnown:null,state:'PATROL',attack:0});
  g.emit('fire',g.players[operator]||players[0],operator?`${g.players[operator].name} остаётся за камерами. Остальным — костюмы и выход!`:'ДЭНИС: Тебе один костюм. Беги к выходу, Математику и камеры я возьму на себя.');
 }
 export function floorCooled(g,f){return g.story.stage==='fire'&&g.fire.floorUntil[f]>g.time;}
