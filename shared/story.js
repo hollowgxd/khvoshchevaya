@@ -73,8 +73,8 @@ export function tickStory(g,dt){
  if(s.stage==='escape'){
   const active=Object.values(g.players).filter(p=>p.connected!==false);
   if(active.length&&active.every(p=>inDenis(p)&&!p.transition)){
-   s.stage='hunt';s.fields=[];s.sasha={...g.don,x:54,z:7.2,f:3,state:'PATROL',route:[],target:null,lastKnown:null,transition:null,chaseTime:0,patrolGoal:null,attack:0};
-   Object.assign(g.don,{x:51,z:16.8,f:3,route:[],state:'PATROL',target:null,lastKnown:null,patrolGoal:null,transition:null,chaseTime:0,attack:0});
+   s.stage='hunt';s.fields=[];s.sasha={...g.don,x:54,z:7.2,f:3,y:15,state:'PATROL',route:[],target:null,lastKnown:null,transition:null,stair:null,chaseTime:0,patrolGoal:null,attack:0};
+   Object.assign(g.don,{x:51,z:16.8,f:3,y:15,route:[],state:'PATROL',target:null,lastKnown:null,patrolGoal:null,transition:null,stair:null,chaseTime:0,attack:0});
    for(const p of Object.values(g.players)){if(!inDenis(p)){Object.assign(p,STORY.landing,{transition:null,down:false});}p.invulnerable=5;}
    g.emit('denis',STORY.denis,'ДЭНИС: Актуальная Математика на флешке Дона. Я смотрю камеры. V — кондиционер на 30 с, раз в 3 мин. B — снимок Дона, раз в 2 мин. Оглушите его и несите флешку сюда.');
   }
