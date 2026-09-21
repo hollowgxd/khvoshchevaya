@@ -1,6 +1,6 @@
 import {WORLD,distance,sight} from './world.js';
 
-export const FIRE={briefDuration:52,acCooldown:60,acDuration:10,heatRate:24,coolRate:16,extinguishGoal:10,patch:{f:2,x:56.2,z:16.8},exit:{f:0,x:54,z:45.6},yard:{f:0,x:74,z:24},anchor:{f:0,x:76,z:23},block:{f:0,x:79,z:27}};
+export const FIRE={briefDuration:52,acCooldown:60,acDuration:10,heatRate:24,coolRate:16,extinguishGoal:10,patch:{f:2,x:56.2,z:16.8},window:{f:2,x:58.1,z:16.8},exit:{f:0,x:54,z:45.6},yard:{f:0,x:74,z:24},anchor:{f:0,x:76,z:23},block:{f:0,x:79,z:27}};
 const FIRE_LAYOUT=[
  {flames:[[33,45.6],[24,12],[9,33.6],[12,2.4],[48,16.8]],extinguishers:[[33,43.2],[24,9.6],[9,31.2],[9,2.4],[45,16.8]]},
  {flames:[[33,45.6],[24,12],[9,33.6],[42,19.2],[12,2.4]],extinguishers:[[33,43.2],[24,9.6],[9,31.2],[39,19.2],[12,4.8]]},
@@ -39,7 +39,10 @@ function resolveVote(g){const voters=activeVoters(g);if(!voters.length)return;if
 export function allowedFireStair(from,to,up){if(Math.abs(from-to)!==1||to<0||to>3)return false;const higher=Math.max(from,to);return up===(higher%2===1);}
 export function startFire(g,operator){
  const s=g.fire,players=connected(g);s.operator=operator;s.initialSeconds=players.length*60;s.deadline=g.time+s.initialSeconds;g.story.stage='fire';g.liftBroken=true;
- s.solo=players.length===1;s.patch=s.solo?'not-required':'connected';s.anchored=s.solo;
+ // The fibre route is part of the campaign in every mode. In solo Denis handles
+ // the camera/upload role, but the player still has to throw and anchor OLEG's
+ // patch cord before the transformer can finish the evacuation.
+ s.solo=players.length===1;s.patch='connected';s.anchored=false;
  let i=0;for(const p of Object.values(g.players)){p.fireRole=p.id===operator?'operator':'runner';p.suit=p.fireRole==='runner';p.heat=0;p.escaped=false;p.down=false;p.transition=null;p.stair=null;p.hidden=null;p.invulnerable=5;
   if(p.fireRole==='operator')Object.assign(p,{f:3,x:77,z:6});else Object.assign(p,{f:3,x:55.6+(i++%3)*.6,z:6.4});
  }
@@ -60,7 +63,9 @@ export function fireNearby(g,p){
  // A teammate always takes priority over supplies and objectives.
  if(Object.values(g.players).some(q=>q.down&&distance(p,q)<2))return null;
  if(!p.escaped){
-  if(s.patch==='connected'&&near(FIRE.patch))return {type:'patch',item:FIRE.patch,label:'Открепить оптику ОЛЭГА от GPON и сбросить наружу'};
+  // The framed window stops the player at x≈58.2. Keep the objective usable
+  // both from the GPON cabinet and while looking directly at the glass.
+  if(s.patch==='connected'&&(near(FIRE.patch,2.6)||distance(p,FIRE.window)<1.35))return {type:'patch',item:FIRE.patch,label:'Открепить оптику ОЛЭГА от GPON и сбросить через окно'};
   const ext=s.extinguishers.find(q=>!q.taken&&near(q,1.9));if(ext)return {type:'extinguisher',item:ext,label:'Применить огнетушитель · +20 секунд команде'};
   if(near(FIRE.exit,2.4))return {type:'outside',item:FIRE.exit,label:s.extinguished<FIRE.extinguishGoal?`Потушите ещё ${FIRE.extinguishGoal-s.extinguished} костров`:'Выбраться наружу'};
  }else{

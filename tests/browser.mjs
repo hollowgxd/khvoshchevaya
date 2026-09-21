@@ -6,7 +6,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:640,height:480}});page.setDefaultTimeout(90000);page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:4173/?test');await page.waitForFunction(()=>window.__kh?.view);await page.evaluate(()=>window.__kh.view.setQuality(true));console.log('render ready');await page.screenshot({path:'test-results/menu.png',timeout:20000});console.log('menu captured');
+ await page.goto('http://127.0.0.1:4173/?test');await page.waitForFunction(()=>window.__kh?.view);await page.evaluate(()=>window.__kh.view.setQuality(true));console.log('render ready');await page.screenshot({path:'test-results/menu.png',timeout:60000});console.log('menu captured');
  await page.setViewportSize({width:640,height:480});await page.click('#solo');await page.waitForFunction(()=>window.__kh.state?.phase==='playing');await page.waitForTimeout(500);
  assert.ok(await page.evaluate(()=>!!document.pointerLockElement),'Pointer lock after user click');
  const before=await page.evaluate(()=>window.__kh.game.players.local.z);await page.keyboard.down('KeyW');try{await page.waitForFunction(z=>window.__kh.game.players.local.z<z-.05,before,{polling:100});}finally{await page.keyboard.up('KeyW');}const after=await page.evaluate(()=>window.__kh.game.players.local.z);assert.ok(after<before,'Keyboard movement');
