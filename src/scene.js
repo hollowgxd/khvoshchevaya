@@ -71,8 +71,10 @@ export class View{
    const label=this.text(h.kind==='кабинка'?'WC':'ТИХИЙ РЕЖИМ',1,.32,'#59745d','#c2d0b7');label.position.set(0,2.25,-.62);label.rotation.y=Math.PI;box.add(label);this.hides.set(h.id,box);
   }
   if(f<3)for(const stair of WORLD.stairs.filter(p=>p.f===f))this.buildStairFlight(stair,f);
-  // Landing frame and doors stay on the floor while the single cabin travels in the shaft.
-  this.box(g,el.x-LIFT_HALF_SIZE-.12,1.8,el.z,.22,3.6,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(g,el.x+LIFT_HALF_SIZE+.12,1.8,el.z,.22,3.6,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(g,el.x,1.8,el.z-LIFT_HALF_SIZE-.12,LIFT_HALF_SIZE*2+.65,3.6,.22,0x4d5958,false,'wall');
+  // Door panels are created here (userData.dynamic keeps them out of the static
+  // merge) and moved to the always-visible scene-level group by buildLiftShaft;
+  // the shaft walls and opening frame live there too, so intermediate floors
+  // never hide the tube the cabin travels through.
   for(const side of [-1,1]){const panel=this.box(g,el.x+side*(f===0?2.22:1.12),1.5,el.z+LIFT_HALF_SIZE,f===0?.08:2.2,3,.12,0x7b8389,false,'metal');panel.userData.dynamic=true;this.liftDoors.push({mesh:panel,f,side});}
   const liftSign=this.text(`ЛИФТ ${f+1}\nПАНЕЛЬ 1 — 4`,1.9,.55,'#172023','#e7d7a4');liftSign.position.set(el.x,2.8,el.z+LIFT_HALF_SIZE+.08);liftSign.rotation.y=Math.PI;g.add(liftSign);this.liftSigns.push(liftSign);
   const bathroom=this.text('САНУЗЕЛ\nНЕ СМЫВАЙТЕ МАТЕМАТИКУ',2,.65);bathroom.position.set(2*CELL_X,2.7,15*CELL-CELL/2-.025);bathroom.rotation.y=Math.PI;g.add(bathroom);
@@ -96,7 +98,7 @@ export class View{
   }}
   if(f===3){this.storyView.build(g);const labLamp=this.box(g,54,3.43,5,3,.04,.5,0xddc99e,true);this.ceilingLamps.push({f:3,position:new THREE.Vector3(54,18.35,5),color:0xddc99e,intensity:65,material:labLamp.material});}
   this.mergeStatic(g);
- }this.buildLiftCabin();
+ }this.buildLiftShaft();this.buildLiftCabin();
  }
  buildStairFlight(stair,f){
   const sg=new THREE.Group(),{innerX,landingX,outerEdgeX,lowerZ,upperZ}=stairEndpoints(stair),steps=12,run=(landingX-innerX)/steps,rise=FLOOR_HEIGHT/2/steps,laneWidth=STAIR_LANE_OFFSET*2,inward=Math.sign(innerX-landingX),outer=Math.sign(outerEdgeX-landingX);
@@ -123,7 +125,24 @@ export class View{
   for(const z of [lowerOuterZ,upperOuterZ])this.box(sg,outerEdgeX-outer*.12,2.8,z,.07,1,.07,0x626a6c,false,'metal');
   const label=this.text('ЛЕСТНИЦА',1.7,.42,'#555b62','#f0ebe0');label.position.set(innerX-inward*.08,2.75,stair.z-STAIR_HALF_WIDTH+.03);sg.add(label);
  }
- buildLiftCabin(){const el=WORLD.elevators[0],cabin=new THREE.Group();cabin.position.set(el.x,0,el.z);this.scene.add(cabin);this.liftCabin=cabin;this.box(cabin,0,.03,0,4.35,.08,4.35,0x686e73,false,'metal');this.box(cabin,-2.18,1.5,0,.14,3,4.35,0x81868b,false,'metal');this.box(cabin,2.18,1.5,0,.14,3,4.35,0x81868b,false,'metal');this.box(cabin,0,1.5,-2.18,4.35,3,.14,0x6d747a,false,'metal');this.box(cabin,0,3,0,4.35,.1,4.35,0xa4a8a5);this.box(cabin,0,2.92,0,2,.03,.5,0xded2b3,true);const sign=this.text('КАБИНА ЛИФТА\nЭТАЖИ 1 — 4',1.9,.55,'#172023','#e7d7a4');sign.position.set(0,2.6,-2.08);cabin.add(sign);for(let n=0;n<4;n++){const button=this.text(String(n+1),.48,.48,'#353b40','#e2ded0');button.position.set(.85+(n%2)*.62,1.7-Math.floor(n/2)*.62,-2.08);cabin.add(button);this.liftButtons.push({mesh:button,n,active:false});}}
+ buildLiftShaft(){
+  // Always-visible scene-level shaft: three solid walls from y=0 to y=15 replace
+  // the per-floor copies, so the cabin never rides through hidden geometry, and
+  // the door opening (y 0..3, x el.x±2.2) is framed by flanks plus a header that
+  // stops .02 short of the slab above to avoid coplanar faces. prepareLightmap
+  // never visits this group, so the shared wall material keeps its procedural
+  // detail and is lit in the ride by the cabin lamp and flashlights.
+  const tube=new THREE.Group(),el=WORLD.elevators[0];this.scene.add(tube);
+  this.box(tube,el.x-LIFT_HALF_SIZE-.12,7.5,el.z,.22,15,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(tube,el.x+LIFT_HALF_SIZE+.12,7.5,el.z,.22,15,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(tube,el.x,7.5,el.z-LIFT_HALF_SIZE-.12,LIFT_HALF_SIZE*2+.65,15,.22,0x4d5958,false,'wall');
+  this.box(tube,el.x-2.365,1.5,el.z+LIFT_HALF_SIZE+.23,.33,3,.22,0x4d5958,false,'wall');this.box(tube,el.x+2.365,1.5,el.z+LIFT_HALF_SIZE+.23,.33,3,.22,0x4d5958,false,'wall');this.box(tube,el.x,3.915,el.z+LIFT_HALF_SIZE+.23,5.06,1.83,.22,0x4d5958,false,'wall');this.box(tube,el.x,9.915,el.z+LIFT_HALF_SIZE+.23,5.06,10.17,.22,0x4d5958,false,'wall');this.box(tube,el.x,15.075,el.z+.055,5.06,.15,5.17,0x4d5958,false,'wall');
+  this.mergeStatic(tube);
+  // Door panels leave their floor groups (parent absolute y=f*5+1.5) and join an
+  // always-visible scene-level group; the ride animation keeps addressing them
+  // through this.liftDoors, so openings line up on every floor.
+  const doors=new THREE.Group();this.scene.add(doors);
+  for(const {mesh,f} of this.liftDoors){mesh.parent.remove(mesh);mesh.position.y=f*FLOOR_HEIGHT+1.5;doors.add(mesh);}
+ }
+ buildLiftCabin(){const el=WORLD.elevators[0],cabin=new THREE.Group();cabin.position.set(el.x,0,el.z);this.scene.add(cabin);this.liftCabin=cabin;const lamp=new THREE.PointLight(0xffd9a0,4,6,1.6);lamp.position.set(0,2.7,.4);cabin.add(lamp);this.box(cabin,0,.03,0,4.35,.08,4.35,0x686e73,false,'metal');this.box(cabin,-2.18,1.5,0,.14,3,4.35,0x81868b,false,'metal');this.box(cabin,2.18,1.5,0,.14,3,4.35,0x81868b,false,'metal');this.box(cabin,0,1.5,-2.18,4.35,3,.14,0x6d747a,false,'metal');this.box(cabin,0,3,0,4.35,.1,4.35,0xa4a8a5);this.box(cabin,0,2.92,0,2,.03,.5,0xded2b3,true);const sign=this.text('КАБИНА ЛИФТА\nЭТАЖИ 1 — 4',1.9,.55,'#172023','#e7d7a4');sign.position.set(0,2.6,-2.08);cabin.add(sign);for(let n=0;n<4;n++){const button=this.text(String(n+1),.48,.48,'#353b40','#e2ded0');button.position.set(.85+(n%2)*.62,1.7-Math.floor(n/2)*.62,-2.08);cabin.add(button);this.liftButtons.push({mesh:button,n,active:false});}}
  architecture(group,f,pal){
   // Physical diagonal cuts are shared with the simulation, so their silhouettes
   // and collision stay in agreement.
