@@ -8,10 +8,10 @@ export class StoryUI{
   this.cinema=document.createElement('section');this.cinema.id='story-cinema';this.cinema.hidden=true;this.cinema.innerHTML='<div class="cinema-top">ХВОЩЕВАЯ / ОБНОВЛЕНИЕ МАТЕМАТИКИ</div><div class="cinema-caption"><b></b><p></p></div>';document.body.append(this.cinema);
   this.dialog=document.createElement('section');this.dialog.id='denis-brief';this.dialog.hidden=true;this.dialog.innerHTML='<b>ДЭНИС / КАМЕРЫ И КОНДИЦИОНЕРЫ</b><p>Актуальная Математика есть, но она на флешке Дона. Я послежу за камерами — у меня есть доступ к кондиционерам.</p><p>V — оглушить противников холодом в радиусе 5 м на 30 секунд. Перезарядка 3 минуты.<br>B — подсветить точку, где Дон находится сейчас. Отметка не движется, перезарядка 2 минуты.<br>Оглушите Дона, подойдите и нажмите E. Принесите флешку мне.</p>';document.body.append(this.dialog);
  }
- speak(text){if(!globalThis.speechSynthesis||!this.sound.ctx||this.sound.volume<=0)return;const voice=new SpeechSynthesisUtterance(text);voice.lang='ru-RU';voice.rate=.98;voice.volume=this.sound.volume;globalThis.speechSynthesis.cancel();globalThis.speechSynthesis.speak(voice);}
+ speak(){}
  update(s,p){
   const story=s?.story,stage=story?.stage,cin=stage==='cinematic';document.body.classList.toggle('in-cinematic',cin);this.hud.hidden=!p||s.phase!=='playing'||cin;this.cinema.hidden=!cin;this.dialog.hidden=!(stage==='hunt'&&p&&inDenis(p)&&s.phase==='playing');
-  if(!p){if(this.lastLine){globalThis.speechSynthesis?.cancel();this.lastLine='';}return;}
+  if(!p){this.lastLine='';return;}
   if(cin){const line=cutsceneLine(s.time-story.startedAt),key=story.startedAt+':'+line[0];this.cinema.querySelector('b').textContent=line[1];this.cinema.querySelector('p').textContent=line[2];if(this.lastLine!==key){this.lastLine=key;this.speak(line[2]);if(line[0]===36){this.sound.tone(850,.5,.15);this.sound.tone(1100,.5,.13,null,false,{delay:.6});}}}
   if(this.stage!==stage){if(stage==='cinematic'){this.sound.stopBriefing();document.querySelector('#radio').classList.add('hidden');}if(stage==='hunt')this.speak('Дэнис на связи. Актуальная Математика на флешке Дона. Я послежу за камерами. Оглушите Дона кондиционером, стащите флешку и несите ко мне.');if(stage==='complete')this.speak('Актуальная Математика у нас. Продолжение следует.');this.stage=stage;}
   const left=t=>Math.max(0,Math.ceil((t||0)-s.time));

@@ -84,6 +84,8 @@ export function makeWorld(){
    structures.push({f,x:54,z:3.6,w:6,d:1.2,rot:0,kind:'lab-table'});
    for(const x of [51,54,57])structures.push({f,x,z:1.7,w:1.4,d:.6,rot:0,kind:'lab-rack'});
   }
+  // A real, framed exterior window for the GPON objective. The thin collision plane keeps players inside while the renderer leaves a visible aperture.
+  if(f===2){g[7][20]='.';structures.push({f,x:58.55,z:16.8,w:.18,d:2.4,rot:0,kind:'gpon-window'});}
   // Full-height diagonal cuts turn the outer rooms into irregular spaces. Their
   // collision is an oriented rectangle, so players cannot walk through the art.
   const cuts=[
@@ -114,8 +116,15 @@ export function walkable(f,x,z,open={},ignoreDoors=false){const t=WORLD.floors[f
 export const PLAYER_RADIUS=.24;
 const rotateBox=(p,b)=>{const rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot);return {x:p.x+b.x*c+b.z*s,z:p.z-b.x*s+b.z*c,w:b.w,d:b.d,rot};};
 const furniture=WORLD.floors.map((_,f)=>WORLD.props.filter(p=>p.f===f).flatMap(p=>propFootprints(p.kind).map(b=>rotateBox(p,b))));
+const hideArchitecture=WORLD.floors.map((_,f)=>WORLD.hides.filter(h=>h.f===f).flatMap(h=>[
+ {x:h.x,z:h.z+.6,w:1.55,d:.08,rot:0},
+ {x:h.x-.75,z:h.z,w:.1,d:1.2,rot:0},
+ {x:h.x+.75,z:h.z,w:.1,d:1.2,rot:0},
+ {x:h.x-.52,z:h.z-.55,w:.4,d:.08,rot:0}
+]));
 const architecture=WORLD.floors.map((_,f)=>[
  ...WORLD.structures.filter(p=>p.f===f),
+ ...hideArchitecture[f],
  ...WORLD.doors.filter(p=>p.f===f).flatMap(p=>{const span=p.axis==='x'?CELL_X:CELL,side=(span-DOOR_WIDTH)/2,offset=(DOOR_WIDTH+side)/2;return p.axis==='x'?[{x:p.x-offset,z:p.z,w:side,d:WALL_THICKNESS,rot:0},{x:p.x+offset,z:p.z,w:side,d:WALL_THICKNESS,rot:0}]:[{x:p.x,z:p.z-offset,w:WALL_THICKNESS,d:side,rot:0},{x:p.x,z:p.z+offset,w:WALL_THICKNESS,d:side,rot:0}];})
 ]);
 function hitsBox(p,b,r){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),x=dx*c-dz*s,z=dx*s+dz*c,qx=Math.max(Math.abs(x)-b.w/2,0),qz=Math.max(Math.abs(z)-b.d/2,0);return qx*qx+qz*qz<r*r||(r===0&&Math.abs(x)<b.w/2&&Math.abs(z)<b.d/2);}

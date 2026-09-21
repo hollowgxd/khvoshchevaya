@@ -56,8 +56,11 @@ export class Game{
  interact(p,input){const a=this.nearby(p);if(!a)return;if(fireInteract(this,p,a)||storyInteract(this,p,a))return;
   if(a.type==='fragment'){a.item.taken=true;this.count++;this.emit('fragment',a.item,`Талмуд: ${this.count} / 10`);this.noise(p,8);if(this.count===9){this.liftBroken=true;this.emit('collapse',p,'ЛИФТ УНИЧТОЖЕН. Теперь только лестницы.');this.noise(p,60,4,'metal');}if(this.count===10)this.emit('finalReady',p,'Математика найдена. Паяльная — на четвёртом.');}
   if(a.type==='key'){this.key=true;this.emit('key',p,'Ключ-карта Саши найдена. Доступ: паяльная.');}
-  if(a.type==='hide'){p.hidden=a.item.id;p.x=a.item.x;p.z=a.item.z;const d=this.don;if(d.target===p.id&&d.state==='CHASE'&&sight(d,p,this.open)){d.seenHide={id:p.hidden,pid:p.id,until:this.time+14};d.lastKnown=clone(p);d.state='HIDE';d.until=this.time+3;}}
-  if(a.type==='unhide'){p.hidden=null;p.x+=.65;}
+  if(a.type==='hide'){
+   p.hidden=a.item.id;p.x=a.item.x;p.z=a.item.z;
+   for(const d of [this.don,this.story.sasha]){if(!d||d.target!==p.id||d.state!=='CHASE')continue;if(a.item.kind==='кабинка'){d.target=null;d.lastKnown=clone(a.item);d.state='SEARCH';d.until=this.time+4;d.route=[];d.seenHide=null;d.attack=0;}else if(sight(d,p,this.open)){d.seenHide={id:p.hidden,pid:p.id,until:this.time+14};d.lastKnown=clone(p);d.state='HIDE';d.until=this.time+3;}}
+  }
+  if(a.type==='unhide'){const h=WORLD.hides.find(q=>q.id===p.hidden);p.hidden=null;if(h){p.x=h.x;p.z=h.z-.9;}else p.x+=.65;}
   if(a.type==='door'){const occupied=Object.values(this.players).some(q=>distance(q,a.item)<.85)||distance(this.don,a.item)<.85;if(!this.open[a.item.id]||!occupied){this.open[a.item.id]=!this.open[a.item.id];this.noise(p,input.sprint?24:5,input.sprint?2:1,'door');}}
   if(a.type==='lift'&&!this.liftBroken)this.callLift(p.f);
 
@@ -67,7 +70,7 @@ export class Game{
   // Solid cabin sides/back; front opens only when the shared car is here.
   if(inside(p)!==inside(q)){if(l.moving||l.floor!==p.f||this.liftBroken)return false;if(Math.min(p.z,q.z)<e.z+2.05)return false;}
   const oldS=stairShaftAt(p),newS=stairShaftAt(q);
-  if(!p.stair&&!oldS&&newS){const ends=stairEndpoints(newS),enteredLower=Math.hypot(q.x-ends.innerX,q.z-ends.lowerZ)<.8,enteredUpper=Math.hypot(q.x-ends.innerX,q.z-ends.upperZ)<.8;let to=enteredLower?p.f+1:enteredUpper?p.f-1:null;if(to===null||to<0||to>3)return false;if(this.story.stage==='fire'&&!allowedFireStair(p.f,to,newS.up)){this.emit('blocked',p,'Пролёт завален. Пройдите через крыло к противоположной лестнице.');return false;}p.stair={from:p.f,to,shaftX:newS.x,shaftUp:newS.up,ascending:to>p.f};this.noise(p,5,1,'step');}
+  if(!p.stair&&!oldS&&newS){const ends=stairEndpoints(newS),enteredLower=Math.hypot(q.x-ends.innerX,q.z-ends.lowerZ)<.8,enteredUpper=Math.hypot(q.x-ends.innerX,q.z-ends.upperZ)<.8;let to=enteredLower?p.f+1:enteredUpper?p.f-1:null;if(to===null)return false;if(to<0||to>3)return true;if(this.story.stage==='fire'&&!allowedFireStair(p.f,to,newS.up)){this.emit('blocked',p,'Пролёт завален. Пройдите через крыло к противоположной лестнице.');return false;}p.stair={from:p.f,to,shaftX:newS.x,shaftUp:newS.up,ascending:to>p.f};this.noise(p,5,1,'step');}
   if(newS){const {landingX,outerEdgeX}=stairEndpoints(newS),onLanding=q.x>Math.min(landingX,outerEdgeX)-.15&&q.x<Math.max(landingX,outerEdgeX)+.15;if(!onLanding&&Math.abs(q.z-newS.z)<.2)return false;}
   if(p.stair&&!newS){const stair=WORLD.stairs.find(s=>s.f===p.stair.from&&s.x===p.stair.shaftX),route=stairRoute(stair,p.stair.ascending),nearEnd=route.some((point,index)=>[0,route.length-1].includes(index)&&Math.hypot(q.x-point.x,q.z-point.z)<.9);if(!nearEnd)return false;}
   return true;
@@ -120,14 +123,14 @@ export class Game{
   const d=this.don;if(cooled(this,d)||floorCooled(this,d.f)){d.stunnedUntil=Math.max(d.stunnedUntil||0,floorCooled(this,d.f)?this.fire.floorUntil[d.f]:this.time+.5);d.attack=0;d.state='STUNNED';return;}if(d.stunnedUntil>this.time)return;if(d.state==='STUNNED'){d.state='PATROL';d.route=[];d.target=null;d.lastKnown=null;}if(d.stair){const s=d.stair,next=s.points[s.index],dist=Math.hypot(next.x-d.x,next.z-d.z);if(dist<.08){d.x=next.x;d.z=next.z;d.y=next.y;s.index++;if(s.index>=s.points.length){d.f=s.to;d.y=s.to*FLOOR_HEIGHT;d.stair=null;d.route=[];}return;}const step=Math.min(dist,this.currentSpeed()*dt),ratio=step/dist;d.y+=(next.y-d.y)*ratio;d.yaw=Math.atan2(-(next.x-d.x),-(next.z-d.z));d.x+=(next.x-d.x)*ratio;d.z+=(next.z-d.z)*ratio;d.foot=(d.foot||0)+dt;if(d.foot>.8){d.foot=0;this.emit('donStep',d);}return;}if(d.transition){d.transition.t+=dt;if(d.transition.t>=d.transition.duration){d.f=d.transition.to;d.y=d.transition.to*FLOOR_HEIGHT;d.x=d.transition.x;d.z=d.transition.z;d.transition=null;d.route=[];}return;}
   let visible=null,best=Infinity;
   for(const p of Object.values(this.players)){if(p.down||p.transition||p.hidden||p.invulnerable||inDenis(p)||inYard(p))continue;const dist=distance(d,p),angle=Math.atan2(-(p.x-d.x),-(p.z-d.z)),facing=Math.cos(angle-d.yaw)>.10;const range=(p.flash?10:6)*(1+this.count*.025)*(p.moving?1:.65)*(p.crawl?.7:1);if(dist<range&&(facing||dist<2)&&sight(d,p,this.open)&&dist<best){visible=p;best=dist;}}
-  if(visible){d.attention+=dt*(visible.sprinting?4:2);if(d.attention>.45||best<2){d.state='CHASE';d.target=visible.id;d.lastKnown=clone(visible);d.lastSeen=this.time;d.seenHide=null;d.chaseTime+=dt;}else d.state='CONFIRM';}
+  if(visible){d.attention+=dt*(visible.sprinting?4:2);if(d.attention>.45||best<2){d.state='CHASE';d.target=visible.id;const shaft=visible.stair?WORLD.stairs.find(s=>s.f===visible.stair.from&&s.x===visible.stair.shaftX):null,stairExit=shaft?stairRoute(shaft,visible.stair.ascending).at(-1):null;d.lastKnown=stairExit?{...stairExit,f:visible.stair.to}:clone(visible);d.lastSeen=this.time;d.seenHide=null;d.chaseTime+=dt;}else d.state='CONFIRM';}
   else{d.attention=Math.max(0,d.attention-dt);if(d.state==='CHASE'&&this.time-d.lastSeen>1.1){d.state='LOST';d.until=this.time+3+this.count*.7;}d.chaseTime=Math.max(0,d.chaseTime-dt*.5);}
   if(!['CHASE','HIDE'].includes(d.state)){
    let loud=null,score=0;for(const n of this.noises){const dist=distance(d,n),r=n.radius*(1+this.count*.075);const s=(1-dist/r)*n.intensity;if(dist<r&&s>score){score=s;loud=n;}}
    if(loud){d.state='INVESTIGATE';d.lastKnown=clone(loud);d.until=this.time+4+this.count;this.noises=this.noises.filter(n=>n!==loud);d.route=[];}
   }
   if(d.state==='HIDE'&&d.seenHide){const p=this.players[d.seenHide.pid];if(p?.hidden===d.seenHide.id&&distance(d,p)<2.1&&this.time>d.until){this.catch(p);return;}if(this.time>d.seenHide.until||!p?.hidden){d.state='SEARCH';d.until=this.time+5;d.seenHide=null;}}
-  if(d.state==='CHASE'&&visible){if(distance(d,visible)<1.1){d.attack+=dt;if(d.attack>.55&&!visible.hidden&&!visible.invulnerable){this.catch(visible);return;}}else d.attack=0;}else d.attack=0;
+  if(d.state==='CHASE'&&visible){if(distance(d,visible)<.95){d.attack+=dt;if(d.attack>.85&&!visible.hidden&&!visible.invulnerable){this.catch(visible);return;}}else d.attack=0;}else d.attack=0;
   if(['INVESTIGATE','LOST'].includes(d.state)&&d.lastKnown&&distance(d,d.lastKnown)<1){d.state='SEARCH';d.until=this.time+4+this.count*.8;d.route=[];}
   if(d.state==='SEARCH'&&this.time>d.until){d.state='PATROL';d.lastKnown=null;d.target=null;d.route=[];}
   let goal;
@@ -141,14 +144,16 @@ export class Game{
   if(!goal)return;
   if(goal.f!==d.f){
    if(this.count<2){d.patrolGoal=null;d.lastKnown=null;d.route=[];d.state='PATROL';return;}
-   const ascending=goal.f>d.f,to=d.f+(ascending?1:-1),choice=WORLD.stairs.filter(s=>s.f===d.f&&(this.story.stage!=='fire'||allowedFireStair(d.f,to,s.up))).map(s=>{const entry={...stairRoute(s,ascending)[0],f:d.f},route=path(d,entry,this.open);return {s,entry,route};}).filter(q=>q.route.length||distance(d,q.entry)<.7).sort((a,b)=>a.route.length-b.route.length)[0];
-   if(!choice)return;const {s:stair,entry}=choice;
-   if(distance(d,entry)<.7){const route=stairRoute(stair,ascending),levels=[0,.5,.5,.5,.5,1],fromY=d.f*FLOOR_HEIGHT,toY=to*FLOOR_HEIGHT;this.emit('donStairs',stair);d.y=fromY;d.stair={from:d.f,to,index:1,points:route.map((point,i)=>({...point,y:fromY+(toY-fromY)*levels[i]})),shaftX:stair.x};d.x=route[0].x;d.z=route[0].z;return;}goal=entry;
+   const ascending=goal.f>d.f,to=d.f+(ascending?1:-1),allowed=WORLD.stairs.filter(s=>s.f===d.f&&(this.story.stage!=='fire'||allowedFireStair(d.f,to,s.up)));
+   let stair=d.stairPlan?.from===d.f&&d.stairPlan.to===to?allowed.find(s=>s.id===d.stairPlan.id):null;
+   if(!stair){const choices=allowed.map(stair=>{const entry={...stairRoute(stair,ascending)[0],f:d.f},route=path(d,entry,this.open);return {stair,entry,route};}).filter(q=>q.route.length||distance(d,q.entry)<.7).sort((a,b)=>(a.stair.id===d.blockedStairId)-(b.stair.id===d.blockedStairId)||a.route.length-b.route.length);const choice=choices[0];if(!choice)return;stair=choice.stair;d.stairPlan={from:d.f,to,id:stair.id};d.route=choice.route;d.repath=1.5;}
+   const entry={...stairRoute(stair,ascending)[0],f:d.f};
+   if(distance(d,entry)<.7){const route=stairRoute(stair,ascending),levels=[0,.5,.5,.5,.5,1],fromY=d.f*FLOOR_HEIGHT,toY=to*FLOOR_HEIGHT;this.emit('donStairs',stair);d.y=fromY;d.stairPlan=null;d.blockedStairId=null;d.stair={from:d.f,to,index:1,points:route.map((point,i)=>({...point,y:fromY+(toY-fromY)*levels[i]})),shaftX:stair.x};d.x=route[0].x;d.z=route[0].z;return;}goal=entry;
   }
-  d.repath-=dt;if(d.repath<=0||!d.route.length){d.route=path(d,goal,this.open);d.repath=d.state==='CHASE'?.35:1.5;}
+  d.repath=(d.repath??0)-dt;const dynamicGoal=d.state==='CHASE';if(d.repath<=0&&(dynamicGoal||!d.route.length)){d.route=path(d,goal,this.open);d.repath=dynamicGoal?.35:1.5;}
   const next=d.route[0];if(!next)return;const c=cell(next),doorId=id(d.f,c.x,c.z);if(doorId===STORY.doorId&&!this.story.doorOpen){d.route=[];d.patrolGoal=null;return;}if(WORLD.floors[d.f][c.z][c.x]==='D'&&!this.open[doorId]){this.open[doorId]=true;this.emit('door',next);}
   const dist=distance(d,next);if(dist<.12){d.route.shift();return;}
-  d.speed=this.currentSpeed()*(d.state==='PATROL'?.55:d.state==='SEARCH'?.75:1);const step=Math.min(dist,d.speed*dt);d.yaw=Math.atan2(-(next.x-d.x),-(next.z-d.z));const nx=d.x+(next.x-d.x)/dist*step,nz=d.z+(next.z-d.z)/dist*step;if(fits({...d,x:nx,z:nz},this.open)){d.x=nx;d.z=nz;}else{d.route=[];d.repath=0;}
+  d.speed=this.currentSpeed()*(d.state==='PATROL'?.55:d.state==='SEARCH'?.75:1)*(this.story.stage==='hunt'?.82:1);const step=Math.min(dist,d.speed*dt);d.yaw=Math.atan2(-(next.x-d.x),-(next.z-d.z));const nx=d.x+(next.x-d.x)/dist*step,nz=d.z+(next.z-d.z)/dist*step;if(fits({...d,x:nx,z:nz},this.open)){d.x=nx;d.z=nz;}else{d.route=[];d.repath=.5;d.blockedStairId=d.stairPlan?.id;d.stairPlan=null;}
   d.foot=(d.foot||0)+dt;if(d.foot>.8){d.foot=0;this.emit('donStep',d);}
  }
  snapshot(){const {players,phase,fragments,count,key,keyPos,liftBroken,lift,open,don,time,events,seed,story,chatMessages,fire}=this;return {players,phase,fragments,count,key,keyPos,liftBroken,lift,open,don,time,events,seed,story,chatMessages,fire};}

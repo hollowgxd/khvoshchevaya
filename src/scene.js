@@ -150,6 +150,12 @@ export class View{
   // Physical diagonal cuts are shared with the simulation, so their silhouettes
   // and collision stay in agreement.
   for(const s of WORLD.structures.filter(s=>s.f===f&&!s.kind.startsWith('lab-'))){
+   if(s.kind==='gpon-window'){
+    this.box(group,s.x,.42,s.z,.28,.84,s.d,pal.wall,false,'wall');this.box(group,s.x,3.28,s.z,.28,.64,s.d,pal.wall,false,'wall');
+    for(const z of [s.z-s.d/2+.08,s.z+s.d/2-.08])this.box(group,s.x,1.85,z,.3,2.25,.16,0x4b5d55,false,'metal');
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(.035,2.05,s.d-.28),new THREE.MeshStandardMaterial({color:0x78978f,transparent:true,opacity:.24,roughness:.18,metalness:.08,depthWrite:false}));glass.position.set(s.x-.16,1.82,s.z);glass.castShadow=false;glass.receiveShadow=true;group.add(glass);
+    const label=this.text('GPON / АВАРИЙНОЕ ОКНО',1.8,.34,'#223a31','#c5c995');label.position.set(s.x-.2,2.92,s.z);label.rotation.y=-Math.PI/2;group.add(label);continue;
+   }
    const wall=this.box(group,s.x,1.8,s.z,s.w,3.6,s.d,pal.wall,false,'wall');wall.rotation.y=s.rot;
    const base=this.box(group,s.x,.18,s.z,s.w+.04,.2,s.d+.04,0x2d3c36);base.rotation.y=s.rot;
    const cap=this.box(group,s.x,3.48,s.z,s.w+.08,.13,s.d+.08,pal.accent);cap.rotation.y=s.rot;
