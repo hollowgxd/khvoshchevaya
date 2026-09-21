@@ -1,3 +1,35 @@
+Horror character and office assets
+========================================
+Angler Man 3D by piacenti, concept by 5hiroi.
+https://opengameart.org/content/angler-man-3d
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Modified: cropped toothed torso cavity, PBR conversion, reduced texture maps,
+fitted into an original character assembly. No endorsement is implied.
+
+Model by thecubber, commissioned by the OpenGameArt.org community (http://opengameart.org)
+https://opengameart.org/content/rigged-textured-barbarian
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Modified: removed fantasy equipment, converted materials, reduced maps;
+custom welding mask/apron, proportions and animation added.
+
+Tablet by Poly by Google: https://poly.pizza/m/2LxocCCiDy-
+CC BY: https://creativecommons.org/licenses/by/3.0/
+Modified: scaled and recolored.
+
+Ultimate Modular Men / Hoodie Character by Quaternius
+https://poly.pizza/bundle/Ultimate-Modular-Men-Pack-ZiH8muWqwQ
+Laptop by Kenney: https://poly.pizza/m/GnbwSUiVty
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Old CRT Monitor-TV, Old Shelves, Ethernet Switch and Modern Modem
+by DREAM_SEARCH_REPEAT:
+https://opengameart.org/content/old-crt-monitor-tv
+https://opengameart.org/content/old-shelves
+https://opengameart.org/content/ethernet-switch
+https://opengameart.org/content/modern-modem
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Modified: glTF conversion, rebuilt materials, scaled/rotated for the game.
+
 three
 ========================================
 The MIT License

@@ -1,5 +1,6 @@
+import {sashaStepCue} from './horror-cues.js';
 export class Sound {
- constructor(){this.volume=.55;this.seen=0;this.muted=false;this.floorBeds=[];this.stats={steps:0,donSteps:0,screams:0};}
+ constructor(){this.volume=.55;this.seen=0;this.muted=false;this.floorBeds=[];this.stats={steps:0,donSteps:0,sashaSteps:0,howls:0,screams:0};this.nextHowl=0;this.sashaAudio=null;}
  async start(){
   if(this.ctx){await this.ctx.resume();return;}
   this.ctx=new (window.AudioContext||window.webkitAudioContext)();const c=this.ctx;
@@ -47,6 +48,23 @@ export class Sound {
   this.tone(2450,.54,.19,e,true,{filter:'bandpass',cutoff:2450,endCutoff:950,q:5});
   this.tone(1730,.48,.075,e,false,{wave:'sawtooth',endFreq:610,filter:'bandpass',cutoff:1700,q:2});
   this.tone(2870,.37,.035,e,false,{wave:'triangle',endFreq:1320,delay:.06});
+  this.tone(431,.85,.085,e,false,{wave:'triangle',endFreq:428,delay:.12});
+  this.tone(997,.65,.035,e,false,{wave:'sine',endFreq:1003,delay:.13});
+ }
+ sashaStep(e){
+  this.stats.sashaSteps++;
+  this.tone(72,.30,.35,e,false,{endFreq:31});
+  this.tone(380,.17,.21,e,true,{filter:'lowpass',cutoff:670});
+  // A heavy boot strike followed by sputtering welding-arc bursts, not a beep.
+  for(let i=0;i<4;i++)this.tone(2200+i*350,.09+i*.025,.09,e,true,{filter:'bandpass',cutoff:2200+i*350,endCutoff:850,q:.7,delay:.10+i*.065});
+  this.tone(100,.42,.08,e,false,{wave:'sawtooth',endFreq:91,filter:'lowpass',cutoff:480,delay:.09});
+ }
+ howl(p,time){
+  this.stats.howls++;
+  const a=time*.37,e={x:p.x+Math.sin(a)*13,z:p.z+Math.cos(a)*13,f:p.f};
+  this.tone(104,5.8,.10,e,false,{wave:'sawtooth',endFreq:67,filter:'bandpass',cutoff:470,endCutoff:220,q:3});
+  this.tone(157,5.2,.07,e,false,{wave:'triangle',endFreq:112,filter:'bandpass',cutoff:720,endCutoff:340,q:2,delay:.4});
+  this.tone(950,4.8,.09,e,true,{filter:'bandpass',cutoff:950,endCutoff:280,q:3,delay:.2});
  }
  scream(){
   if(!this.ctx)return;this.stats.screams++;const c=this.ctx,t=c.currentTime;
@@ -71,11 +89,18 @@ export class Sound {
   this.tone(1600,.25,.46,null,true,{filter:'bandpass',cutoff:1600,q:.8});
   this.tone(950,2.2,.23,null,true,{filter:'bandpass',cutoff:950,endCutoff:2900,q:.8});
   this.tone(5100,1.9,.09,null,true,{filter:'highpass',cutoff:4200,endCutoff:7800,q:.7,delay:.32});
+  // A second, lower throat voice beats against the scream instead of increasing
+  // its master level; ragged exhalation trails off into the room.
+  this.tone(197,1.75,.12,null,false,{wave:'sawtooth',endFreq:73,filter:'bandpass',cutoff:1130,endCutoff:390,q:4,delay:.16});
+  for(let i=0;i<3;i++)this.tone(650+i*280,.38,.075,null,true,{filter:'bandpass',cutoff:650+i*280,endCutoff:220,q:2,delay:1.45+i*.20});
  }
  update(s,p){
   if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;
   for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}
   this.floorBeds.forEach((bed,f)=>bed.gain.setTargetAtTime(f===p.f?1:0,t,.3));
+  const step=sashaStepCue(this.sashaAudio,s.story?.sasha,s.time,p.f,s.story?.stage);this.sashaAudio=step.state;if(step.cue)this.sashaStep(step.cue);
+  if(!this.nextHowl)this.nextHowl=t+8;
+  if(s.phase==='playing'&&t>=this.nextHowl){this.howl(p,t);this.nextHowl=t+19+(p.f*3);}
   for(const e of s.events){
    if(!Number.isFinite(e.id)||e.id<=this.seen)continue;this.seen=e.id;
    // Never replay stale event history when joining a room or resuming audio.

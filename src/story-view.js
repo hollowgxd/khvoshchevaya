@@ -1,6 +1,7 @@
 import {animateDon} from './don-model.js';
 import * as THREE from 'three';
 import {STORY} from '../shared/story.js';
+import {installStoryActors,animateStoryAssets} from './horror-assets.js';
 
 // Native geometry and the same worn materials as the existing four floors.
 export class StoryView{
@@ -46,6 +47,7 @@ export class StoryView{
   this.sinfaze=new THREE.Group();v.scene.add(this.sinfaze);const beam=this.cable(this.sinfaze,[[54,17.5,7.6],[55,17.8,5],[54,16.8,2.9]],0xbdb28a,.035);beam.material=new THREE.MeshBasicMaterial({color:0xbdb28a,transparent:true,opacity:.45});
   this.mark=new THREE.Mesh(new THREE.RingGeometry(.45,.55,32),new THREE.MeshBasicMaterial({color:0xe3bb72,side:THREE.DoubleSide,transparent:true,opacity:.85}));this.mark.rotation.x=-Math.PI/2;v.scene.add(this.mark);
   this.usb=new THREE.Group();v.box(this.usb,0,0,0,.18,.07,.34,0x364b42);v.box(this.usb,0,0,-.21,.14,.05,.13,0xb4bfa9,false,'metal');v.scene.add(this.usb);
+  this.assetsReady=installStoryActors(v);
  }
  display(text,percent,reversed){const key=text+percent+reversed;if(key===this.lastDisplay)return;this.lastDisplay=key;const c=this.canvas.getContext('2d');c.fillStyle='#091913';c.fillRect(0,0,768,384);c.fillStyle=reversed?'#c18a64':'#b5caa6';c.font='bold 33px monospace';c.fillText('МАТЕМАТИКА / ГЛАВНЫЙ МОДУЛЬ',30,55);c.font='bold 80px monospace';c.fillText(`${percent}%`,35,165);c.fillRect(35,200,6.9*percent,18);c.font='25px monospace';c.fillText(text,35,278);c.fillText(reversed?'23:59 ← 23:58 ← 23:57':'СИНХРОНИЗАЦИЯ ШТАТНАЯ',35,332);this.texture.needsUpdate=true;}
  update(s,p,t){
@@ -54,6 +56,7 @@ export class StoryView{
   this.sasha.mesh.visible=p?.f===(story?.sasha?.f??3)&&(cin||escape||hunt);this.sasha.flash.visible=false;
   const a=story?.sasha;this.sasha.mesh.position.set(hunt?a.x:54,(hunt?a.f:3)*5,hunt?a.z:2.9);this.sasha.mesh.rotation.y=hunt?a.yaw:Math.PI;this.sasha.mesh.scale.y=1;if(hunt&&a.transition)this.sasha.mesh.position.y=5*THREE.MathUtils.lerp(a.transition.from,a.transition.to,Math.min(1,a.transition.t/a.transition.duration));
   for(const limb of this.sasha.limbs){limb.arm.rotation.x=cin&&elapsed>=14&&elapsed<25?1.3:Math.sin(t*5)*.2;limb.leg.rotation.x=hunt&&a.stunnedUntil>s.time?0:Math.sin(t*5)*.23*limb.side;}
+  animateStoryAssets(this,hunt?a:null,t,!!a&&(a.stunnedUntil>s.time||a.state==='STUNNED'));
   this.cineDon.visible=p?.f===3&&(escape||cin&&elapsed>=9);this.cineDon.position.set(54,15,7.6);this.cineDon.rotation.y=0;this.cineDon.scale.y=1;animateDon(this.cineDon,{state:escape?'STUNNED':'PATROL'},t);
   this.wireLinks.forEach((link,i)=>link.visible=p?.f===3&&(story?.wires.length||0)>i);this.powerLead.visible=cin&&elapsed>=14&&elapsed<30;
   this.sinfaze.visible=cin&&elapsed>=26&&elapsed<36;

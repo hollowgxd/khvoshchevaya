@@ -6,6 +6,7 @@ import {Surfaces} from './surfaces.js';
 import {buildDoor} from './doors.js';
 import {prepareLightmap,attachLightmap,LIGHTMAP_INTENSITY} from './lightmaps.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {replaceProp} from './horror-assets.js';
 import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,POSTER_ASSETS,FLOOR_NAMES,STAIR_HALF_WIDTH,STAIR_LANE_OFFSET,STAIR_LANDING_DEPTH,LIFT_HALF_SIZE,stairBounds,stairEndpoints} from '../shared/world.js';
 const palettes=[{wall:0x777a68,floor:0x464c43,accent:0xb2b785},{wall:0x647577,floor:0x303d3f,accent:0x9db7b6},{wall:0x717252,floor:0x3d4230,accent:0xb1b67b},{wall:0x40575b,floor:0x253235,accent:0x87b8ab}];
 // Fixed lighting states: identical on every client and in the offline bake.
@@ -26,8 +27,9 @@ export class View{
   this.localLight=new THREE.PointLight(0xb1c3b0,.25,2.5,2);this.scene.add(this.localLight);
   this.surfaces=new Surfaces(this.renderer);this.materials=new Map();this.posterTextures=new Map();this.unit=new THREE.BoxGeometry(1,1,1);this.groups=[];this.doors=new Map();this.items=new Map();this.hides=new Map();this.teammates=new Map();this.liftSigns=[];this.liftButtons=[];this.liftDoors=[];this.stairFlights=[];this.liftCabin=null;this.failureSet=false;this.lowQuality=false;
   this.remoteFlashDirection=new THREE.Vector3();this.remoteFlashEuler=new THREE.Euler(0,0,0,'YXZ');
-  this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];
+  this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];this.assetTasks=[];this.detailCounts=new Map();
   this.storyView=new StoryView(this);this.build();this.setupLightmaps();this.storyView.init();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;this.fireView=new FireView(this);
+  this.assetsReady=Promise.all([...this.assetTasks,this.storyView.assetsReady,this.monster.assetReady,this.storyView.cineDon.assetReady]);
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
  mat(color,emissive=false,surface=null){const key=`${color}-${emissive}-${surface}`;if(!this.materials.has(key))this.materials.set(key,surface&&!emissive?this.surfaces.material(color,surface):new THREE.MeshStandardMaterial({color,roughness:.94,metalness:.05,...(emissive?{emissive:color,emissiveIntensity:.8}:{})}));return this.materials.get(key);}
@@ -186,15 +188,17 @@ export class View{
  }
  mergeStatic(g){const batches=new Map(),remove=[];g.updateMatrixWorld(true);for(const child of g.children){if(child.isMesh&&child.userData.box&&!child.userData.dynamic){const geo=child.geometry.clone();child.updateMatrix();geo.applyMatrix4(child.matrix);const list=batches.get(child.material)||[];list.push(geo);batches.set(child.material,list);remove.push(child);if(child.geometry!==this.unit)child.geometry.dispose();}}for(const child of remove)g.remove(child);for(const [mat,geos] of batches){const geo=mergeGeometries(geos);for(const old of geos)old.dispose();const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mat.emissive.getHex()===0;mesh.receiveShadow=true;g.add(mesh);}}
  prop(group,p){const {x,z,kind}=p,rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot),metalKinds=['rack','shelf','cabinet','ups','panel','locker','trolley','console'];const b=(dx,y,dz,w,h,d,color,e=false)=>{const mesh=this.box(group,x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,color,e,e?null:color===0x6e7057?'wood':metalKinds.includes(kind)||color===0x344641?'metal':'plastic');mesh.rotation.y=rot;return mesh;};const wood=0x6e7057,steel=0x344641;
+  const key=group.uuid+kind,count=this.detailCounts.get(key)||0;this.detailCounts.set(key,count+1);const detailed=count<(['desk','workbench'].includes(kind)?3:2),first=group.children.length;
   if(['desk','reception','table','tools','workbench'].includes(kind)){
    const w=kind==='reception'?2.2:1.7;b(0,.78,0,w,.13,.85,wood);for(const a of [-.7,.7])b(a,.38,0,.09,.76,.65,steel);
-   if(kind!=='table'){b(.3,1.12,.12,.65,.52,.12,0x172823);b(.3,1.12,.049,.55,.40,.025,0x395c4a);b(.3,.86,.12,.12,.22,.12,steel);b(.2,.86,-.25,.55,.035,.19,0x282f2b);b(-.55,.94,0,.13,.22,.13,0x949886);}
+   if(kind!=='table'){const old=[b(.3,1.12,.12,.65,.52,.12,0x172823),b(.3,1.12,.049,.55,.40,.025,0x395c4a),b(.3,.86,.12,.12,.22,.12,steel)];b(.2,.86,-.25,.55,.035,.19,0x282f2b);b(-.55,.94,0,.13,.22,.13,0x949886);if(detailed&&['desk','workbench'].includes(kind)){old.forEach(m=>m.userData.dynamic=true);replaceProp(this,group,p,kind,old);}}
    if(kind==='workbench'){for(let i=0;i<4;i++)b(-.55+i*.34,.9,-.22,.18,.13,.16,[0x6f4f36,0x3f5a4d,0x6b6a55,0x826243][i]);b(-.58,1.36,.18,.05,.7,.05,steel);b(-.25,1.66,.18,.7,.05,.05,steel);}
    b(0,.45,-.85,.6,.12,.55,steel);b(0,.79,-1.1,.6,.7,.09,steel);for(const dx of [-.23,.23])for(const dz of [-1.03,-.68])b(dx,.2,dz,.055,.4,.055,steel);
   }else if(['rack','shelf','cabinet','ups','panel'].includes(kind)){
    b(0,1.3,0,1.2,2.6,.9,kind==='shelf'?0x5a6252:0x203532);
    for(let j=0;j<8;j++){b(0,.3+j*.28,-.47,1.08,.18,.035,kind==='shelf'?0x888b6d:0x162521);if(kind!=='shelf')for(let k=0;k<3;k++)b(-.42+k*.16,.3+j*.28,-.497,.045,.025,.015,j%3===0?0xb69b54:0x65a894,true);}
    if(kind==='rack')b(0,2.75,0,.7,.12,.4,0x161e1c);
+   if(detailed&&['shelf','rack'].includes(kind)){const old=kind==='shelf'?group.children.slice(first):[];old.forEach(m=>m.userData.dynamic=true);replaceProp(this,group,p,kind,old);}
   }else if(kind==='chair'){b(0,.45,0,.65,.15,.6,0x666954);b(0,.84,.27,.65,.7,.1,0x666954);for(const a of [-.25,.25])b(a,.22,0,.05,.45,.5,steel);}
   else if(kind==='plant'){b(0,.3,0,.5,.6,.5,0x7e7959);b(0,1.1,0,.05,1.6,.05,wood);for(let i=0;i<4;i++)b(Math.sin(i*2)*.3,1.2+i*.2,Math.cos(i*2)*.25,.45,.12,.3,0x365443);}
   else if(kind==='vending'){b(0,1.15,0,1.3,2.3,.8,0x4b5e4d);b(0,1.4,-.42,.95,1.1,.025,0x23342c);for(let i=0;i<3;i++)b(-.25+i*.25,1.3,-.45,.12,.4,.035,0xb7a25e);}
