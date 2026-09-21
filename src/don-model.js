@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {WORLD} from '../shared/world.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {installDonCavity} from './horror-assets.js';
 
 // The screamer is projected onto a sculpted, closed volume, not a billboard.
 // All limbs have explicit shoulders/elbows/wrists or hips/knees/ankles.
@@ -28,13 +29,19 @@ export function createDon(){
  ellipsoid(body,v(0,1.65,.14),v(.27,.48,.20),m.skin);
  ellipsoid(body,v(-.05,2.12,.16),v(.43,.52,.25),m.skin);
  ellipsoid(body,v(-.12,2.40,.28),v(.39,.23,.27),m.cloth);
- // A worn technician's coat has collapsed around the ribs, not a rigid skirt.
+ // Torn classic jacket, collapsed around a second toothed mouth in the ribcage.
  for(const side of [-1,1]){const lap=ellipsoid(body,v(side*.27,1.9,.20),v(.14,.49,.24),m.cloth);lap.rotation.z=side*-.17;
   for(let j=0;j<6;j++)tube(body,[v(side*.06,2.26-j*.11,-.055),v(side*.23,2.21-j*.105,-.10),v(side*.32,2.16-j*.10,.01)],.025,m.skin);
   for(let j=0;j<5;j++){const strip=mesh(body,new THREE.ConeGeometry(.08,.42+(j%2)*.14,5),m.cloth,v(side*(.12+j*.045),1.15+(j%2)*.08,.17));strip.rotation.z=Math.PI+side*.15;}
  }
  for(let j=0;j<10;j++)ellipsoid(body,v(-.045,1.48+j*.095,.34),v(.055,.045,.065),m.bone,10);
  for(let j=0;j<22;j++){const a=j*2.4;ellipsoid(body,v(Math.sin(a)*.36,1.6+(j%8)*.105,.18+Math.cos(a)*.19),v(.025+(j%3)*.008,.022,.018),j%3?m.mould:m.bone,8);}
+ // Pointed lapels, torn shirt collar and oxidised buttons: remnants of a suit.
+ for(const side of [-1,1]){
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([side*.10,2.47,-.11,side*.40,2.24,-.16,side*.22,1.99,-.22],3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,.5,.5,0],2));geo.setIndex([0,1,2]);geo.computeVertexNormals();const lapel=mesh(body,geo,m.cloth);lapel.material.side=THREE.DoubleSide;
+  tube(body,[v(side*.08,2.49,-.12),v(side*.18,2.38,-.20),v(side*.12,2.31,-.22)],.025,m.bone);
+  for(let i=0;i<3;i++)ellipsoid(body,v(side*.29,1.6+i*.17,-.09),v(.020,.023,.012),m.bone,8);
+ }
  tube(body,[v(.03,2.38,.08),v(.04,2.52,-.05),v(.12,2.6,-.26)],.105,m.skin);
  consolidate(body);
  const head=root.head=new THREE.Group();head.position.set(.09,2.64,-.30);body.add(head);
@@ -54,6 +61,13 @@ export function createDon(){
  // UV surface winds towards -Z (the same forward direction used by the AI).
  const face=mesh(head,faceGeo,m.face);face.material.side=THREE.DoubleSide;face.name='sculpted-screamer-face';
  for(const side of [-1,1]){ellipsoid(head,v(side*.29,-.02,.02),v(.06,.13,.045),m.skin);}
+ // Uneven physical teeth and a recessed jaw silhouette survive side lighting,
+ // unlike the original face photograph alone.
+ ellipsoid(head,v(0,-.25,-.243),v(.125,.16,.040),m.black,20);
+ for(const side of [-1,1])for(let i=0;i<9;i++){
+  const x=(i-4)*.026,length=.045+((i*7)%5)*.012;
+  const tooth=mesh(head,new THREE.ConeGeometry(.014,length,6),m.bone,v(x,-.25+side*.11,-.278-Math.cos(x*9)*.006));tooth.rotation.z=side>0?Math.PI:0;tooth.rotation.x=(i%3-1)*.14;
+ }
  consolidate(head);
  const hair=root.hair=new THREE.Group();head.add(hair);
  for(let i=0;i<210;i++){
@@ -81,6 +95,7 @@ export function createDon(){
   root.legs.push({side,foot,knee,thigh,shin});
  }
  root.userData.lastPosition=null;root.userData.stride=0;root.userData.motion=0;
+ installDonCavity(root);
  animateDon(root,{state:'PATROL'},0,.016);return root;
 }
 export function animateDon(root,actor,t,dt=.016){

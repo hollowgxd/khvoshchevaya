@@ -5,7 +5,7 @@ const server=await createServer({server:{host:'127.0.0.1',port:0}});await server
 let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});
- const errors=[],page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'){console.error(m.text());if(/THREE.WebGLProgram|GL_INVALID/.test(m.text()))errors.push(m.text());}});
+ const errors=[],page=await browser.newPage();page.setDefaultTimeout(120000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'){console.error(m.text());if(/THREE.WebGLProgram|GL_INVALID/.test(m.text()))errors.push(m.text());}});
  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?test&bake`);await page.waitForFunction(()=>window.__kh?.view);
  await page.evaluate(async()=>{await window.__kh.view.lightmapReady;window.__kh.view.update=()=>{};});
  await mkdir('public/lightmaps',{recursive:true});

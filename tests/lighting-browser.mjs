@@ -5,6 +5,7 @@ await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});
 try{
  const errors=[],page=await browser.newPage({viewport:{width:640,height:480}});
+ page.setDefaultTimeout(120000);
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.goto('http://127.0.0.1:4173/?test');await page.waitForFunction(()=>window.__kh?.view);await page.evaluate(()=>window.__kh.view.lightmapReady);
  await page.click('#solo');await page.evaluate(()=>{const v=window.__kh.view;window.drawBaked=v.update.bind(v);v.update=()=>{};window.__kh.game.tick=()=>{};});
