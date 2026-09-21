@@ -126,15 +126,18 @@ export class View{
   const label=this.text('ЛЕСТНИЦА',1.7,.42,'#555b62','#f0ebe0');label.position.set(innerX-inward*.08,2.75,stair.z-STAIR_HALF_WIDTH+.03);sg.add(label);
  }
  buildLiftShaft(){
-  // Always-visible scene-level shaft: three solid walls from y=0 to y=15 replace
-  // the per-floor copies, so the cabin never rides through hidden geometry, and
-  // the door opening (y 0..3, x el.x±2.2) is framed by flanks plus a header that
-  // stops .02 short of the slab above to avoid coplanar faces. prepareLightmap
-  // never visits this group, so the shared wall material keeps its procedural
-  // detail and is lit in the ride by the cabin lamp and flashlights.
+  // Always-visible scene-level shaft: three solid walls from y=0 to y=18.7
+  // replace the per-floor copies, so the cabin never rides through hidden
+  // geometry and every landing opens into a closed tube. The front is a frame,
+  // not a wall: full-height flanks beside the doorway strip plus horizontal
+  // rails between the landings (door spans 0..3, 5..8, 10..13; each rail tops
+  // out inside the next level's floor slab, so no faces are coplanar).
+  // prepareLightmap never visits this group, so the shared wall material keeps
+  // its procedural detail and the ride is lit by the cabin lamp and the
+  // players' flashlights.
   const tube=new THREE.Group(),el=WORLD.elevators[0];this.scene.add(tube);
-  this.box(tube,el.x-LIFT_HALF_SIZE-.12,7.5,el.z,.22,15,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(tube,el.x+LIFT_HALF_SIZE+.12,7.5,el.z,.22,15,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(tube,el.x,7.5,el.z-LIFT_HALF_SIZE-.12,LIFT_HALF_SIZE*2+.65,15,.22,0x4d5958,false,'wall');
-  this.box(tube,el.x-2.365,1.5,el.z+LIFT_HALF_SIZE+.23,.33,3,.22,0x4d5958,false,'wall');this.box(tube,el.x+2.365,1.5,el.z+LIFT_HALF_SIZE+.23,.33,3,.22,0x4d5958,false,'wall');this.box(tube,el.x,3.915,el.z+LIFT_HALF_SIZE+.23,5.06,1.83,.22,0x4d5958,false,'wall');this.box(tube,el.x,9.915,el.z+LIFT_HALF_SIZE+.23,5.06,10.17,.22,0x4d5958,false,'wall');this.box(tube,el.x,15.075,el.z+.055,5.06,.15,5.17,0x4d5958,false,'wall');
+  this.box(tube,el.x-LIFT_HALF_SIZE-.12,9.35,el.z,.22,18.7,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(tube,el.x+LIFT_HALF_SIZE+.12,9.35,el.z,.22,18.7,LIFT_HALF_SIZE*2+.45,0x4d5958,false,'wall');this.box(tube,el.x,9.35,el.z-LIFT_HALF_SIZE-.12,LIFT_HALF_SIZE*2+.65,18.7,.22,0x4d5958,false,'wall');
+  this.box(tube,el.x-2.365,9.35,el.z+LIFT_HALF_SIZE+.23,.33,18.7,.22,0x4d5958,false,'wall');this.box(tube,el.x+2.365,9.35,el.z+LIFT_HALF_SIZE+.23,.33,18.7,.22,0x4d5958,false,'wall');this.box(tube,el.x,4,el.z+LIFT_HALF_SIZE+.23,4.36,2,.22,0x4d5958,false,'wall');this.box(tube,el.x,9,el.z+LIFT_HALF_SIZE+.23,4.36,2,.22,0x4d5958,false,'wall');this.box(tube,el.x,14,el.z+LIFT_HALF_SIZE+.23,4.36,2,.22,0x4d5958,false,'wall');
   this.mergeStatic(tube);
   // Door panels leave their floor groups (parent absolute y=f*5+1.5) and join an
   // always-visible scene-level group; the ride animation keeps addressing them
