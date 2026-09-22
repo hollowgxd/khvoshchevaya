@@ -19,3 +19,6 @@
 .camera-mode #hud>*:not(#toast){visibility:hidden}.camera-mode #fire-status{top:20px}.camera-mode #fire-status label{display:none}
 
 .in-fire-act .objective{display:none}
+
+/* The articulated WebGL Don fills the viewport; UI never projects a face image. */
+#scare{background:transparent;animation:none;pointer-events:none}#scare:before{display:none}#scare>span{font-size:clamp(14px,2.5vw,30px);text-shadow:0 2px 8px #000}

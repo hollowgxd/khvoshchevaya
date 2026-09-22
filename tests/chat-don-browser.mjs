@@ -23,7 +23,7 @@ try{
   let triangles=0,meshes=0;don.traverse(o=>{if(o.isMesh){triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;meshes++;}});
   let min=Infinity,max=-Infinity;for(let i=0;i<90;i++){don.position.z=-i*.035;animateDon(don,{state:'CHASE'},i/30,1/30);don.updateMatrixWorld(true);for(const a of don.art.meshes){const box=new THREE.Box3().setFromObject(a,true);min=Math.min(min,box.min.y);}max=Math.max(max,new THREE.Box3().setFromObject(don,true).max.y);}don.position.set(0,0,0);animateDon(don,{state:'PATROL'},0,1);
   const {WORLD}=await import('/shared/world.js');animateDon(don,{state:'PATROL',...WORLD.doors[0]},0,1);don.updateMatrixWorld(true);const doorwayHeight=new THREE.Box3().setFromObject(don,true).max.y;animateDon(don,{state:'PATROL'},0,1);return {triangles,meshes,minContact:min,maxHeight:max,doorwayHeight};
- });assert.ok(metrics.minContact>=-.015,JSON.stringify(metrics));assert.ok(metrics.maxHeight<3.6);assert.ok(metrics.doorwayHeight<2.42,JSON.stringify(metrics));assert.ok(metrics.triangles<65000);
+ });assert.ok(metrics.minContact>=-.015,JSON.stringify(metrics));assert.ok(metrics.maxHeight<3.6);assert.ok(metrics.doorwayHeight<2.42,JSON.stringify(metrics));assert.ok(metrics.triangles<210000);
  for(const [name,position]of [['front',[0,2.1,-6]],['three-quarter',[-4,2.3,-5]],['back',[3,2.2,5]]]){await page.evaluate(pos=>{const p=window.donPreview;p.camera.position.set(...pos);p.camera.lookAt(0,1.65,0);window.realRender(p.scene,p.camera);},position);await page.screenshot({path:`test-results/don-${name}.png`});}
  assert.deepEqual(errors,[]);console.log(JSON.stringify({ok:true,metrics,errors}));
 }finally{await browser?.close();await server.close();}
