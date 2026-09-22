@@ -10,7 +10,7 @@ try{
  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?test`,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__kh?.view);
  const metrics=await page.evaluate(async()=>{
   const v=window.__kh.view;window.renderFrame=v.renderer.render.bind(v.renderer);v.renderer.render=()=>{};await v.assetsReady;await v.lightmapReady;
-  const sv=v.storyView;if(!v.monster.cavity||!sv.sasha.art||!sv.denis.art)throw Error('Character fallback still active');if(sv.sasha.art.bones.length<4)throw Error('Sasha skeleton missing');
+  const sv=v.storyView;if(!v.monster.art||!sv.sasha.art||!sv.denis.art)throw Error('Character fallback still active: '+JSON.stringify([v.monster.userData,sv.sasha.mesh.userData,sv.denis.mesh.userData]));if(sv.sasha.art.bones.length<4)throw Error('Sasha skeleton missing');
   let props=0;v.scene.traverse(o=>{if(o.userData.assetError)throw Error(o.userData.assetError);if(o.userData.ready)props++;});if(props<8)throw Error('Office replacements missing');
   const T=await import('/node_modules/three/build/three.module.js');
   const scene=new T.Scene();scene.background=new T.Color(0x101917);scene.add(new T.HemisphereLight(0xb6cdc5,0x26231d,1.4));const key=new T.DirectionalLight(0xe7ddc4,3);key.position.set(-3,5,-4);scene.add(key);const rim=new T.DirectionalLight(0x4b8079,2);rim.position.set(3,3,3);scene.add(rim);

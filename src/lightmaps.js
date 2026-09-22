@@ -10,7 +10,7 @@ export function prepareLightmap(group,excluded){
  const meshes=[],charts=[];group.updateMatrixWorld(true);
  group.traverse(mesh=>{
   if(!mesh.isMesh||mesh.material.transparent||mesh.material.emissive?.getHex()||!mesh.material.isMeshStandardMaterial)return;
-  for(let node=mesh;node&&node!==group;node=node.parent)if(excluded.has(node))return;
+  for(let node=mesh;node&&node!==group;node=node.parent)if(excluded.has(node)||node.userData.skipLightmap)return;
   const geometry=mesh.geometry.clone(),position=geometry.attributes.position;
   if(position.count%4!==0){geometry.dispose();return;}
   mesh.geometry=geometry;const uv=new THREE.BufferAttribute(new Float32Array(position.count*2),2);geometry.setAttribute('uv1',uv);

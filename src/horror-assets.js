@@ -16,15 +16,6 @@ export async function fittedAsset(name,size,yaw=0){
  pivot.name=`asset-${name}`;pivot.userData.licensedAsset=name;return {root:pivot,model,clips:source.animations};
 }
 
-export function installDonCavity(root){
- root.assetReady=fittedAsset('don-body',[.83,1.20,.59],Math.PI).then(asset=>{
-  const cavity=asset.root;cavity.position.set(0,1.22,-.13);root.body.add(cavity);root.cavity=cavity;
-  cavity.traverse(o=>{if(o.isMesh)o.material.color.multiply(new THREE.Color(.46,.58,.51));});
-  // The donor's jaw remains skinned, but our grounded locomotion drives the body.
-  root.userData.asset='angler-toothed-ribcage';return cavity;
- }).catch(error=>{root.userData.assetError=String(error);console.warn('Don asset fallback:',error);});
-}
-
 function part(parent,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function box(parent,material,x,y,z,w,h,d){return part(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);}
 function agedMaterial(color,metal=false){return new THREE.MeshStandardMaterial({color,roughness:metal?.72:.97,metalness:metal?.45:.02});}
@@ -51,15 +42,42 @@ export function installStoryActors(view){
  const denisReady=fittedAsset('denis',[.62,1.88,.55],Math.PI).then(async asset=>{
   const shell=new THREE.Group();shell.name='denis-devops-rig';shell.add(asset.root);
   const dark=agedMaterial(0x182b29),metal=agedMaterial(0x6e7f76,true);
-  // Long trousers over the original shorts; glasses, badge and tablet distinguish
-  // the developer without copying another game's character.
-  for(const x of [-.13,.13])box(shell,dark,x,.46,0,.19,.69,.22);
-  for(const x of [-.048,.048]){box(shell,metal,x,1.70,-.187,.084,.042,.015);box(shell,dark,x,1.70,-.198,.066,.029,.008);}
-  box(shell,metal,0,1.70,-.195,.020,.01,.012);box(shell,metal,.17,1.33,-.225,.09,.13,.01);
-  const badge=view.makeShirtLabel('ДЭНИС');badge.position.set(0,1.40,-.249);badge.rotation.y=Math.PI;badge.scale.setScalar(.7);shell.add(badge);
-  const tablet=await fittedAsset('tablet',[.31,.23,.035]);tablet.root.position.set(.05,.98,-.37);tablet.root.rotation.x=-.4;shell.add(tablet.root);
-  const mixer=new THREE.AnimationMixer(asset.model),clip=asset.clips.find(c=>c.name.endsWith('|Idle_Neutral'))||asset.clips.find(c=>c.name.endsWith('|Idle'));if(clip)mixer.clipAction(clip).play();
-  denis.rig.visible=false;denis.mesh.add(shell);denis.art={shell,mixer,lastTime:null};denis.mesh.userData.asset='denis';return shell;
+  // Establish the authored idle pose BEFORE converting accessory transforms to
+  // bone-local space. Independent fit nodes keep bind matrices untouched.
+  const mixer=new THREE.AnimationMixer(asset.model),clip=asset.clips.find(c=>c.name.endsWith('|Idle_Neutral'))||asset.clips.find(c=>c.name.endsWith('|Idle'));
+  if(!clip)throw Error('Denis idle animation missing');mixer.clipAction(clip).play();mixer.update(0);
+  const attachments=[];
+  // Fit to the animated skin surface, not the old primitive actor's dimensions.
+  shell.updateMatrixWorld(true);
+  function frontAt(y){
+   let front=Infinity;const vertex=new THREE.Vector3(),inverse=shell.matrixWorld.clone().invert();
+   asset.model.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;mesh.skeleton.update();for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,vertex);vertex.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);if(Math.abs(vertex.x)<.085&&Math.abs(vertex.y-y)<.065)front=Math.min(front,vertex.z);}});
+   if(!Number.isFinite(front))throw Error(`Denis surface fitting failed at ${y}`);return front;
+  }
+  function attach(object,boneName,name){
+   const bone=asset.model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(boneName));if(!bone?.isBone)throw Error(`Denis bone missing: ${boneName}`);
+   object.name=name;shell.updateMatrixWorld(true);
+   // Bone.attach decomposes non-uniform fit scales. A matrix-preserving mount
+   // retains the exact affine offset (including shear) under animated bones.
+   const mount=new THREE.Group();mount.name=`socket-${name}`;mount.matrixAutoUpdate=false;
+   mount.matrix.copy(bone.matrixWorld).invert().multiply(object.matrixWorld);
+   bone.add(mount);object.removeFromParent();object.position.set(0,0,0);object.quaternion.identity();object.scale.set(1,1,1);mount.add(object);
+   attachments.push({object,mount,bone});return object;
+  }
+  // Keep source skinned legs; rigid trouser boxes used to drift through knees.
+  const glasses=new THREE.Group();shell.add(glasses);
+  for(const x of [-.048,.048]){box(glasses,metal,x,1.70,-.187,.084,.042,.015);box(glasses,dark,x,1.70,-.198,.066,.029,.008);}
+  box(glasses,metal,0,1.70,-.195,.020,.01,.012);
+  for(const side of [-1,1])box(glasses,metal,side*.092,1.70,-.13,.012,.012,.12);
+  glasses.position.z=frontAt(1.70)+.187-.012;
+  attach(glasses,'Head','denis-glasses');
+  const badgeGroup=new THREE.Group();shell.add(badgeGroup);
+  box(badgeGroup,metal,.015,1.28,frontAt(1.28)-.012,.07,.09,.01);
+  const badge=view.makeShirtLabel('ДЭНИС');badge.position.set(0,1.40,frontAt(1.40)-.018);badge.rotation.y=Math.PI;badge.scale.setScalar(.7);badgeGroup.add(badge);
+  attach(badgeGroup,'Chest','denis-badge');
+  const tablet=await fittedAsset('tablet',[.31,.23,.035]);shell.updateMatrixWorld(true);const wrist=asset.model.getObjectByName('WristR');if(!wrist?.isBone)throw Error('Denis wrist missing');tablet.root.position.copy(shell.worldToLocal(wrist.getWorldPosition(new THREE.Vector3()))).add(new THREE.Vector3(0,-.22,-.025));tablet.root.rotation.x=-.12;shell.add(tablet.root);
+  attach(tablet.root,'Wrist.R','denis-tablet');
+  denis.rig.visible=false;denis.mesh.add(shell);denis.art={shell,mixer,attachments,clips:asset.clips,lastTime:null};denis.mesh.userData.asset='denis';return shell;
  }).catch(error=>{denis.mesh.userData.assetError=String(error);console.warn('Denis asset fallback:',error);});
  return Promise.all([sashaReady,denisReady]);
 }
@@ -88,4 +106,33 @@ export function replaceProp(view,group,p,kind,fallback=[]){
   fallback.forEach(mesh=>mesh.visible=false);
  })().catch(error=>{parent.userData.assetError=String(error);console.warn('Office asset fallback:',error);});
  view.assetTasks.push(task);return parent;
+}
+
+// Remote colleagues use the same licensed skinned character family, including
+// authored locomotion clips; gameplay, names and flashlights stay authoritative.
+export function installColleague(actor){
+ const original=[...actor.rig.children];
+ actor.assetReady=fittedAsset('denis',[.62,1.88,.55],Math.PI).then(asset=>{
+  const mixer=new THREE.AnimationMixer(asset.model),actions={};
+  for(const name of ['Idle_Neutral','Walk','Run']){const source=asset.clips.find(c=>c.name.endsWith('|'+name));if(!source)throw Error(`Colleague clip missing: ${name}`);actions[name]=mixer.clipAction(source);}
+  actions.Idle_Neutral.play();mixer.update(0);actor.rig.add(asset.root);
+  asset.model.traverse(o=>{if(o.isMesh&&o.material.name==='Purple')o.material=actor.shirt;if(o.isSkinnedMesh)o.frustumCulled=false;});
+  actor.mesh.updateMatrixWorld(true);
+  const sockets=[];
+  const mount=(object,boneName)=>{const bone=asset.model.getObjectByName(boneName);if(!bone?.isBone)throw Error(`Colleague bone missing: ${boneName}`);const socket=new THREE.Group();socket.matrixAutoUpdate=false;socket.matrix.copy(bone.matrixWorld).invert().multiply(actor.rig.matrixWorld);bone.add(socket);socket.add(object);sockets.push({object,bone,socket});};
+  actor.namePanels.forEach((panel,i)=>{panel.position.set(0,1.40,i? .25:-.25);mount(panel,'Chest');});
+  const wrist=asset.model.getObjectByName('WristR'),hand=actor.rig.worldToLocal(wrist.getWorldPosition(new THREE.Vector3()));
+  const holder=new THREE.Group();holder.position.copy(hand);actor.rig.add(holder);
+  const lamp=actor.lamp;holder.add(lamp);lamp.position.set(0,0,-.09);lamp.rotation.x=Math.PI/2;
+  const tip=actor.lampTip;holder.add(tip);tip.position.set(0,0,-.25);mount(holder,'WristR');actor.flashArm=holder;
+  for(const o of original)if(o.parent===actor.rig)o.visible=false;
+  actor.art={...asset,mixer,actions,current:'Idle_Neutral',sockets};actor.mesh.userData.asset='skinned-colleague';
+ }).catch(error=>{actor.mesh.userData.assetError=String(error);console.warn('Colleague model fallback:',error);});
+ return actor.assetReady;
+}
+export function animateColleague(actor,state,dt){
+ if(!actor.art)return;const art=actor.art;
+ const next=state.moving&&!state.down?(state.sprinting?'Run':'Walk'):'Idle_Neutral';
+ if(next!==art.current){art.actions[art.current].fadeOut(.15);art.actions[next].reset().fadeIn(.15).play();art.current=next;}
+ art.mixer.update(Math.min(.1,dt));
 }

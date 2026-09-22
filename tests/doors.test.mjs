@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildDoor} from '../src/doors.js';
-const view={box(group,x,y,z,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d));m.position.set(x,y,z);group.add(m);return m;}};
+const view={text(){return new THREE.Mesh(new THREE.PlaneGeometry(1,1));},box(group,x,y,z,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d));m.position.set(x,y,z);group.add(m);return m;}};
 for(const axis of ['x','z'])test(`door ${axis} pivots on its edge and its frame reaches the ceiling`,()=>{
  const floor=new THREE.Group(),pivot=buildDoor(view,floor,{x:12,z:24,axis},0x777777),frame=pivot.parent,leaf=pivot.children[0];floor.updateMatrixWorld(true);
  assert.ok(Math.abs(leaf.position.x-pivot.userData.leafWidth/2)<1e-6);

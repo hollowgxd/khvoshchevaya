@@ -4,6 +4,8 @@ import * as THREE from 'three';
 // the same marks so scratches respond to a moving flashlight.
 const SIZE=512;
 const settings={
+ concrete:{tile:2.2,roughness:.96,metalness:0,bump:.004},
+ asphalt:{tile:3,roughness:.95,metalness:0,bump:.004},
  floor:{tile:3,roughness:.88,metalness:0,bump:.004},
  wall:{tile:3,roughness:.97,metalness:0,bump:.006},
  ceiling:{tile:1.2,roughness:1,metalness:0,bump:.008},
@@ -65,9 +67,19 @@ function varySurface(material,kind){
  return material;
 }
 export class Surfaces{
- constructor(renderer){this.renderer=renderer;this.cache=new Map();}
+ constructor(renderer){this.renderer=renderer;this.cache=new Map();this.tasks=[];}
  get(kind){
   if(this.cache.has(kind))return this.cache.get(kind);
+  const pbr={metal:'Metal046B',wood:'Wood051',concrete:'Concrete034',asphalt:'Asphalt012',floor:'Tiles074'};
+  if(pbr[kind]){
+   const name=pbr[kind],loader=new THREE.TextureLoader();
+   const texture=(channel,srgb=false)=>{
+    let resolve,reject;this.tasks.push(new Promise((a,b)=>{resolve=a;reject=b;}));
+    const t=loader.load(import.meta.env.BASE_URL+`textures/pbr/${name}-${channel}.jpg`,resolve,undefined,reject);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());return t;
+   };
+   const result={...settings[kind],map:texture('Color',true),normalMap:texture('NormalGL'),roughnessMap:texture('Roughness'),pbrSource:name};this.cache.set(kind,result);return result;
+  }
   const config=settings[kind],rand=random(7351+Object.keys(settings).indexOf(kind)*197),grids=[4,16,64].map(n=>noiseGrid(n,rand));
   const color=document.createElement('canvas'),height=document.createElement('canvas');color.width=color.height=height.width=height.height=SIZE;
   const c=color.getContext('2d'),h=height.getContext('2d'),pixels=c.createImageData(SIZE,SIZE),heights=h.createImageData(SIZE,SIZE);
@@ -104,7 +116,14 @@ export class Surfaces{
   const texture=(canvas,srgb=false)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
   const result={...config,map:texture(color,true),bumpMap:texture(height),roughnessMap:texture(rough)};this.cache.set(kind,result);return result;
  }
- material(color,kind){const surface=this.get(kind);return varySurface(new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(1.2),map:surface.map,roughnessMap:surface.roughnessMap,bumpMap:surface.bumpMap,bumpScale:surface.bump,roughness:surface.roughness,metalness:surface.metalness}),kind);}
+ material(color,kind){const surface=this.get(kind);
+  if(surface.pbrSource){const material=new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),.55),map:surface.map,normalMap:surface.normalMap,normalScale:new THREE.Vector2(.65,.65),roughnessMap:surface.roughnessMap,roughness:1,metalness:surface.metalness});
+   // Worn painted steel: preserve scanned relief without crushing every panel to black.
+   if(kind==='metal'){material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb = diffuseColor.rgb * .72 + vec3(.038, .043, .040);');};material.customProgramCacheKey=()=> 'painted-steel-v1';}
+   return material;
+  }
+  return varySurface(new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(1.2),map:surface.map,roughnessMap:surface.roughnessMap,bumpMap:surface.bumpMap,bumpScale:surface.bump,roughness:surface.roughness,metalness:surface.metalness}),kind);
+ }
  geometry(unit,kind,x,y,z,w,h,d){
   const geometry=unit.clone(),p=geometry.attributes.position,n=geometry.attributes.normal,uv=geometry.attributes.uv,tile=settings[kind].tile;
   for(let i=0;i<p.count;i++){

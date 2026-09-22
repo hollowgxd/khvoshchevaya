@@ -1,0 +1,71 @@
+{
+  "source": "crawlmaster deluxe.fbx",
+  "meshes": [
+    "Don_Crawlmaster_Skinned",
+    "Don_Weighted_Hair",
+    "Don_Weighted_Face",
+    "Don_Weighted_Lapel",
+    "Don_Weighted_Lapel.001"
+  ],
+  "bones": [
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Jaw",
+    "Left shoulder",
+    "Left arm",
+    "Left elbow",
+    "Left wrist",
+    "Fingers_Index_L",
+    "Thumb1_L",
+    "Fingers_Middle_L",
+    "Right shoulder",
+    "Right arm",
+    "Right elbow",
+    "Right wrist",
+    "Fingers_Index_R",
+    "Thumb1_R",
+    "Fingers_Middle_R",
+    "Right leg",
+    "Right knee",
+    "Right ankle",
+    "Left leg",
+    "Left knee",
+    "Left ankle"
+  ],
+  "actions": [
+    {
+      "name": "Attack",
+      "range": [
+        1.0,
+        37.0
+      ]
+    },
+    {
+      "name": "Chase",
+      "range": [
+        1.0,
+        31.0
+      ]
+    },
+    {
+      "name": "Idle",
+      "range": [
+        1.0,
+        91.0
+      ]
+    },
+    {
+      "name": "Walk",
+      "range": [
+        1.0,
+        49.0
+      ]
+    }
+  ],
+  "materials": [
+    "Don_Organic_Necrosis_PBR"
+  ]
+}
