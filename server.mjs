@@ -7,7 +7,7 @@ import {WebSocketServer,WebSocket} from 'ws';
 import {Game} from './shared/sim.js';
 const root=resolve('dist'), rooms=new Map();
 const RECONNECT_MS=Math.max(1000,Number(process.env.RECONNECT_MS)||120000);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.mp3':'audio/mpeg','.svg':'image/svg+xml','.json':'application/json','.png':'image/png'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.mp3':'audio/mpeg','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary'};
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://local');if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({ok:true,rooms:rooms.size}));}const name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname),file=resolve(root,'.'+name);if(!file.startsWith(root+sep)){res.writeHead(403);return res.end();}const info=await stat(file);if(!info.isFile())throw Error();const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':file.includes('/assets/')?'public, max-age=31536000, immutable':'no-cache'});res.end(bytes);}catch{res.writeHead(404);res.end('Not found. Run npm run build first.');}});
 const wss=new WebSocketServer({server,path:'/socket',maxPayload:4096});
 const send=(ws,o,critical=false)=>{if(ws.readyState===WebSocket.OPEN&&(critical||ws.bufferedAmount<256000))ws.send(JSON.stringify(o));};

@@ -22,6 +22,16 @@ export function buildDoor(view,group,door,wallColor){
   view.box(pivot,leafWidth-.33,1.3,side*.14,.27,.06,.06,0xbac1aa,false,'metal');
  }
  for(const y of [.35,2.95])view.box(pivot,.025,y,-.09,.055,.2,.06,0x777b72,false,'metal');
+ // Recessed stamped panels, kick plate and ventilation grille follow the leaf.
+ for(const side of [-1,1]){
+  view.box(pivot,leafWidth/2,.24,side*.071,leafWidth-.12,.36,.024,0x909588,false,'metal');
+  for(const y of [.85,1.96]){
+   view.box(pivot,leafWidth/2,y,side*.067,leafWidth-.25,.57,.016,0x526255,false,'metal');
+   for(const x of [.12,leafWidth-.12])view.box(pivot,x,y,side*.082,.018,.61,.024,0x8b9483,false,'metal');
+  }
+  for(let n=0;n<7;n++)view.box(pivot,leafWidth/2,.59+n*.038,side*.081,leafWidth-.46,.016,.018,0x1c2c25);
+  const plate=view.text(`ХВЩ · ${door.f+1}\n${door.id}`,leafWidth*.55,.22,'#d2cfac','#263b31');plate.position.set(leafWidth/2,2.25,side*.078);plate.rotation.y=side>0?0:Math.PI;pivot.add(plate);
+ }
  pivot.userData.leafWidth=leafWidth;
  return pivot;
 }

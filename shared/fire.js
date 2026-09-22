@@ -1,6 +1,7 @@
+import {EXTERIOR} from './exterior.js';
 import {WORLD,distance,sight} from './world.js';
 
-export const FIRE={briefDuration:52,acCooldown:60,acDuration:10,heatRate:24,coolRate:16,extinguishGoal:10,patch:{f:2,x:56.2,z:16.8},window:{f:2,x:58.1,z:16.8},exit:{f:0,x:54,z:45.6},yard:{f:0,x:74,z:24},anchor:{f:0,x:76,z:23},block:{f:0,x:79,z:27}};
+export const FIRE={briefDuration:52,acCooldown:60,acDuration:10,heatRate:24,coolRate:16,extinguishGoal:10,patch:{f:2,x:56.2,z:16.8},window:{f:2,x:58.1,z:16.8},exit:{f:0,x:54,z:45.6},yard:{f:0,...EXTERIOR.exit},anchor:{f:0,...EXTERIOR.anchor},block:{f:0,...EXTERIOR.block}};
 const FIRE_LAYOUT=[
  {flames:[[33,45.6],[24,12],[9,33.6],[12,2.4],[48,16.8]],extinguishers:[[33,43.2],[24,9.6],[9,31.2],[9,2.4],[45,16.8]]},
  {flames:[[33,45.6],[24,12],[9,33.6],[42,19.2],[12,2.4]],extinguishers:[[33,43.2],[24,9.6],[9,31.2],[39,19.2],[12,4.8]]},
@@ -17,7 +18,7 @@ export const FIRE_LINES=[
  [46,'ДЭНИС','Смотрящему — старые камеры Саши через Docker-контейнеры. Следите за зарядом и крутите генератор. На улице включите блок трансформатора.']
 ];
 export const FIRE_CAMERAS=WORLD.floors.flatMap((_,f)=>[...WORLD.spawns.filter(p=>p.f===f),...WORLD.stairs.filter(p=>p.f===f),WORLD.elevators[f]].map((p,index)=>{const x=index===7?p.x+4.2:index===8?p.x-4.2:p.x,z=index===9?p.z+3.8:p.z;return {...p,x,z,index,f,yaw:Math.atan2(-(30-x),-(24-z)),pitch:-.22};}));
-export const inYard=p=>p.f===0&&p.x>69;
+export const inYard=p=>p.f===0&&p.escaped===true;
 export const fireAct=g=>['siege','vote','fire'].includes(g.story?.stage);
 export const connected=g=>Object.values(g.players).filter(p=>p.connected!==false);
 export function beginSiege(g){
@@ -106,7 +107,7 @@ export function tickFire(g,dt){
  if(manual&&s.cameraActive)s.battery=Math.max(0,s.battery-dt*100/60);
  if(operator?.testMode)s.battery=100;
  if(!s.sashaSaved&&(s.battery>0||!manual)){s.upload=Math.min(100,s.upload+dt*100/45);if(s.upload===100){s.sashaSaved=true;if(g.story.sasha){g.story.sasha.state='SAVED';g.story.sasha.target=null;g.story.sasha.route=[];}g.emit('saved',{f:3,x:78,z:6},'ДЭНИС: СПО установлено. Помехи сняты — Саша снова с нами!');}}
- if(s.anchored&&s.sashaSaved&&s.rescueAt===undefined){s.rescueAt=g.time;if(operator){operator.fireRole='rescued';operator.escaped=true;operator.transition={kind:'rescueRope',from:3,to:0,fromX:operator.x,fromZ:operator.z,x:75,z:25,t:0,duration:8};}g.emit('rescue',{f:0,x:74,z:25},'ДЭНИС: Аплинк держит! Спускаемся к вам.');}
+ if(s.anchored&&s.sashaSaved&&s.rescueAt===undefined){s.rescueAt=g.time;if(operator){operator.fireRole='rescued';operator.escaped=true;operator.transition={kind:'rescueRope',from:3,to:0,fromX:operator.x,fromZ:operator.z,x:FIRE.anchor.x,z:FIRE.anchor.z+1.5,t:0,duration:8};}g.emit('rescue',{f:0,x:FIRE.anchor.x,z:FIRE.anchor.z+1.5},'ДЭНИС: Аплинк держит! Спускаемся к вам.');}
  for(const p of Object.values(g.players)){
   if(p.fireRole!=='runner'||p.escaped||p.transition)continue;
   if(p.testMode){p.heat=0;continue;}

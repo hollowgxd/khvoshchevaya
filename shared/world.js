@@ -1,3 +1,4 @@
+import {exteriorFits} from './exterior.js';
 import {propFootprints} from './props.js';
 export const SIZE=21, CELL=2.4, CELL_X=3, FLOOR_HEIGHT=5, DOOR_WIDTH=1.32, DOOR_HEIGHT=2.42, WALL_THICKNESS=.32;
 export const STAIR_HALF_RUN=4.5,STAIR_HALF_WIDTH=2.6,STAIR_LANE_OFFSET=1.3,STAIR_LANDING_DEPTH=3,LIFT_HALF_SIZE=2.3;
@@ -85,6 +86,7 @@ export function makeWorld(){
    for(const x of [51,54,57])structures.push({f,x,z:1.7,w:1.4,d:.6,rot:0,kind:'lab-rack'});
   }
   // A real, framed exterior window for the GPON objective. The thin collision plane keeps players inside while the renderer leaves a visible aperture.
+  if(f===0)g[20][18]='.';
   if(f===2){g[7][20]='.';structures.push({f,x:58.55,z:16.8,w:.18,d:2.4,rot:0,kind:'gpon-window'});}
   // Full-height diagonal cuts turn the outer rooms into irregular spaces. Their
   // collision is an oriented rectangle, so players cannot walk through the art.
@@ -130,7 +132,7 @@ const architecture=WORLD.floors.map((_,f)=>[
 function hitsBox(p,b,r){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),x=dx*c-dz*s,z=dx*s+dz*c,qx=Math.max(Math.abs(x)-b.w/2,0),qz=Math.max(Math.abs(z)-b.d/2,0);return qx*qx+qz*qz<r*r||(r===0&&Math.abs(x)<b.w/2&&Math.abs(z)<b.d/2);}
 function clearPoint(p,open,ignoreDoors=false,r=0){
  if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
- if(p.f===0&&p.x>69)return p.x-r>=70.5&&p.x+r<=84&&p.z-r>=19&&p.z+r<=32;
+ if(p.f===0&&p.escaped)return exteriorFits(p,r);
  // Detached camera room across the visible fibre span; reachable only by rope.
  if(p.f===3&&p.x>65)return p.x-r>=70.5&&p.x+r<=81.5&&p.z-r>=1.5&&p.z+r<=10.5&&!(p.x+r>77&&p.x-r<80&&p.z+r>2&&p.z-r<4);
  const tiles=WORLD.floors[p.f];if(!tiles)return false;

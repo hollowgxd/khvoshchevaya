@@ -29,7 +29,7 @@ export class StoryView{
   for(const x of [59,70.2]){ob(x,.9,4.8,.25,.16,2,0x7e897a);ob(x,2.9,4.8,.25,.16,2,0x7e897a);for(const z of [3.8,5.8])ob(x,1.9,z,.22,2,.12,0x7e897a,false,'metal');}
   this.cable(outside,[[57,1,4.8],[60,1,4.8],[64,.1,4.8],[68,.55,4.8],[73,1,4.8]],0x809987,.095);
   for(const z of [4.35,5.25])this.cable(outside,[[58,2, z],[64,1.15,z],[71,2,z]],0x4f665b,.025);
-  const sky=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshBasicMaterial({color:0x07100e,side:THREE.DoubleSide}));sky.position.set(65,-6,6);sky.rotation.x=-Math.PI/2;outside.add(sky);
+
   for(const [x,z]of [[56,2.2],[79,9.9]]){ob(x,2.7,z,1.6,.45,.4,0x99aaa0,false,'plastic');for(let n=0;n<6;n++)ob(x-.65+n*.26,2.64,z+.23,.16,.12,.04,0x263b33);}
   const fill=new THREE.PointLight(0x91b8a5,16,15,1.5);fill.position.set(76,17.5,6);v.scene.add(fill);this.fill=fill;v.mergeStatic(outside);
  }

@@ -67,3 +67,57 @@ four-floor lighting including emergency power; full second-act storyline;
 solo/coop GPON, exterior anchor, rescue and transformer victory. Browser suites
 reported no page errors. Lighting/story/fire were rerun after a host restart.
 Human playthrough for subjective art/audio balance remains unverified.
+
+## Full-rig / PBR / street revision (2026-09-22)
+
+`don-rigged.glb` supersedes the cropped Don cavity in both gameplay and cinematic
+actors. Source: Crawlmaster from [Nightmare Monsters](https://opengameart.org/content/nightmare-monsters),
+Teh_Bucket, organic maps by Joao Paulo, CC0. Full FBX mesh + 25 source deform bones and an authored jaw bone;
+no usable source clips. `scripts/prepare-don-nightmare.py` rebuilds portable
+opaque PBR, adds weighted grey hair and authors Idle/Walk/Chase/Attack actions.
+The old procedural Don body is no longer the rendered character or a fallback.
+Original source inventory and retained objects: `docs/don-source-inventory.json`.
+Missing source alpha and absolute Windows image paths are not preserved.
+
+Rebuild with Blender 4.5.4:
+```
+blender -b --python scripts/prepare-don-nightmare.py -- .art-staging/vividcharacters public/models/horror/don-rigged.glb
+```
+
+Denis uses the existing source idle clip. Glasses, chest badge and tablet mount
+on Head / Chest / Wrist.R via affine bone-local sockets; no nonuniform-scale
+TRS decomposition. Rigid trouser overlays removed: the original skinned legs
+are retained. Sasha's approved source, shield, apron and gait are unchanged.
+
+Metal/wood surfaces now use local ambientCG Metal046B / Wood051 1K color,
+OpenGL normal and roughness maps (CC0), with anisotropic filtering and correct
+color spaces. No randomly offset color-only normal mismatch. Runtime-authored
+rack rails, vented bays, screws, patch leads, drawer fronts, edge strips and door
+panels complement the imported props. These construction details are authored
+geometry, **not** claims of newly downloaded furniture meshes. Other furnishing
+families still use the existing authored geometry / procedural surfaces.
+
+`shared/exterior.js` defines the building bounds, street bounds and collision
+footprints also consumed by the renderer. The south exit ends immediately
+outside the physical aperture at (54,51); the east window cable ends at (64,17).
+The player walks around the southeast corner to reach it. Cars, bins, benches,
+planters, lamp posts and transformer share visual/collision placements.
+
+Review additions: local ambientCG Concrete034 / Asphalt012 / Tiles074 materials
+for facade/pavement, roadway and interior floors. Steel albedo is lifted in the
+material shader to keep panel edges legible. Exterior includes glazed window
+frames, drains, pavement seams, service signs, dead branch planters and bevelled
+car shells. Street lights are enabled only for an outdoor observer to avoid
+adding global fill to the interior. All new street shapes remain authored meshes,
+not falsely attributed downloaded models. Don includes weighted torn lapels and
+persisted pale organic albedo; its locomotion contact pass samples cached sole
+vertices rather than reskinning the entire body on the CPU every frame.
+
+Remote co-op players now also load the Quaternius skin and its original
+Idle_Neutral / Walk / Run clips. Shirt colors are applied to the source clothing
+material; name panels and the flashlight are bone-mounted. The primitive
+first-person shadow proxy and fire-suit overlays are intentionally retained;
+this release does not claim that every authored mesh has been replaced.
+Sasha's source GLB remains byte-identical to deployed PR #11.
+
+Final verification and review frames: [upgrade-task.md](upgrade-task.md).
