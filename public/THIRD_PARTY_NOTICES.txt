@@ -104,3 +104,11 @@ Asphalt012 https://ambientcg.com/view?id=Asphalt012
 Archive SHA256 c077e5d1b21a4333829bb655043ee6a45ddcf82fef850528f91f4305ac11193d
 Tiles074 https://ambientcg.com/view?id=Tiles074
 Archive SHA256 28a40cb36d3c265f17c798c52aa3ea7cdcb8c949b80c49692b0a855e9637c677
+
+DON REFERENCE REVISION (2026-09-23)
+The currently served don-rigged.glb is new game-authored volumetric geometry,
+vertex pigmentation, rig and FK animation from scripts/prepare-don-reference.py.
+It replaces the historical Crawlmaster derivative described above; that older
+attribution is retained for provenance/history, not claimed as the new mesh's
+source. The operator-supplied concept image is not embedded or redistributed.
+No third-party face image, voice recording or texture is included in this model.

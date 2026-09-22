@@ -8,11 +8,12 @@ export function sourceAsset(name){
  return cache.get(name);
 }
 // A separate fit node leaves skeleton bind matrices and animation tracks intact.
-export async function fittedAsset(name,size,yaw=0){
+export async function fittedAsset(name,size,yaw=0,{uniform=false,preserveMaterials=false}={}){
  const source=await sourceAsset(name),model=clone(source.scene),pivot=new THREE.Group();pivot.add(model);model.rotation.y=yaw;model.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(model),extent=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  model.position.sub(new THREE.Vector3(center.x,box.min.y,center.z));pivot.scale.set(size[0]/extent.x,size[1]/extent.y,size[2]/extent.z);
- model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];o.material=mats.map(m=>{const copy=m.clone();copy.roughness=Math.max(.78,copy.roughness||0);copy.metalness=Math.min(.25,copy.metalness||0);copy.color.multiply(new THREE.Color(.67,.71,.62));return copy;});if(!Array.isArray(o.material)||mats.length===1)o.material=o.material[0];});
+ if(uniform)pivot.scale.setScalar(size[1]/extent.y);
+ model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];o.material=mats.map(m=>{const copy=m.clone();if(!preserveMaterials){copy.roughness=Math.max(.78,copy.roughness||0);copy.metalness=Math.min(.25,copy.metalness||0);copy.color.multiply(new THREE.Color(.67,.71,.62));}return copy;});if(!Array.isArray(o.material)||mats.length===1)o.material=o.material[0];});
  pivot.name=`asset-${name}`;pivot.userData.licensedAsset=name;return {root:pivot,model,clips:source.animations};
 }
 

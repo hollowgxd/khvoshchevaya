@@ -1,4 +1,4 @@
-import {sashaStepCue} from './horror-cues.js';
+import {sashaStepCue,donVoiceCue,donVocalEnvelope} from './horror-cues.js';
 export class Sound {
  constructor(){this.volume=.55;this.seen=0;this.muted=false;this.floorBeds=[];this.stats={steps:0,donSteps:0,sashaSteps:0,howls:0,screams:0};this.nextHowl=0;this.sashaAudio=null;}
  async start(){
@@ -50,6 +50,28 @@ export class Sound {
   this.tone(2870,.37,.035,e,false,{wave:'triangle',endFreq:1320,delay:.06});
   this.tone(431,.85,.085,e,false,{wave:'triangle',endFreq:428,delay:.12});
   this.tone(997,.65,.035,e,false,{wave:'sine',endFreq:1003,delay:.13});
+  // Loose heel hardware: a second asymmetrical strike and a short chain rattle.
+  this.tone(3180,.14,.10,e,true,{filter:'bandpass',cutoff:3180,q:6,delay:.075});
+  this.tone(683,.4,.07,e,false,{endFreq:673,delay:.09});
+ }
+ donSob(e){
+  if(!this.ctx)return;this.stats.donSobs=(this.stats.donSobs||0)+1;
+  const c=this.ctx,t=c.currentTime,duration=2.25;
+  const voice=c.createOscillator(),flutter=c.createOscillator(),depth=c.createGain(),breath=c.createBufferSource(),pan=c.createPanner();
+  voice.type='sawtooth';voice.frequency.setValueAtTime(109,t);
+  for(const [at,hz] of [[.12,148],[.28,73],[.39,132],[.62,177],[.82,65],[1.04,123],[1.32,86],[1.72,57],[2.23,42]])voice.frequency.exponentialRampToValueAtTime(hz,t+at);
+  flutter.frequency.value=31;depth.gain.value=8;flutter.connect(depth);depth.connect(voice.frequency);
+  breath.buffer=this.noiseBuffer;breath.loop=true;
+  pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2.3;pan.maxDistance=28;pan.rolloffFactor=1.6;pan.positionX.value=e.x;pan.positionY.value=e.f*5+2.65;pan.positionZ.value=e.z;
+  const gate=c.createGain(),active={pan,gate};pan.connect(gate);gate.connect(this.master);(this.activeDonSobs??=new Set()).add(active);
+  const nodes=[];
+  for(const [source,freq,q,level] of [[voice,490,3.1,.28],[voice,1190,4,.14],[voice,2390,5,.055],[breath,780,1.2,.23]]){
+   const filter=c.createBiquadFilter(),gain=c.createGain();filter.type='bandpass';filter.frequency.setValueAtTime(freq,t);filter.frequency.exponentialRampToValueAtTime(freq*.55,t+duration);filter.Q.value=q;
+   for(let i=0;i<=90;i++)gain.gain.linearRampToValueAtTime(.00001+donVocalEnvelope(i/40)*level,t+i/40);
+   source.connect(filter);filter.connect(gain);gain.connect(pan);nodes.push(filter,gain);
+  }
+  for(const source of [voice,flutter,breath]){source.start(t);source.stop(t+duration+.02);}
+  voice.onended=()=>{this.activeDonSobs.delete(active);for(const n of [voice,flutter,depth,breath,pan,gate,...nodes])n.disconnect();};
  }
  sashaStep(e){
   this.stats.sashaSteps++;
@@ -99,6 +121,10 @@ export class Sound {
   for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}
   this.floorBeds.forEach((bed,f)=>bed.gain.setTargetAtTime(f===p.f?1:0,t,.3));
   const step=sashaStepCue(this.sashaAudio,s.story?.sasha,s.time,p.f,s.story?.stage);this.sashaAudio=step.state;if(step.cue)this.sashaStep(step.cue);
+  const vocal=donVoiceCue(this.donVoice,s.don,s.time,p,s.phase);this.donVoice=vocal.state;if(vocal.cue)this.donSob(vocal.cue);
+  // A sustained sob travels with the mouth, and cannot leak through a floor
+  // transition or keep sounding after Don is stunned/the match has ended.
+  for(const {pan,gate} of this.activeDonSobs||[]){const d=s.don,audible=d&&s.phase==='playing'&&d.f===p.f&&d.state!=='STUNNED'&&!(d.stunnedUntil>s.time);gate.gain.setTargetAtTime(audible?1:0,t,.025);if(d){pan.positionX.setTargetAtTime(d.x,t,.025);pan.positionY.setTargetAtTime((d.y??d.f*5)+2.65,t,.025);pan.positionZ.setTargetAtTime(d.z,t,.025);}}
   if(!this.nextHowl)this.nextHowl=t+8;
   if(s.phase==='playing'&&t>=this.nextHowl){this.howl(p,t);this.nextHowl=t+19+(p.f*3);}
   for(const e of s.events){

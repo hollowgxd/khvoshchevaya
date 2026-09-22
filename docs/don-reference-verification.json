@@ -1,0 +1,86 @@
+{
+  "triangles": 183212,
+  "bones": 30,
+  "clips": [
+    "Idle",
+    "Walk",
+    "Chase",
+    "Attack"
+  ],
+  "rows": [
+    "Don_Teeth_row_1",
+    "Don_Teeth_row_2",
+    "Don_Teeth_row_3"
+  ],
+  "names": [
+    "Don_Cable_rubber_and_boots",
+    "Don_Charcoal_rotten_wool",
+    "Don_Coal_red_eyes",
+    "Don_Decomposed_shirt",
+    "Don_Deep_oral_cavity",
+    "Don_Exposed_sinew",
+    "Don_Grey_sparse_hair",
+    "Don_Gum_row_1",
+    "Don_Gum_row_2",
+    "Don_Gum_row_3",
+    "Don_Necrotic_parchment",
+    "Don_Oxide_silk_tie",
+    "Don_Scored_oxidized_steel",
+    "Don_Stained_ivory",
+    "Don_Teeth_row_1",
+    "Don_Teeth_row_2",
+    "Don_Teeth_row_3"
+  ],
+  "maps": 0,
+  "bounds": [
+    1.651638993467882,
+    3.090831364050128,
+    0.7622189755879903
+  ],
+  "minContact": -0.004428253524201509,
+  "maxHeight": 3.102869333171279,
+  "doorway": 2.194565494178892,
+  "drawCalls": 17,
+  "audio": {
+    "near": {
+      "rms": 0.007650742276688533,
+      "peak": 0.046803783625364304,
+      "stats": {
+        "steps": 0,
+        "donSteps": 1,
+        "sashaSteps": 0,
+        "howls": 0,
+        "screams": 0,
+        "donSobs": 1
+      }
+    },
+    "far": {
+      "rms": 0.0006078748069881548,
+      "peak": 0.00423792377114296,
+      "stats": {
+        "steps": 0,
+        "donSteps": 1,
+        "sashaSteps": 0,
+        "howls": 0,
+        "screams": 0,
+        "donSobs": 1
+      }
+    },
+    "muted": {
+      "rms": 0,
+      "peak": 0,
+      "stats": {
+        "steps": 0,
+        "donSteps": 1,
+        "sashaSteps": 0,
+        "howls": 0,
+        "screams": 0,
+        "donSobs": 1
+      }
+    }
+  },
+  "errors": [],
+  "assetSHA256": "8247a68b1c234ab3c2386fcc8a508046824ea00e123006a1d16fc638c116e923",
+  "unitTests": 67,
+  "productionBuild": "passed"
+}

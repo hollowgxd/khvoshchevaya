@@ -3,6 +3,7 @@ import {rescuePosition} from '../shared/exterior.js';
 import {furnishingDetails} from './furnishing-details.js';
 import {FireView} from './fire-view.js';
 import {createDon,animateDon} from './don-model.js';
+import {DonScare} from './don-scare.js';
 import * as THREE from 'three';
 import {StoryView} from './story-view.js';
 import {Surfaces} from './surfaces.js';
@@ -32,7 +33,8 @@ export class View{
   this.remoteFlashDirection=new THREE.Vector3();this.remoteFlashEuler=new THREE.Euler(0,0,0,'YXZ');
   this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];this.assetTasks=[];this.detailCounts=new Map();
   this.storyView=new StoryView(this);this.build();this.setupLightmaps();this.storyView.init();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;this.fireView=new FireView(this);
-  this.assetsReady=Promise.all([...this.surfaces.tasks,...this.assetTasks,this.storyView.assetsReady,this.monster.assetReady,this.storyView.cineDon.assetReady]);
+  this.donScare=new DonScare();this.scareTime=null;
+  this.assetsReady=Promise.all([this.donScare.assetReady,...this.surfaces.tasks,...this.assetTasks,this.storyView.assetsReady,this.monster.assetReady,this.storyView.cineDon.assetReady]);
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
  mat(color,emissive=false,surface=null){const key=`${color}-${emissive}-${surface}`;if(!this.materials.has(key))this.materials.set(key,surface&&!emissive?this.surfaces.material(color,surface):new THREE.MeshStandardMaterial({color,roughness:.94,metalness:.05,...(emissive?{emissive:color,emissiveIntensity:.8}:{})}));return this.materials.get(key);}
@@ -260,7 +262,7 @@ export class View{
     mesh.visible=item.visible;mesh.position.y=.6+Math.sin(t*2+item.x)*.025;
    }
    const d=s.don;this.monster.visible=d.f===activeFloor||d.transition?.to===activeFloor||d.stair?.to===activeFloor;let dy=d.y??d.f*FLOOR_HEIGHT,dx=d.x,dz=d.z;if(d.transition){const tr=d.transition,a=tr.t/tr.duration;dy=THREE.MathUtils.lerp(tr.from*5,tr.to*5,a);dx=THREE.MathUtils.lerp(tr.fromX,tr.x,a);dz=THREE.MathUtils.lerp(tr.fromZ,tr.z,a);}
-   this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=d.yaw;animateDon(this.monster,d,t,dt);
+   this.monster.position.lerp(new THREE.Vector3(dx,dy,dz),Math.min(1,dt*16));this.monster.rotation.y=d.yaw;animateDon(this.monster,d,s.time,dt);
    for(const q of Object.values(s.players)){if(q.id===p?.id)continue;let actor=this.teammates.get(q.id);if(!actor){actor=this.makeTeammate(q);installColleague(actor);this.teammates.set(q.id,actor);}animateColleague(actor,q,dt);const {mesh,rig,limbs,flashArm,lampTip,flash,target}=actor,visible=(q.f===activeFloor||q.transition?.to===activeFloor||q.stair?.to===activeFloor||q.inLift&&(activeFloor===s.lift.floor||activeFloor===s.lift.to))&&!q.hidden;let qy=q.y??q.f*FLOOR_HEIGHT;if(q.transition){const a=Math.min(1,q.transition.t/q.transition.duration);qy=THREE.MathUtils.lerp(q.transition.from*FLOOR_HEIGHT,q.transition.to*FLOOR_HEIGHT,a*a*(3-2*a));}const rescue=q.transition?.kind==='rescueRope'?rescuePosition(q.transition,q.transition.t/q.transition.duration):null;mesh.visible=visible;mesh.position.set(rescue?.x??q.x,rescue?.y??qy,rescue?.z??q.z);mesh.rotation.set(0,q.yaw||0,q.down?Math.PI/2:0);mesh.scale.y=q.down?.3:q.crawl?.67:1;const gait=q.moving&&!q.down?Math.sin(t*(q.sprinting?12:7))*(q.sprinting?.72:.46):0;for(const limb of limbs){limb.leg.rotation.x=gait*limb.side;limb.arm.rotation.x=limb.arm===flashArm&&q.flash&&!q.down?Math.PI/2+(q.pitch||0):-gait*limb.side;}rig.position.y=q.moving&&!q.down?Math.abs(Math.sin(t*(q.sprinting?12:7)))*.035:0;flash.visible=visible&&!!q.flash&&!q.down&&q.connected!==false;flash.intensity=33.6*(.7+.3*Math.min(1,(q.battery??100)/20));if(flash.visible){mesh.updateMatrixWorld(true);lampTip.getWorldPosition(flash.position);this.remoteFlashEuler.set(q.pitch||0,q.yaw||0,0);this.remoteFlashDirection.set(0,0,-1).applyEuler(this.remoteFlashEuler);target.position.copy(flash.position).addScaledVector(this.remoteFlashDirection,11);}}
    for(const [id,{mesh,flash}] of this.teammates)if(!s.players[id]){mesh.visible=false;flash.visible=false;}
    this.localShadow.visible=!menu&&!!p&&!p.hidden&&!p.transition&&!p.down&&[...this.teammates.values()].some(({flash})=>flash.visible);if(this.localShadow.visible){this.localShadow.position.set(p.x,p.y??p.f*FLOOR_HEIGHT,p.z);this.localShadow.rotation.y=p.yaw||0;this.localShadow.scale.y=p.crawl?.55:1;}
@@ -268,6 +270,7 @@ export class View{
   }
   const ceilingPower=s?.liftBroken?.18:1;for(const material of this.bakedMaterials)material.lightMapIntensity=LIGHTMAP_INTENSITY*ceilingPower;for(const lamp of this.ceilingLamps)lamp.material.emissiveIntensity=(lamp.glow??.8)*ceilingPower;
   this.storyView.update(s,p,t);this.fireView.update(s,p,t);
-  this.renderer.render(this.scene,this.camera);
+  if(this.scareTime===null||!this.donScare.render(this.renderer,this.scareTime,dt,this.reducedFlash))this.renderer.render(this.scene,this.camera);
+  if(this.scareTime===null)this.donScare.last=null;
  }
 }

@@ -1,12 +1,5 @@
 {
-  "source": "crawlmaster deluxe.fbx",
-  "meshes": [
-    "Don_Crawlmaster_Skinned",
-    "Don_Weighted_Hair",
-    "Don_Weighted_Face",
-    "Don_Weighted_Lapel",
-    "Don_Weighted_Lapel.001"
-  ],
+  "source": "Authored volumetric anatomy from user visual reference; no external face images",
   "bones": [
     "Hips",
     "Spine",
@@ -18,43 +11,47 @@
     "Left arm",
     "Left elbow",
     "Left wrist",
-    "Fingers_Index_L",
-    "Thumb1_L",
-    "Fingers_Middle_L",
+    "Left digit 0",
+    "Left digit 1",
+    "Left digit 2",
+    "Left digit 3",
+    "Left digit 4",
     "Right shoulder",
     "Right arm",
     "Right elbow",
     "Right wrist",
-    "Fingers_Index_R",
-    "Thumb1_R",
-    "Fingers_Middle_R",
-    "Right leg",
-    "Right knee",
-    "Right ankle",
+    "Right digit 0",
+    "Right digit 1",
+    "Right digit 2",
+    "Right digit 3",
+    "Right digit 4",
     "Left leg",
     "Left knee",
-    "Left ankle"
+    "Left ankle",
+    "Right leg",
+    "Right knee",
+    "Right ankle"
   ],
   "actions": [
     {
       "name": "Attack",
       "range": [
         1.0,
-        37.0
+        43.0
       ]
     },
     {
       "name": "Chase",
       "range": [
         1.0,
-        31.0
+        49.0
       ]
     },
     {
       "name": "Idle",
       "range": [
         1.0,
-        91.0
+        121.0
       ]
     },
     {
@@ -65,7 +62,26 @@
       ]
     }
   ],
-  "materials": [
-    "Don_Organic_Necrosis_PBR"
-  ]
+  "meshes": [
+    "Don_Necrotic_parchment",
+    "Don_Stained_ivory",
+    "Don_Deep_oral_cavity",
+    "Don_Exposed_sinew",
+    "Don_Coal_red_eyes",
+    "Don_Gum_row_1",
+    "Don_Teeth_row_1",
+    "Don_Gum_row_2",
+    "Don_Teeth_row_2",
+    "Don_Gum_row_3",
+    "Don_Teeth_row_3",
+    "Don_Grey_sparse_hair",
+    "Don_Scored_oxidized_steel",
+    "Don_Cable_rubber_and_boots",
+    "Don_Charcoal_rotten_wool",
+    "Don_Decomposed_shirt",
+    "Don_Oxide_silk_tie"
+  ],
+  "teeth": 84,
+  "dentalRows": 3,
+  "bitmapTextures": 0
 }
