@@ -88,7 +88,7 @@ export function cameraControl(g,id,data){
  if(Number.isInteger(data.floor)&&data.floor>=0&&data.floor<4)s.cameraFloor=data.floor;
  if(Number.isInteger(data.camera)&&data.camera>=0&&data.camera<10)s.cameraIndex=data.camera;
  if(typeof data.active==='boolean')s.cameraActive=data.active;
- if(data.cool===true&&s.battery>0&&g.time>=s.acReadyAt){s.acReadyAt=g.time+FIRE.acCooldown;s.floorUntil[s.cameraFloor]=g.time+FIRE.acDuration;for(const a of [g.don,g.story.sasha])if(a?.f===s.cameraFloor){a.stunnedUntil=g.time+10;a.state='STUNNED';a.attack=0;}g.emit('floorAC',{f:s.cameraFloor,x:30,z:24},`Кондиционирование этажа ${s.cameraFloor+1}: 10 секунд.`);}
+ if(data.cool===true&&s.battery>0&&g.time>=s.acReadyAt){s.acReadyAt=g.time+FIRE.acCooldown;s.floorUntil[s.cameraFloor]=g.time+FIRE.acDuration;for(const a of [g.don,g.story.sasha])if(a?.f===s.cameraFloor){if(a===g.don)g.emit('donStunned',a);a.stunnedUntil=g.time+10;a.state='STUNNED';a.attack=0;}g.emit('floorAC',{f:s.cameraFloor,x:30,z:24},`Кондиционирование этажа ${s.cameraFloor+1}: 10 секунд.`);}
  // Server integrates only angular travel over time, never accepts a charge value.
  if(data.crank===false){s.crankAngle=null;return true;}
  if(data.crank===true&&Number.isFinite(data.angle)){

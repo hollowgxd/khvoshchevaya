@@ -112,3 +112,8 @@ It replaces the historical Crawlmaster derivative described above; that older
 attribution is retained for provenance/history, not claimed as the new mesh's
 source. The operator-supplied concept image is not embedded or redistributed.
 No third-party face image, voice recording or texture is included in this model.
+
+DON AUDIO FOLLOW-UP (2026-09-23)
+The four recordings in audio/don/ were supplied directly by the operator for
+this game. Converted/normalized derivatives; source hashes and filenames are
+recorded in audio/don/recordings.json. No CC0 license is asserted for these files.
