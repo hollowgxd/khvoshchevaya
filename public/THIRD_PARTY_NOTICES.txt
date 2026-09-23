@@ -117,3 +117,19 @@ DON AUDIO FOLLOW-UP (2026-09-23)
 The four recordings in audio/don/ were supplied directly by the operator for
 this game. Converted/normalized derivatives; source hashes and filenames are
 recorded in audio/don/recordings.json. No CC0 license is asserted for these files.
+
+
+Office furnishing refresh — Poly Haven, CC0-1.0
+https://polyhaven.com/license
+metal_office_desk — https://polyhaven.com/a/metal_office_desk — authors: {'Ulan Cabanilla': 'All'}
+classic_laptop — https://polyhaven.com/a/classic_laptop — authors: {'Arrangemonk': 'All'}
+SchoolChair_01 — https://polyhaven.com/a/SchoolChair_01 — authors: {'Ethan Place': 'All'}
+drawer_cabinet — https://polyhaven.com/a/drawer_cabinet — authors: {'Ulan Cabanilla': 'All'}
+worn_metal_rack — https://polyhaven.com/a/worn_metal_rack — authors: {'Luca B': 'All'}
+sofa_03 — https://polyhaven.com/a/sofa_03 — authors: {'Fran Calvente': 'All'}
+potted_plant_01 — https://polyhaven.com/a/potted_plant_01 — authors: {'Rico Cilliers': 'All'}
+painted_wooden_bench — https://polyhaven.com/a/painted_wooden_bench — authors: {'Kirill Sannikov': 'All'}
+portable_welding_cart — https://polyhaven.com/a/portable_welding_cart — authors: {'Georgii Gorbunov': 'All'}
+television_02 — https://polyhaven.com/a/television_02 — authors: {'Benny Weimer': 'All'}
+wooden_crate_01 — https://polyhaven.com/a/wooden_crate_01 — authors: {'James Ray Cock': 'All'}
+power_box_01 — https://polyhaven.com/a/power_box_01 — authors: {'Rico Cilliers': 'Modeling & Texturing', 'Yann Kervran': 'Rigging'}

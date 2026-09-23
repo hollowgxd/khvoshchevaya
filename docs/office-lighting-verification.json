@@ -1,0 +1,38 @@
+{
+  "metrics": [
+    {
+      "f": 0,
+      "lit": 11799866,
+      "dark": 3472366,
+      "flash": false,
+      "materials": 79
+    },
+    {
+      "f": 1,
+      "lit": 10383262,
+      "dark": 3416223,
+      "flash": false,
+      "materials": 69
+    },
+    {
+      "f": 2,
+      "lit": 8216074,
+      "dark": 3089100,
+      "flash": false,
+      "materials": 83
+    },
+    {
+      "f": 3,
+      "lit": 3876105,
+      "dark": 1487897,
+      "flash": false,
+      "materials": 90
+    }
+  ],
+  "emergency": {
+    "power": 0.72,
+    "doorBaked": false,
+    "lights": 6
+  },
+  "errors": []
+}

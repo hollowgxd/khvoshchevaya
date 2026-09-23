@@ -1,0 +1,266 @@
+[
+  {
+    "id": "metal_office_desk",
+    "url": "https://polyhaven.com/a/metal_office_desk",
+    "license": "CC0-1.0",
+    "authors": {
+      "Ulan Cabanilla": "All"
+    },
+    "files": {
+      "metal_office_desk.gltf": "f07032a5ee89aacceebf10fd9fa192c22775ae81861cfb0bdb1594497179373c",
+      "textures/metal_office_desk_nor_gl_1k.jpg": "f57eb004937e46392151b803e0cb1d88983958d01ad11d93df78a82cfcc6c407",
+      "textures/metal_office_desk_diff_1k.jpg": "1f02e3e77e8f82a3600664c991bd45c1c187452d61e9ede4336c6f90f7fa3139",
+      "textures/metal_office_desk_arm_1k.jpg": "752916dd9bf8a163dc7e0d3673900791ee6d558bbe23894263ac92b42387f51b",
+      "metal_office_desk.bin": "65b558f41a75ad4822e31cc2a97eb34ed359199279a6bfbd650deb27cef78767"
+    },
+    "shipped": true,
+    "runtimeSHA256": "85b63f4d2f9573fc7eccd8fbd6e5bbd321a122219e8c3902a3256e121e247ba2",
+    "triangles": 6898
+  },
+  {
+    "id": "classic_laptop",
+    "url": "https://polyhaven.com/a/classic_laptop",
+    "license": "CC0-1.0",
+    "authors": {
+      "Arrangemonk": "All"
+    },
+    "files": {
+      "classic_laptop.gltf": "c78867ed92356fe03fd90b56438f3b141b5f8654672da52c6df7868eb820cf78",
+      "textures/classic_laptop_nor_gl_1k.jpg": "9e47604dc75d7ffe4f1e2265b76f9b5c4cb1c7e98d72e16e4656fecc44e5d1dd",
+      "textures/classic_laptop_diff_1k.jpg": "0b0d4a2a991f8ee45effdb0c038af7348c6c731bc9a251e09095abde6cd34974",
+      "textures/classic_laptop_arm_1k.jpg": "e7d74932e0d40bf91fa9ef11f441cc94d9597b5c72721572b49b03109d0fe171",
+      "classic_laptop.bin": "0f1602f2fe856fd330e95df44af0fd9986aeac873343307c70e036041e789fb9"
+    },
+    "shipped": true,
+    "runtimeSHA256": "d3f99d4b28a51b1e26b18c7d08983ab089950f062644046a558c27ab811a8655",
+    "triangles": 14450
+  },
+  {
+    "id": "SchoolChair_01",
+    "url": "https://polyhaven.com/a/SchoolChair_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "Ethan Place": "All"
+    },
+    "files": {
+      "SchoolChair_01.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+      "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+      "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+      "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+      "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+    },
+    "shipped": true,
+    "runtimeSHA256": "bd2870eba9524ecab232db9056dfb8fe8f3d50ab1095663b9c1eb4e104d0494a",
+    "triangles": 5072
+  },
+  {
+    "id": "drawer_cabinet",
+    "url": "https://polyhaven.com/a/drawer_cabinet",
+    "license": "CC0-1.0",
+    "authors": {
+      "Ulan Cabanilla": "All"
+    },
+    "files": {
+      "drawer_cabinet.gltf": "899581e6a041644139a138f909c6ba001684cc55b5d1702e08f01094e20d0617",
+      "textures/drawer_cabinet_arm_1k.jpg": "8f8eefaaadcee247204c5658c2f4d9cac598222336918b01eb48e4190317788c",
+      "textures/drawer_cabinet_nor_gl_1k.jpg": "26d0904ad341353e095ef619d157a5f416be014500475976f1144827cc849faa",
+      "textures/drawer_cabinet_diff_1k.jpg": "0fe270409b54a5609662dda14afaa94af4bd3267dcd83dd824e05fa880d96efb",
+      "drawer_cabinet.bin": "3460b9fe00ffbe779b7f7f2de3b159c214cfec275c06194add0eebd951ee14e9"
+    },
+    "shipped": true,
+    "runtimeSHA256": "cd483abae5977b9e11763aa9e06906006d0ab25f5ae6d6b004f565a5afe33673",
+    "triangles": 26406
+  },
+  {
+    "id": "worn_metal_rack",
+    "url": "https://polyhaven.com/a/worn_metal_rack",
+    "license": "CC0-1.0",
+    "authors": {
+      "Luca B": "All"
+    },
+    "files": {
+      "worn_metal_rack.gltf": "e757448bd448460ecb6c7218e7857c8d071f271e3cdc2bd013ca63d824c0c308",
+      "textures/worn_metal_rack_nor_gl_1k.jpg": "3222c47e6fac0d103afec06b8a53476828777f5282d6703266010ecf587ad49e",
+      "textures/worn_metal_rack_diff_1k.jpg": "295c2d48ad55289fed76b7438513520cadd94516639ab8ffd8790ffe7c903dbb",
+      "textures/worn_metal_rack_arm_1k.jpg": "b3523f947b3ebd960d508361bb323cec5a959d0b7043a8a7118ffab781925a65",
+      "worn_metal_rack.bin": "b8cfa4138b7c0e0e69738c6f24dec7fecdc2f336f524312db48167816776fd13"
+    },
+    "shipped": true,
+    "runtimeSHA256": "e7ff8c7f55f0eefd262efa9b99adb70ee9d44b9c2ae71af17a485d3f4d52106f",
+    "triangles": 6372
+  },
+  {
+    "id": "sofa_03",
+    "url": "https://polyhaven.com/a/sofa_03",
+    "license": "CC0-1.0",
+    "authors": {
+      "Fran Calvente": "All"
+    },
+    "files": {
+      "sofa_03.gltf": "123f491bef4e9bda153bda770a5d12810bfc9b87ce56aa5973aed041ea17fd92",
+      "textures/sofa_03_rough_1k.jpg": "b03b45c92365cddf787db158d7499915d6ba0d67ec51947453f6598f51361e47",
+      "sofa_03.bin": "e524350933d3d2a84c28f13bc042888a4768adeef88d630111015caede1c2e98",
+      "textures/sofa_03_diff_1k.jpg": "c0bc221e4cacc3de75aff7744dab1600d008bcf70b5c67fb10ad6847b695a84e",
+      "textures/sofa_03_nor_gl_1k.jpg": "b961f9e9f38233bd58cdc5275614d3a1b37d5304f5ab86fd19d110657d386025"
+    },
+    "shipped": true,
+    "runtimeSHA256": "bf0eeb8214039d05e97e1a6923963411fec0718204e5be3c2f530d977dded188",
+    "triangles": 8003
+  },
+  {
+    "id": "potted_plant_01",
+    "url": "https://polyhaven.com/a/potted_plant_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rico Cilliers": "All"
+    },
+    "files": {
+      "potted_plant_01.gltf": "23b30294407684b02f14800d6685bd8938da5d2111e17753ac8dd3c37d8c88a0",
+      "textures/potted_plant_01_pot_rough_1k.jpg": "1256199fe3a88a0534bcd4c8bf141cfa9a28b68fce3f286193d0713796fd8561",
+      "textures/potted_plant_01_leaves_nor_gl_1k.jpg": "2faa756e0ee2b8341c752b283b93599157bf56f4083a9f61b825cdfa0c7138ff",
+      "textures/potted_plant_01_pot_diff_1k.jpg": "51c9d80e8abe585bd3dbcebe7cba1d3ed1a22b137c7cb66baf0e462c08dca312",
+      "potted_plant_01.bin": "a8dd1f7ce75f50dc25bbedc20809da02ee4193815c155b883a329925fa5548f7",
+      "textures/potted_plant_01_leaves_rough_1k.jpg": "765e3bd1bfdad39dd0d1cd755eafd1f9f1d46cbbb6013988cbfd1197de27a1f9",
+      "textures/potted_plant_01_pot_nor_gl_1k.jpg": "ec02e51751e0822d229d48bea1373b06e2675c3725ff04fd1f87ac516719e620",
+      "textures/potted_plant_01_leaves_diff_1k.jpg": "b73891a0a606e139d0fcdd9e6fe503cd1210be3fc9c55fbd033941288231ccaa"
+    },
+    "shipped": true,
+    "runtimeSHA256": "aeb405f7b247a24b677d9130e94e4a8d2ec9ac86e87d7684d13cc2aeb7ad24c6",
+    "triangles": 58305
+  },
+  {
+    "id": "painted_wooden_bench",
+    "url": "https://polyhaven.com/a/painted_wooden_bench",
+    "license": "CC0-1.0",
+    "authors": {
+      "Kirill Sannikov": "All"
+    },
+    "files": {
+      "painted_wooden_bench.gltf": "2289ab82f3fe3045bf18f7b9541743d2c65b9f071cb34bbe424d2bc998f3e507",
+      "textures/painted_wooden_bench_diff_1k.jpg": "9bc533313091ee71eaca5fa6334b71d27935d9d75311f64df6a53c28a67c435c",
+      "textures/painted_wooden_bench_nor_gl_1k.jpg": "a0f53740d77fc61aac01de0b7e1ae6109445d1756839f739ae31fdf10c9911f2",
+      "textures/painted_wooden_bench_arm_1k.jpg": "878785565eeff706b8f1e4db7e3d794a544e9cf0e56cee424d9a271ab4ead47e",
+      "painted_wooden_bench.bin": "5799bcb20924105cccd6424de8cdb8e67eb57fddc19c395befeac634a7b2e013"
+    },
+    "shipped": true,
+    "runtimeSHA256": "efa02aa53172911e94349c83785f3460432a0f0ffda0155195abf481a93126e0",
+    "triangles": 630
+  },
+  {
+    "id": "portable_welding_cart",
+    "url": "https://polyhaven.com/a/portable_welding_cart",
+    "license": "CC0-1.0",
+    "authors": {
+      "Georgii Gorbunov": "All"
+    },
+    "files": {
+      "portable_welding_cart.gltf": "2ee1f60ab9985755bd4a18bd6296bbfa60939909ffce802b6fd0dcbac3e6e113",
+      "textures/portable_welding_cart_nor_gl_1k.jpg": "1ed87f8854486f3ba5fd426b1947584cdae3374e27f441ef46ef513fbfbc39a2",
+      "textures/portable_welding_cart_diff_1k.jpg": "3efec798f2f63c7dc68bd22deee74d12de0453195ee7f568f9e171d848624208",
+      "textures/portable_welding_cart_arm_1k.jpg": "6b5036f5ff4d8aa1b25da4aeb504a92d1a29373e22299080b3186b6385b6504d",
+      "portable_welding_cart.bin": "b5b073932eeb1d39f9b33893d5b96432e24a067000db8a15e53a0508516700a6"
+    },
+    "shipped": true,
+    "runtimeSHA256": "37a954b9c32aa4c4c9dda3df920337c9116cb8fd50c816fc48e6991183581903",
+    "triangles": 29418
+  },
+  {
+    "id": "television_02",
+    "url": "https://polyhaven.com/a/television_02",
+    "license": "CC0-1.0",
+    "authors": {
+      "Benny Weimer": "All"
+    },
+    "files": {
+      "television_02.gltf": "8e7d7cb6bbdb5713b7d4ed21ece7c0f9c41912359c2c0f5065b7e77f5bf4cdcf",
+      "textures/television_02_nor_gl_1k.jpg": "d241001bb67ffe262612ff46930d62f751c425b6e9be8704e762c2dc5b48e536",
+      "textures/television_02_diff_1k.jpg": "216bc64108a79f3728e4f0fa2927da2491a3c3f5c619c8d48418c2aad84afb5e",
+      "textures/television_02_arm_1k.jpg": "7fa42cc4ce2b2a09e2889aaf7897265a79223cad2f3267e035884c96ab37d48b",
+      "television_02.bin": "73f1d3519f7bdacca24c892e2614ff756d5d27f5c33fb518cb8aac9154fa710b"
+    },
+    "shipped": true,
+    "runtimeSHA256": "fb951597415d963a1a4d9d4587f01117c8ab0edcb1b49a6b8872123c48d247dc",
+    "triangles": 2310
+  },
+  {
+    "id": "exterior_aircon_unit",
+    "url": "https://polyhaven.com/a/exterior_aircon_unit",
+    "license": "CC0-1.0",
+    "authors": {
+      "Monsta3D": "All"
+    },
+    "files": {
+      "exterior_aircon_unit.gltf": "f19d85c76948903047c2846068aeaa376d5e956a410675268cb6cb6aac5d97c2",
+      "textures/exterior_aircon_unit_01_nor_gl_1k.jpg": "e5a6f3c135b942d6efe62a24496c575d03f6a4316188efe65079035d7faf1c38",
+      "textures/exterior_aircon_unit_01_opacity_1k.jpg": "c19feb434c2b01923fbb3e16ace3aa6d9cb16b05c2a5c479ad237759b2d331d6",
+      "textures/exterior_aircon_unit_rusted_01_arm_1k.jpg": "51c103926b118bf00b902826001db802b15755c6eefa12b00afa24c60d7b341b",
+      "textures/exterior_aircon_unit_01_arm_1k.jpg": "14671920f716691dc3b8940432f7aba5c469e3b466441ff8ad500de92d3178fb",
+      "textures/exterior_aircon_unit_02_arm_1k.jpg": "1cdfa2d1c938c3af61a5f06510b0d94aeddddd4bdc1832008b3826240dd1535d",
+      "textures/exterior_aircon_unit_rusted_02_arm_1k.jpg": "6ac4cfca6a8d8bec6ef1ff756652eb1f36b780d1ff7d70d9cb3e0f7fe1faf271",
+      "exterior_aircon_unit.bin": "b4b9ad082bdaa8f8b437bc14d9981caeaf318334499d4bf65d616fb2ec0c5ca8",
+      "textures/exterior_aircon_unit_02_nor_gl_1k.jpg": "864c0fb1e55aff910d826a8c1f6a2ad459f7db0124b5846445d466cabf0cadf5",
+      "textures/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg": "14f105cda9172290be2e8b23b8e895099b65e222619850af3b13105901d922e2",
+      "textures/exterior_aircon_unit_rusted_01_diff_1k.jpg": "a8771db98ed7f3d46ce48fd70867f58a74a2530666c339f8dcc14f3e5de86d0b",
+      "textures/exterior_aircon_unit_01_diff_1k.jpg": "2ae5005b4836d2c91d1e712d9acf425c7dcc4973b7c0fc6f23da9afaa6381da6",
+      "textures/exterior_aircon_unit_rusted_02_opacity_1k.jpg": "a86bcaf9c4858cf250fd67c9a0ee362504454b9972ff6e1ac44e38bac3213421",
+      "textures/exterior_aircon_unit_rusted_02_nor_gl_1k.jpg": "3af4716b42812b742577594c7a0a342accd79925f02037c152b1da1c5831bb78"
+    },
+    "shipped": false
+  },
+  {
+    "id": "metal_trash_can",
+    "url": "https://polyhaven.com/a/metal_trash_can",
+    "license": "CC0-1.0",
+    "authors": {
+      "GurJas Studios": "All"
+    },
+    "files": {
+      "metal_trash_can.gltf": "ccdc55ecfe43db2174c9257891e92551882a874564bb9a7908cafc5268b46c0c",
+      "textures/metal_trash_can_diff_1k.jpg": "920c895a31b1cd2c000123c0592c70c33d46562752987da98070e7e0eebb662f",
+      "textures/metal_trash_can_rust_diff_1k.jpg": "51c44248305b111d978f7e0cbfe4a71ab7f49549968ce37c54b635d74c2cfba1",
+      "textures/metal_trash_can_arm_1k.jpg": "b23dcdb2ed40c1c6cfbd2d2779c6f075025b7269bfbbed2a70c6bdb7167e47fb",
+      "textures/metal_trash_can_rust_nor_gl_1k.jpg": "a5497588e00e5e56db72e701457fc8a46d3a1fa7d9dd7bf9d79e02cada09e84b",
+      "textures/metal_trash_can_nor_gl_1k.jpg": "b977f17aa9d4718ffc91a62868b7171b4479578b8cffd1d32001d92552af81a4",
+      "metal_trash_can.bin": "a9b9f526b655bef865933335f2cfc8c8f0bd1a35fda05b290a93e3061f2b6c8a",
+      "textures/metal_trash_can_rust_arm_1k.jpg": "31a6269e98a3a8b2a2d6db8f58724e0151d5312b5137e6d59b5a2ba873989159"
+    },
+    "shipped": false
+  },
+  {
+    "id": "wooden_crate_01",
+    "url": "https://polyhaven.com/a/wooden_crate_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "James Ray Cock": "All"
+    },
+    "files": {
+      "wooden_crate_01.gltf": "fd9c6073acfc671e12b64666053f2805ae33aff5d3dbbcfe5c97c08c06644927",
+      "textures/wooden_crate_01_diff_1k.jpg": "16653f4abaf4c1d9bca94bde3bd8c54d0ea9a5298d1648abcf57de1f7ecc34cc",
+      "textures/wooden_crate_01_nor_gl_1k.jpg": "f4ea44c7dc1686123d337039cb713d74e8a2dbc6d1bd2beeac276d06f5df3fab",
+      "wooden_crate_01.bin": "85f381f8035f7a6f2f3b848640894c6d3333b261946dd8a338c0fe19e0bea21e",
+      "textures/wooden_crate_01_arm_1k.jpg": "cd0b031c3924905e16ffd78ead062c2cc274148c4104d09635310097738b4679"
+    },
+    "shipped": true,
+    "runtimeSHA256": "e7774bcb10e8f0d4d9605b3f7a68535cdafc41df8e0ffd2b09c41af3c81fee66",
+    "triangles": 6576
+  },
+  {
+    "id": "power_box_01",
+    "url": "https://polyhaven.com/a/power_box_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rico Cilliers": "Modeling & Texturing",
+      "Yann Kervran": "Rigging"
+    },
+    "files": {
+      "power_box_01.gltf": "edb54e68fb1229e9f59906459d782c2ddc576f6bd1141cf09ad864f48d7cb93b",
+      "textures/power_box_01_arm_1k.jpg": "4601e901e2f7c1584ab5ecf65e0e192a99a4be86da505527f1622658e1b1e527",
+      "textures/power_box_01_nor_gl_1k.jpg": "199b6fe93776aa0934f7bc36d8c82f1b4db9be9243e82e0cb3727bbcf25d85f1",
+      "power_box_01.bin": "b46efdf668ec2d4e04ff51604b5f1486caf20df632f442aab62601718058db05",
+      "textures/power_box_01_diff_1k.jpg": "845c425ebc0ded263a7d49909e2c26710dd6160da11c0ca44aebd723f4f6f168"
+    },
+    "shipped": true,
+    "runtimeSHA256": "5b32a96cfd1f4d515f0b2ea510720f1d0f2381b9c894a1b6a7bbdf0cabdff053",
+    "triangles": 21272
+  }
+]
