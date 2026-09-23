@@ -7,15 +7,15 @@ try{
  const errors=[],page=await browser.newPage({viewport:{width:640,height:480}});
  page.setDefaultTimeout(120000);
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
- await page.goto('http://127.0.0.1:4173/?test');await page.waitForFunction(()=>window.__kh?.view);await page.evaluate(()=>window.__kh.view.lightmapReady);
- await page.click('#solo');await page.evaluate(()=>{const v=window.__kh.view;window.drawBaked=v.update.bind(v);v.update=()=>{};window.__kh.game.tick=()=>{};});
+ await page.goto('http://127.0.0.1:4173/?test');await page.waitForFunction(()=>window.__kh?.view);await page.evaluate(async()=>{const v=window.__kh.view;window.lightingRender=v.renderer.render.bind(v.renderer);v.renderer.render=()=>{};await v.assetsReady;await v.lightmapReady;});
+ await page.click('#solo');await page.evaluate(()=>{const v=window.__kh.view;const update=v.update.bind(v);window.drawBaked=(...args)=>{v.renderer.render=window.lightingRender;try{return update(...args);}finally{v.renderer.render=()=>{};}};v.update=()=>{};window.__kh.game.tick=()=>{};});
  const metrics=[];
  for(let f=0;f<4;f++){
   const result=await page.evaluate(f=>{
-   const v=window.__kh.view,s=window.__kh.game.snapshot(),p={...s.players.local,f,x:24,z:27,yaw:-Math.PI/2,pitch:-.25,flash:false};
+   const v=window.__kh.view,s=window.__kh.game.snapshot(),p={...s.players.local,f,y:f*5,x:24,z:27,yaw:-Math.PI/2,pitch:-.25,flash:false};
    window.drawBaked(s,p,1,0);
    const energy=()=>{const gl=v.renderer.getContext(),pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);let sum=0;for(let i=0;i<pixels.length;i+=4)sum+=pixels[i]+pixels[i+1]+pixels[i+2];return sum;};
-   const lit=energy();for(const m of v.bakedMaterials)m.lightMapIntensity=0;v.renderer.render(v.scene,v.camera);const dark=energy();window.drawBaked(s,p,1,0);
+   const lit=energy();for(const m of v.bakedMaterials)m.lightMapIntensity=0;window.lightingRender(v.scene,v.camera);const dark=energy();window.drawBaked(s,p,1,0);
    return {f,lit,dark,flash:v.flash.visible,materials:v.lightmapLayouts[f].meshes.length};
   },f);
   assert.equal(result.flash,false);assert.ok(result.lit>result.dark*1.15,`Floor ${f+1}: baked light must visibly illuminate the scene without the flashlight`);metrics.push(result);

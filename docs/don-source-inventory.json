@@ -7,6 +7,9 @@
     "Neck",
     "Head",
     "Jaw",
+    "Tongue base",
+    "Tongue mid",
+    "Tongue tip",
     "Left shoulder",
     "Left arm",
     "Left elbow",
@@ -44,7 +47,7 @@
       "name": "Chase",
       "range": [
         1.0,
-        49.0
+        25.0
       ]
     },
     {
@@ -68,6 +71,7 @@
     "Don_Deep_oral_cavity",
     "Don_Exposed_sinew",
     "Don_Coal_red_eyes",
+    "Don_Recessed_gum_tissue",
     "Don_Gum_row_1",
     "Don_Teeth_row_1",
     "Don_Gum_row_2",

@@ -77,11 +77,10 @@ export class Sound {
  }
  sashaStep(e){
   this.stats.sashaSteps++;
-  this.tone(72,.30,.35,e,false,{endFreq:31});
-  this.tone(380,.17,.21,e,true,{filter:'lowpass',cutoff:670});
-  // A heavy boot strike followed by sputtering welding-arc bursts, not a beep.
-  for(let i=0;i<4;i++)this.tone(2200+i*350,.09+i*.025,.09,e,true,{filter:'bandpass',cutoff:2200+i*350,endCutoff:850,q:.7,delay:.10+i*.065});
-  this.tone(100,.42,.08,e,false,{wave:'sawtooth',endFreq:91,filter:'lowpass',cutoff:480,delay:.09});
+  // Ordinary shoes: same dry heel/sole palette as players, no welding/metal.
+  this.tone(90,.16,.26,e,false,{endFreq:43});
+  this.tone(1800,.095,.24,e,true,{filter:'lowpass',cutoff:1800});
+  this.tone(650,.15,.1,e,true,{filter:'bandpass',cutoff:650,delay:.045});
  }
  howl(p,time){
   this.stats.howls++;

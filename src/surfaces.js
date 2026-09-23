@@ -70,7 +70,7 @@ export class Surfaces{
  constructor(renderer){this.renderer=renderer;this.cache=new Map();this.tasks=[];}
  get(kind){
   if(this.cache.has(kind))return this.cache.get(kind);
-  const pbr={metal:'Metal046B',wood:'Wood051',concrete:'Concrete034',asphalt:'Asphalt012',floor:'Tiles074'};
+  const pbr={metal:'Metal046B',wood:'Wood051',concrete:'Concrete034',asphalt:'Asphalt012'};
   if(pbr[kind]){
    const name=pbr[kind],loader=new THREE.TextureLoader();
    const texture=(channel,srgb=false)=>{
@@ -86,7 +86,7 @@ export class Surfaces{
   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
    const u=x/SIZE,v=y/SIZE,large=noise(grids[0],u,v),medium=noise(grids[1],u,v),fine=noise(grids[2],u,v),grain=rand();
    let shade=221+(large-.5)*30+(medium-.5)*15+(grain-.5)*8,relief=128+(fine-.5)*25;
-   if(kind==='floor'){shade-=Math.max(0,.43-large)*145;shade+=(fine-.5)*26;}
+   if(kind==='floor'){shade=232+(medium-.5)*5+(grain-.5)*3;relief=128+(fine-.5)*6;}
    if(kind==='wall'){shade-=Math.max(0,.45-large)*130;relief+=(grain-.5)*28;}
    if(kind==='ceiling'){const edge=Math.min(x,y,SIZE-1-x,SIZE-1-y);shade-=edge<3?65:edge<8?18:0;shade-=Math.max(0,.45-large)*170;relief+=grain<.025?-65:0;}
    if(kind==='metal'){shade+=(noise(grids[1],u,.5)-.5)*15;relief+=(grain-.5)*10;}
@@ -96,7 +96,7 @@ export class Surfaces{
   c.putImageData(pixels,0,0);h.putImageData(heights,0,0);
   // Wrap each mark across tile boundaries to avoid visible texture seams.
   const mark=draw=>{for(const dx of [-SIZE,0,SIZE])for(const dy of [-SIZE,0,SIZE]){c.save();h.save();c.translate(dx,dy);h.translate(dx,dy);draw();c.restore();h.restore();}};
-  if(['floor','metal','wood','plastic'].includes(kind))for(let i=0;i<(kind==='floor'?95:55);i++){
+  if(['metal','wood','plastic'].includes(kind))for(let i=0;i<(kind==='floor'?95:55);i++){
    const x=rand()*SIZE,y=rand()*SIZE,length=5+rand()*(kind==='floor'?70:40),angle=kind==='wood'?Math.PI/2+(rand()-.5)*.15:rand()*Math.PI;
    mark(()=>{for(const [ctx,stroke] of [[c,`rgba(45,43,36,${kind==='floor'?.12:.18})`],[h,'rgba(35,35,35,.45)']]){ctx.strokeStyle=stroke;ctx.lineWidth=kind==='floor'?1.5: .7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(angle)*length,y+Math.sin(angle)*length);ctx.stroke();}});
   }
@@ -108,10 +108,6 @@ export class Surfaces{
    const x=rand()*SIZE,y=rand()*SIZE,w=1+rand()*5,h=1+rand()*3;
    mark(()=>{c.fillStyle='rgba(64,60,50,.22)';c.fillRect(x,y,w,h);c.fillStyle='rgba(255,255,240,.15)';c.fillRect(x,y+h,w,1);});
   }
-  if(kind==='floor')for(let i=0;i<8;i++){
-   const x=rand()*SIZE,y=rand()*SIZE,r=8+rand()*24,start=rand()*Math.PI*2;
-   mark(()=>{c.strokeStyle='rgba(42,39,30,.15)';c.lineWidth=2;c.beginPath();c.ellipse(x,y,r,r*.5,.3,start,start+.9);c.stroke();});
-  }
   const rough=document.createElement('canvas');rough.width=rough.height=SIZE;const r=rough.getContext('2d');r.drawImage(color,0,0);r.fillStyle=kind==='metal'?'rgba(190,190,190,.3)':'rgba(255,255,255,.5)';r.fillRect(0,0,SIZE,SIZE);
   const texture=(canvas,srgb=false)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
   const result={...config,map:texture(color,true),bumpMap:texture(height),roughnessMap:texture(rough)};this.cache.set(kind,result);return result;
@@ -122,6 +118,7 @@ export class Surfaces{
    if(kind==='metal'){material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb = diffuseColor.rgb * .72 + vec3(.038, .043, .040);');};material.customProgramCacheKey=()=> 'painted-steel-v1';}
    return material;
   }
+  if(kind==='floor')return new THREE.MeshStandardMaterial({color,map:surface.map,roughness:.82,bumpMap:surface.bumpMap,bumpScale:.001});
   return varySurface(new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(1.2),map:surface.map,roughnessMap:surface.roughnessMap,bumpMap:surface.bumpMap,bumpScale:surface.bump,roughness:surface.roughness,metalness:surface.metalness}),kind);
  }
  geometry(unit,kind,x,y,z,w,h,d){

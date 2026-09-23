@@ -16,7 +16,7 @@ export function createDon(){
   // Cache sole/lower-leg support vertices once. Evaluating every face/hair vertex
   // every frame needlessly ran the full skinning pass on the CPU twice per actor.
   const contacts=[],vertex=new THREE.Vector3(),inverse=root.matrixWorld.clone().invert();
-  for(const mesh of meshes){mesh.skeleton.update();const indices=[];for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,vertex);vertex.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);if(vertex.y<.42)indices.push(i);}if(indices.length)contacts.push({mesh,indices});}
+  for(const mesh of meshes){mesh.skeleton.update();const indices=[];for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,vertex);vertex.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);if(vertex.y<.42||(vertex.y<1.16&&Math.abs(vertex.x)>.50))indices.push(i);}if(indices.length)contacts.push({mesh,indices});}
   if(!contacts.length)throw Error('Don support skin missing');
   // Foot support needs a bounded sample, not all vertices of detailed boots.
   for(const contact of contacts){const step=Math.max(1,Math.floor(contact.indices.length/64));contact.indices=contact.indices.filter((_,i)=>i%step===0);}
@@ -36,7 +36,7 @@ export function animateDon(root,actor,t,dt=.016){
  // .8 s authoritative foot phase drives each half of the 1.6 s gait. Reconcile
  // softly across network snapshots without resetting independent spasm curves.
  if(moving&&Number.isFinite(actor.foot)&&desired!=='Attack'){
-  const action=art.actions[desired],period=.8,phase=action.time%period;
+  const action=art.actions[desired],period=desired==='Chase'?.4:.8,phase=action.time%period;
   let error=actor.foot-phase;if(error>period/2)error-=period;if(error<-period/2)error+=period;
   action.time=Math.max(0,action.time+error*Math.min(1,dt*10));art.mixer.update(0);
  }

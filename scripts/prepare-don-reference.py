@@ -42,6 +42,9 @@ for side,sg in [('Left',1),('Right',-1)]:
   x=sg*(.60+j*.052);z=1.12 if j==0 else 1.02
   B(f'{side} digit {j}',(x,-.07,z),(x+sg*.022,-.13,z-.24),side+' wrist')
  B(side+' leg',(sg*.185,.0,1.48),(sg*.235,.025,.83),'Hips');B(side+' knee',(sg*.235,.025,.83),(sg*.25,.005,.20),side+' leg');B(side+' ankle',(sg*.25,.005,.20),(sg*.25,-.19,.08),side+' knee')
+B('Tongue base',(-.045,-.173,2.738),(-.045,-.39,2.72),'Jaw')
+B('Tongue mid',(-.045,-.39,2.72),(-.045,-.60,2.64),'Tongue base')
+B('Tongue tip',(-.045,-.60,2.64),(-.045,-.78,2.56),'Tongue mid')
 bpy.ops.object.mode_set(mode='OBJECT')
 objects=[]
 def weights(p,names):
@@ -142,7 +145,7 @@ for j in range(25):
   for i in range(64):a=(j-1)*64+i;b=(j-1)*64+(i+1)%64;fs.append((a,a+64,b+64,b))
 mesh('Recessed open oral bowl',vs,fs,void,['Head','Jaw'])
 curve('Mandible',[(-.19,-.045,2.877),(-.174,-.108,2.766),(-.11,-.167,2.678),(-.045,-.181,2.663),(.025,-.16,2.694),(.086,-.1,2.773),(.104,-.045,2.88)],.020,skin,'Jaw',20,8)
-ell('Tongue',(-.045,-.173,2.738),(.059,.033,.04),tendon,'Jaw',32,18)
+tube('Muscular tongue',[(-.045,-.173,2.738),(-.045,-.28,2.74),(-.045,-.39,2.72),(-.045,-.50,2.69),(-.045,-.60,2.64),(-.045,-.70,2.59),(-.045,-.78,2.56)],[(.046,.03),(.045,.028),(.039,.024),(.032,.020),(.025,.016),(.017,.012),(.002,.002)],gums,['Tongue base','Tongue mid','Tongue tip'],24,.04)
 # Exactly three physically separated upper AND lower dental arches; 84 teeth.
 for row in range(3):
  width=.13-row*.026;y=-.228+row*.036
@@ -272,12 +275,26 @@ bpy.ops.object.mode_set(mode='OBJECT')
 # Gait period 1.6s matches authoritative .8s footfall cues at both half cycles.
 def pose(name,axis,angle):
  b=rig.pose.bones[name];b.rotation_mode='QUATERNION';local=b.bone.matrix_local.to_quaternion().inverted()@Vector(axis);b.rotation_quaternion=Quaternion(local,angle)
+# Two-link analytic IK baked to ordinary FK tracks. Target palm/sole positions
+# keep contact arcs controlled while the torso convulses above them.
+def aim(name,point):
+ bpy.context.view_layer.update()
+ b=rig.pose.bones[name];base=(b.parent.matrix @ b.parent.bone.matrix_local.inverted() @ b.bone.matrix_local) if b.parent else b.bone.matrix_local
+ q=base.to_quaternion();direction=Vector(point)-b.head
+ if direction.length>1e-6:b.rotation_quaternion=q.inverted() @ (q @ Vector((0,1,0))).rotation_difference(direction.normalized()) @ q
+ bpy.context.view_layer.update()
+def limb(upper,lower,target,pole):
+ bpy.context.view_layer.update();a=rig.pose.bones[upper].head.copy();target=Vector(target);delta=target-a
+ l1=rig.data.bones[upper].length;l2=rig.data.bones[lower].length;d=max(.001,min(delta.length,l1+l2-.002));axis=delta.normalized()
+ along=(l1*l1-l2*l2+d*d)/(2*d);bend=Vector(pole);bend=(bend-axis*bend.dot(axis)).normalized()
+ joint=a+axis*along+bend*math.sqrt(max(0,l1*l1-along*along))
+ aim(upper,joint);aim(lower,target)
 scene.render.fps=30;rig.animation_data_create()
-for name,frames,stride in [('Idle',120,0),('Walk',48,.25),('Chase',48,.41),('Attack',42,0)]:
+for name,frames,stride in [('Idle',120,0),('Walk',48,.43),('Chase',24,.41),('Attack',42,0)]:
  act=bpy.data.actions.new(name);act.use_fake_user=True;rig.animation_data.action=act
  for f in range(frames+1):
   scene.frame_set(f+1);t=f/frames*2*pi
-  for b in rig.pose.bones:b.rotation_mode='QUATERNION';b.rotation_quaternion=Quaternion();b.location=(0,0,0)
+  for b in rig.pose.bones:b.rotation_mode='QUATERNION';b.rotation_quaternion=Quaternion();b.location=(0,0,0);b.scale=(1,1,1)
   snap=sin(t*3+.2)*abs(sin(t*3+.2))**12;shiver=.016*sin(t*23)+.009*sin(t*37)
   pose('Spine',(0,1,0),.025*sin(t)+.022*snap);pose('Chest',(1,0,0),.10+.025*sin(t*2)+.04*snap)
   pose('Neck',(0,1,0),-.23+.045*sin(t*2)+.13*snap);pose('Head',(0,0,1),.065*sin(t)+.09*snap+shiver)
@@ -285,16 +302,34 @@ for name,frames,stride in [('Idle',120,0),('Walk',48,.25),('Chase',48,.41),('Att
   for side,s in [('Left',1),('Right',-1)]:
    phase=t+(0 if s==1 else pi);g=sin(phase)+.14*sin(phase*3);lift=max(0,-sin(phase))
    pose(side+' leg',(1,0,0),g*stride);pose(side+' knee',(1,0,0),lift*stride*1.4);pose(side+' ankle',(1,0,0),-lift*stride*.7)
-   pose(side+' arm',(1,0,0),-.1-g*stride*.55+.095*snap*s)
-   pose(side+' elbow',(1,0,0),-.12-.09*sin(phase-.8)-.12*max(0,s*snap))
+   pose(side+' arm',(1,0,0),-.1-g*stride*.95+.22*snap*s)
+   pose(side+' elbow',(1,0,0),-.20-.26*sin(phase-.8)-.28*max(0,s*snap))
    pose(side+' wrist',(0,1,0),s*(.10+.08*sin(phase*2)+shiver*2))
    for j in range(5):pose(f'{side} digit {j}',(1,0,0),.04+.055*sin(t*3+j*.8)+shiver*2)
+  extension=1 if name=='Chase' else (.85 if name=='Attack' else .10)
+  rig.pose.bones['Tongue base'].scale=(extension,extension,extension)
+  pose('Tongue base',(0,0,1),.20*sin(t*2))
+  pose('Tongue mid',(1,0,0),.25*sin(t*2-1))
+  pose('Tongue tip',(0,0,1),.35*sin(t*3-1.8))
+  if name=='Chase':
+   # Hips crouch, chest pitches forward; hands and feet alternate planted/swing.
+   rig.pose.bones['Hips'].location=rig.data.bones['Hips'].matrix_local.to_quaternion().inverted() @ Vector((0,0,-.49+.025*sin(t*2)))
+   pose('Spine',(1,0,0),.48);pose('Chest',(1,0,0),.76+.035*snap)
+   pose('Neck',(1,0,0),-.60);pose('Head',(1,0,0),-.37+.06*snap)
+   pose('Jaw',(1,0,0),.40+.08*sin(t*2))
+   for side,sg in [('Left',1),('Right',-1)]:
+    phase=t+(0 if sg==1 else pi);swing=max(0,sin(phase));rear=max(0,-sin(phase))
+    limb(side+' arm',side+' elbow',(sg*.48,-.98+.27*cos(phase),.29+.25*swing),(sg,.2,.25))
+    aim(side+' wrist',rig.pose.bones[side+' wrist'].head + Vector((0,-.22,.045+.04*swing)))
+    limb(side+' leg',side+' knee',(sg*.30,.27-.24*cos(phase),.20+.19*rear),(sg*.25,1,0))
+    aim(side+' ankle',rig.pose.bones[side+' ankle'].head + Vector((0,-.195,-.12)))
   if name=='Attack':
    # Asymmetric reach / freeze / recoil, not an evenly looping windmill.
    q=f/frames;p=sin(pi*q)**2
    pose('Chest',(1,0,0),.1+.30*p);pose('Head',(0,1,0),-.1+.18*snap);pose('Jaw',(1,0,0),.09+.64*p)
    pose('Left arm',(1,0,0),-1.2*p);pose('Right arm',(1,0,0),-.91*p);pose('Left elbow',(1,0,0),-.30*p);pose('Right elbow',(1,0,0),-.43*p)
-  for b in rig.pose.bones:b.keyframe_insert('rotation_quaternion',frame=f+1,group=b.name)
+  for b in rig.pose.bones:
+   for channel in ['rotation_quaternion','location','scale']:b.keyframe_insert(channel,frame=f+1,group=b.name)
 rig.animation_data.action=bpy.data.actions['Idle'];scene.frame_start=1;scene.frame_end=121;scene.frame_set(1)
 # Actions retain original bind mesh. Rest bounds used by runtime uniformly.
 report={'source':'Authored volumetric anatomy from user visual reference; no external face images','bones':[b.name for b in rig.data.bones],'actions':[{'name':a.name,'range':list(a.frame_range)} for a in bpy.data.actions],'meshes':[o.name for o in scene.objects if o.type=='MESH'],'teeth':84,'dentalRows':3,'bitmapTextures':0}

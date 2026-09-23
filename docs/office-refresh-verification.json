@@ -1,0 +1,150 @@
+{
+  "props": 103,
+  "kinds": [
+    "desk",
+    "plant",
+    "reception",
+    "chair",
+    "vending",
+    "cabinet",
+    "crate",
+    "sofa",
+    "locker",
+    "bench",
+    "water",
+    "trolley",
+    "toilet",
+    "basin",
+    "table",
+    "printer",
+    "shelf",
+    "panel",
+    "workbench",
+    "rack",
+    "ups",
+    "tools",
+    "console"
+  ],
+  "floorPattern": "uniform",
+  "errors": [],
+  "crawl0": {
+    "height": 2.2615563523553814,
+    "min": -0.00012034907406003811,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl1": {
+    "height": 2.2692455222870374,
+    "min": -0.00011206969957239937,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl2": {
+    "height": 2.2351848425704444,
+    "min": -9.524768522323895e-05,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl3": {
+    "height": 2.2394542195194678,
+    "min": -8.374935967429137e-05,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl4": {
+    "height": 2.2531040886813978,
+    "min": -0.0002538570243748109,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl5": {
+    "height": 2.269735707792356,
+    "min": -0.00027267135365803725,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl6": {
+    "height": 2.236208476242024,
+    "min": -0.0003010200041149106,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "crawl7": {
+    "height": 2.2098861079556174,
+    "min": -0.00031568925431454953,
+    "clip": "Chase",
+    "tongue": true
+  },
+  "unitTests": {
+    "passed": 68,
+    "failed": 0
+  },
+  "productionBuild": "passed",
+  "donSHA256": "3f1fed9ad528a002bde27186b23d43437b6adc44eb4573f38282752bfde85f3d",
+  "lighting": {
+    "metrics": [
+      {
+        "f": 0,
+        "lit": 11799866,
+        "dark": 3472366,
+        "flash": false,
+        "materials": 79
+      },
+      {
+        "f": 1,
+        "lit": 10383262,
+        "dark": 3416223,
+        "flash": false,
+        "materials": 69
+      },
+      {
+        "f": 2,
+        "lit": 8216074,
+        "dark": 3089100,
+        "flash": false,
+        "materials": 83
+      },
+      {
+        "f": 3,
+        "lit": 3876105,
+        "dark": 1487897,
+        "flash": false,
+        "materials": 90
+      }
+    ],
+    "emergency": {
+      "power": 0.72,
+      "doorBaked": false,
+      "lights": 6
+    },
+    "errors": []
+  },
+  "productionRegression": {
+    "ok": true,
+    "audio": {
+      "ready": 4,
+      "time": 53.360196
+    },
+    "metrics": {
+      "drawCalls": 40,
+      "triangles": 7656,
+      "textures": 137
+    },
+    "checks": [
+      "render",
+      "pointer-lock",
+      "movement",
+      "map",
+      "elevator",
+      "audio",
+      "10 fragments",
+      "collapse",
+      "act-two entry",
+      "3-browser lobby and shared start without refresh",
+      "remote flashlight",
+      "shirt colors and nickname panels",
+      "local player shadow caster"
+    ],
+    "errors": []
+  }
+}

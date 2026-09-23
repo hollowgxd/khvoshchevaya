@@ -10,9 +10,11 @@ import {Surfaces} from './surfaces.js';
 import {buildDoor} from './doors.js';
 import {prepareLightmap,attachLightmap,LIGHTMAP_INTENSITY} from './lightmaps.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {equipmentProp} from './equipment-props.js';
+import {officeSpecs,installOfficeProp} from './office-assets.js';
 import {replaceProp} from './horror-assets.js';
 import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,POSTER_ASSETS,FLOOR_NAMES,STAIR_HALF_WIDTH,STAIR_LANE_OFFSET,STAIR_LANDING_DEPTH,LIFT_HALF_SIZE,stairBounds,stairEndpoints} from '../shared/world.js';
-const palettes=[{wall:0x777a68,floor:0x464c43,accent:0xb2b785},{wall:0x647577,floor:0x303d3f,accent:0x9db7b6},{wall:0x717252,floor:0x3d4230,accent:0xb1b67b},{wall:0x40575b,floor:0x253235,accent:0x87b8ab}];
+const palettes=[{wall:0x777a68,floor:0x827561,accent:0xb2b785},{wall:0x647577,floor:0x5d7985,accent:0x9db7b6},{wall:0x717252,floor:0x788363,accent:0xb1b67b},{wall:0x40575b,floor:0x84666b,accent:0x87b8ab}];
 // Fixed lighting states: identical on every client and in the offline bake.
 const ceilingStyles=[
  {color:0xd4d5ac,power:52,off:'4,4',dim:'16,16'},
@@ -62,7 +64,7 @@ export class View{
   }
   this.architecture(g,f,pal);
   // Expansion joints stop at stair shafts instead of bridging their openings.
-  for(let n=0;n<21;n++){const x=n*CELL_X,z=n*CELL,shaftX=WORLD.stairs.some(s=>{const b=stairBounds(s,.2);return s.f===f&&x>b.x0&&x<b.x1;}),shaftZ=WORLD.stairs.some(s=>s.f===f&&Math.abs(z-s.z)<STAIR_HALF_WIDTH+.2);if(!shaftX){this.box(g,x,.003,24,.018,.008,48,0x192623);this.box(g,x,3.58,24,.035,.05,48,0x222d2c);}if(!shaftZ)this.box(g,30,.003,z,60,.008,.018,0x192623);}
+  for(let n=0;n<21;n++){const x=n*CELL_X,z=n*CELL,shaftX=WORLD.stairs.some(s=>{const b=stairBounds(s,.2);return s.f===f&&x>b.x0&&x<b.x1;}),shaftZ=WORLD.stairs.some(s=>s.f===f&&Math.abs(z-s.z)<STAIR_HALF_WIDTH+.2);if(!shaftX){this.box(g,x,3.58,24,.035,.05,48,0x222d2c);}}
   for(const [x,z] of [[4,10],[10,10],[16,10],[4,4],[10,4],[16,4],[4,16],[10,16],[16,16]]){
    const style=ceilingStyles[f],key=`${x},${z}`,strength=key===style.off?0:key===style.dim?.35:1;
    const panel=this.box(g,x*CELL_X,3.5,z*CELL,1.7,.08,.35,strength?style.color:0x62695f,!!strength);
@@ -118,11 +120,11 @@ export class View{
   this.box(sg,outerEdgeX-outer*.09,infillY,stair.z,.18,infillHeight,STAIR_HALF_WIDTH*2+.36,wallColor,false,'wall');
   for(let k=0;k<steps;k++){
    const lowerHeight=(k+1)*rise,lowerX=innerX+(k+.5)*run;
-   this.box(sg,lowerX,lowerHeight/2,lowerZ,Math.abs(run)+.055,lowerHeight,laneWidth+.06,0x83868a,false,'floor');
+   this.box(sg,lowerX,lowerHeight/2,lowerZ,Math.abs(run)+.055,lowerHeight,laneWidth+.06,0x83868a,false,'concrete');
    const upperHeight=(k+1)*rise,upperX=landingX-(k+.5)*run;
-   this.box(sg,upperX,FLOOR_HEIGHT/2+upperHeight/2,upperZ,Math.abs(run)+.055,upperHeight,laneWidth+.06,0x83868a,false,'floor');
+   this.box(sg,upperX,FLOOR_HEIGHT/2+upperHeight/2,upperZ,Math.abs(run)+.055,upperHeight,laneWidth+.06,0x83868a,false,'concrete');
   }
-  this.box(sg,(landingX+outerEdgeX)/2,FLOOR_HEIGHT/2-.11,stair.z,STAIR_LANDING_DEPTH+.08,.22,STAIR_HALF_WIDTH*2+.08,0x85898b,false,'floor');
+  this.box(sg,(landingX+outerEdgeX)/2,FLOOR_HEIGHT/2-.11,stair.z,STAIR_LANDING_DEPTH+.08,.22,STAIR_HALF_WIDTH*2+.08,0x85898b,false,'concrete');
   const rail=(fromX,toX,z,fromY,toY,posts=6)=>{const bar=this.box(sg,(fromX+toX)/2,(fromY+toY)/2,z,Math.hypot(toX-fromX,toY-fromY),.11,.08,0x626a6c,false,'metal');bar.rotation.z=Math.atan2(toY-fromY,toX-fromX);for(let k=0;k<posts;k++){const t=k/(posts-1);this.box(sg,fromX+(toX-fromX)*t,fromY+(toY-fromY)*t-.48,z,.06,.96,.06,0x626a6c,false,'metal');}};
   const lowerOuterZ=lowerZ-laneWidth/2,upperOuterZ=upperZ+laneWidth/2,lowerInnerZ=lowerZ+laneWidth/2,upperInnerZ=upperZ-laneWidth/2,centerStop=landingX+inward*.9,centerT=(centerStop-innerX)/(landingX-innerX),centerLowerY=.95+2.5*centerT,centerUpperY=5.95-2.5*centerT;
   rail(innerX,landingX,lowerOuterZ,.95,3.45);rail(innerX,centerStop,lowerInnerZ,.95,centerLowerY,5);rail(landingX,innerX,upperOuterZ,3.45,5.95);rail(centerStop,innerX,upperInnerZ,centerUpperY,5.95,5);
@@ -192,9 +194,16 @@ export class View{
   this.lightmapReady.catch(error=>console.error('Не удалось загрузить карты освещения',error));
  }
  mergeStatic(g){const batches=new Map(),remove=[];g.updateMatrixWorld(true);for(const child of g.children){if(child.isMesh&&child.userData.box&&!child.userData.dynamic){const geo=child.geometry.clone();child.updateMatrix();geo.applyMatrix4(child.matrix);const list=batches.get(child.material)||[];list.push(geo);batches.set(child.material,list);remove.push(child);if(child.geometry!==this.unit)child.geometry.dispose();}}for(const child of remove)g.remove(child);for(const [mat,geos] of batches){const geo=mergeGeometries(geos);for(const old of geos)old.dispose();const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mat.emissive.getHex()===0;mesh.receiveShadow=true;g.add(mesh);}}
- prop(group,p){const {x,z,kind}=p,rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot),metalKinds=['rack','shelf','cabinet','ups','panel','locker','trolley','console'];const b=(dx,y,dz,w,h,d,color,e=false)=>{const mesh=this.box(group,x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,color,e,e?null:color===0x6e7057?'wood':metalKinds.includes(kind)||color===0x344641?'metal':'plastic');mesh.rotation.y=rot;return mesh;};const wood=0x6e7057,steel=0x344641;
+ prop(group,p){
+  if(equipmentProp(this,group,p))return;
+  const specs=officeSpecs(p.kind,p);
+  if(!specs){this.legacyProp(group,p);return;}
+  const fallback=new THREE.Group();fallback.name='fallback-'+p.kind;fallback.userData.skipLightmap=true;group.add(fallback);this.legacyProp(fallback,p,true);
+  installOfficeProp(this,group,p,fallback,specs);
+ }
+ legacyProp(group,p,replaced=false){const {x,z,kind}=p,rot=p.rot||0,c=Math.cos(rot),s=Math.sin(rot),metalKinds=['rack','shelf','cabinet','ups','panel','locker','trolley','console'];const b=(dx,y,dz,w,h,d,color,e=false)=>{const mesh=this.box(group,x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,color,e,e?null:color===0x6e7057?'wood':metalKinds.includes(kind)||color===0x344641?'metal':'plastic');mesh.rotation.y=rot;return mesh;};const wood=0x6e7057,steel=0x344641;
   furnishingDetails(this,group,p);
-  const key=group.uuid+kind,count=this.detailCounts.get(key)||0;this.detailCounts.set(key,count+1);const detailed=true,first=group.children.length;
+  const key=group.uuid+kind,count=this.detailCounts.get(key)||0;this.detailCounts.set(key,count+1);const detailed=!replaced,first=group.children.length;
   if(['desk','reception','table','tools','workbench'].includes(kind)){
    const w=kind==='reception'?2.2:1.7;b(0,.78,0,w,.13,.85,wood);for(const a of [-.7,.7])b(a,.38,0,.09,.76,.65,steel);
    if(kind!=='table'){const old=[b(.3,1.12,.12,.65,.52,.12,0x172823),b(.3,1.12,.049,.55,.40,.025,0x395c4a),b(.3,.86,.12,.12,.22,.12,steel)];b(.2,.86,-.25,.55,.035,.19,0x282f2b);b(-.55,.94,0,.13,.22,.13,0x949886);if(detailed&&['desk','workbench'].includes(kind)){old.forEach(m=>m.userData.dynamic=true);replaceProp(this,group,p,kind,old);}}
