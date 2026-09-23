@@ -1,6 +1,7 @@
+import {DonRecordings} from './don-recordings.js';
 import {sashaStepCue,donVoiceCue,donVocalEnvelope} from './horror-cues.js';
 export class Sound {
- constructor(){this.volume=.55;this.seen=0;this.muted=false;this.floorBeds=[];this.stats={steps:0,donSteps:0,sashaSteps:0,howls:0,screams:0};this.nextHowl=0;this.sashaAudio=null;}
+ constructor(){this.recordings=new DonRecordings(this);this.volume=.55;this.seen=0;this.muted=false;this.floorBeds=[];this.stats={steps:0,donSteps:0,sashaSteps:0,howls:0,screams:0};this.nextHowl=0;this.sashaAudio=null;}
  async start(){
   if(this.ctx){await this.ctx.resume();return;}
   this.ctx=new (window.AudioContext||window.webkitAudioContext)();const c=this.ctx;
@@ -10,6 +11,7 @@ export class Sound {
   const buffer=c.createBuffer(1,c.sampleRate*3,c.sampleRate),data=buffer.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   this.noiseBuffer=buffer;
+  this.recordings.load(); // Do not await fetch: preserve click gesture/pointer lock.
   // Continuous, floor-local machinery. No vertical panner bleed through ceilings.
   for(let f=0;f<4;f++){
    const bed=c.createGain();bed.gain.value=0;bed.connect(this.master);this.floorBeds.push(bed);
@@ -43,7 +45,7 @@ export class Sound {
   this.tone(650,.15,.1*level,pos,true,{filter:'bandpass',cutoff:650,delay:.045});
  }
  donStep(e){
-  this.stats.donSteps++;this.tone(62,.29,.43,e,false,{endFreq:28});
+  this.stats.donSteps++;if(this.recordings.step(e))return;this.tone(62,.29,.43,e,false,{endFreq:28});
   // Inharmonic gliding partials and resonant noise: steel blade scraping steel.
   this.tone(2450,.54,.19,e,true,{filter:'bandpass',cutoff:2450,endCutoff:950,q:5});
   this.tone(1730,.48,.075,e,false,{wave:'sawtooth',endFreq:610,filter:'bandpass',cutoff:1700,q:2});
@@ -55,7 +57,7 @@ export class Sound {
   this.tone(683,.4,.07,e,false,{endFreq:673,delay:.09});
  }
  donSob(e){
-  if(!this.ctx)return;this.stats.donSobs=(this.stats.donSobs||0)+1;
+  if(!this.ctx)return;this.stats.donSobs=(this.stats.donSobs||0)+1;if(this.recordings.breath(e))return;
   const c=this.ctx,t=c.currentTime,duration=2.25;
   const voice=c.createOscillator(),flutter=c.createOscillator(),depth=c.createGain(),breath=c.createBufferSource(),pan=c.createPanner();
   voice.type='sawtooth';voice.frequency.setValueAtTime(109,t);
@@ -89,7 +91,7 @@ export class Sound {
   this.tone(950,4.8,.09,e,true,{filter:'bandpass',cutoff:950,endCutoff:280,q:3,delay:.2});
  }
  scream(){
-  if(!this.ctx)return;this.stats.screams++;const c=this.ctx,t=c.currentTime;
+  if(!this.ctx)return;this.stats.screams++;if(this.recordings.scare())return;const c=this.ctx,t=c.currentTime;
   // Dissonant voice formants, pitch spasms and tremolo; loudness remains limited.
   for(const [base,formant] of [[153,740],[229,1450],[311,2450]]){
    const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain(),vibrato=c.createOscillator(),depth=c.createGain();
@@ -119,6 +121,7 @@ export class Sound {
  update(s,p){
   if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;
   for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}
+  this.recordings.update(s,p);
   this.floorBeds.forEach((bed,f)=>bed.gain.setTargetAtTime(f===p.f?1:0,t,.3));
   const step=sashaStepCue(this.sashaAudio,s.story?.sasha,s.time,p.f,s.story?.stage);this.sashaAudio=step.state;if(step.cue)this.sashaStep(step.cue);
   const vocal=donVoiceCue(this.donVoice,s.don,s.time,p,s.phase);this.donVoice=vocal.state;if(vocal.cue)this.donSob(vocal.cue);
@@ -132,6 +135,7 @@ export class Sound {
    // Never replay stale event history when joining a room or resuming audio.
    if(Number.isFinite(e.time)&&s.time-e.time>2.5)continue;
    const sameFloor=e.f===p.f;
+   if(e.type==='donStunned'){this.stats.donStuns=(this.stats.donStuns||0)+1;if(!this.recordings.stun())this.tone(150,1.8,.3,null,false,{wave:'sawtooth',endFreq:55});continue;}
    if(e.type==='caught'&&e.text===p.id){this.scream();continue;}
    if(e.type==='collapse'){this.tone(38,2.8,.55);this.tone(580,.8,.3,null,true);this.tone(160,2,.2,null,false,{delay:.5});continue;}
    if(!sameFloor)continue;

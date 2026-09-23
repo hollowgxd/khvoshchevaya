@@ -1,0 +1,34 @@
+{
+  "steps": {
+    "source": "footsteps---1a0f4702-4189-45b8-9c06-ba670fcbbcbe.wav",
+    "sourceSHA256": "d2b8d774f1abf748e5ffc924ff864a71a67570fca90ff10439c6b2ac269e7b2b",
+    "targetLUFS": -18,
+    "file": "steps.mp3",
+    "offsets": [
+      0.06,
+      1.19,
+      2.7,
+      4.7,
+      6.36,
+      7.04
+    ]
+  },
+  "scare": {
+    "source": "jumpscare---b7ee989f-1819-45ff-bc62-949726601b5f.wav",
+    "sourceSHA256": "07b170a039d4c58392742c831d3e04b8defdc2929b6d4339ee90ea2587537317",
+    "targetLUFS": -11,
+    "file": "scare.mp3"
+  },
+  "breath": {
+    "source": "breathing---2024f4ed-33fe-4530-97aa-d44b6fcdb2b9.wav",
+    "sourceSHA256": "031baabe9e051393a17e4bc19dd38504c9b02c6a427e5c343d9188fa7994443c",
+    "targetLUFS": -22,
+    "file": "breath.mp3"
+  },
+  "stun": {
+    "source": "stunned_autotune_screech_x2_loud---9235ee44-f489-426f-ac19-81748b25cb78.wav",
+    "sourceSHA256": "70f6c06d9c2fb978f595e4a032850fa8bb7fdd4431cfa010503a487968765612",
+    "targetLUFS": -14,
+    "file": "stun.mp3"
+  }
+}
