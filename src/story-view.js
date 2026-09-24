@@ -51,10 +51,10 @@ export class StoryView{
  }
  display(text,percent,reversed){const key=text+percent+reversed;if(key===this.lastDisplay)return;this.lastDisplay=key;const c=this.canvas.getContext('2d');c.fillStyle='#091913';c.fillRect(0,0,768,384);c.fillStyle=reversed?'#c18a64':'#b5caa6';c.font='bold 33px monospace';c.fillText('МАТЕМАТИКА / ГЛАВНЫЙ МОДУЛЬ',30,55);c.font='bold 80px monospace';c.fillText(`${percent}%`,35,165);c.fillRect(35,200,6.9*percent,18);c.font='25px monospace';c.fillText(text,35,278);c.fillText(reversed?'23:59 ← 23:58 ← 23:57':'СИНХРОНИЗАЦИЯ ШТАТНАЯ',35,332);this.texture.needsUpdate=true;}
  update(s,p,t){
-  if(!this.sasha)return;const v=this.v,story=s?.story,stage=story?.stage,cin=stage==='cinematic',escape=stage==='escape',hunt=stage==='hunt'||stage==='fire',elapsed=cin?s.time-story.startedAt:0;
+  if(!this.sasha)return;const v=this.v,story=s?.story,stage=story?.stage,cin=stage==='cinematic',escape=stage==='escape',hunt=!cin&&(stage==='hunt'||stage==='fire'||!!s?.basement?.ally),elapsed=cin?s.time-story.startedAt:0;
   this.outside.visible=p?.f===3;this.fill.visible=p?.f===3;this.monitor.visible=p?.f===3;this.button.visible=p?.f===3;this.phone.visible=p?.f===3;this.denis.mesh.visible=p?.f===3;this.denis.flash.visible=false;
-  this.sasha.mesh.visible=p?.f===(story?.sasha?.f??3)&&(cin||escape||hunt);this.sasha.flash.visible=false;
-  const a=story?.sasha;this.sasha.mesh.position.set(hunt?a.x:54,(hunt?a.f:3)*5,hunt?a.z:2.9);this.sasha.mesh.rotation.y=hunt?a.yaw:Math.PI;this.sasha.mesh.scale.y=1;if(hunt&&a.transition)this.sasha.mesh.position.y=5*THREE.MathUtils.lerp(a.transition.from,a.transition.to,Math.min(1,a.transition.t/a.transition.duration));
+  this.sasha.mesh.visible=(p?.f===(story?.sasha?.f??3)||story?.sasha?.stair?.to===p?.f)&&(cin||escape||hunt);this.sasha.flash.visible=false;
+  const a=story?.sasha;this.sasha.mesh.position.set(hunt?a.x:54,hunt?(a.y??a.f*5):15,hunt?a.z:2.9);this.sasha.mesh.rotation.y=hunt?a.yaw:Math.PI;this.sasha.mesh.scale.y=1;if(hunt&&a.transition)this.sasha.mesh.position.y=5*THREE.MathUtils.lerp(a.transition.from,a.transition.to,Math.min(1,a.transition.t/a.transition.duration));
   for(const limb of this.sasha.limbs){limb.arm.rotation.x=cin&&elapsed>=14&&elapsed<25?1.3:Math.sin(t*5)*.2;limb.leg.rotation.x=hunt&&a.stunnedUntil>s.time?0:Math.sin(t*5)*.23*limb.side;}
   animateStoryAssets(this,hunt?a:null,t,!!a&&(a.stunnedUntil>s.time||a.state==='STUNNED'));
   this.cineDon.visible=p?.f===3&&(escape||cin&&elapsed>=9);this.cineDon.position.set(54,15,7.6);this.cineDon.rotation.y=0;this.cineDon.scale.y=1;animateDon(this.cineDon,{state:escape?'STUNNED':'PATROL'},t);

@@ -120,7 +120,7 @@ export class Sound {
  update(s,p){
   if(!this.ctx||!p)return;const l=this.ctx.listener,t=this.ctx.currentTime;
   for(const [key,value] of Object.entries({positionX:p.x,positionY:p.f*5+1.6,positionZ:p.z,forwardX:-Math.sin(p.yaw),forwardY:0,forwardZ:-Math.cos(p.yaw),upX:0,upY:1,upZ:0})){if(l[key])l[key].setTargetAtTime(value,t,.04);}
-  this.recordings.update(s,p);
+  this.recordings.update(s,p);if(s.basement?.stage==='fall'&&p.inLift&&t>(this.nextFallSound||0)){this.nextFallSound=t+.7;this.tone(45,.8,.15,null,true,{filter:'lowpass',cutoff:400});this.tone(700,.22,.06,null,true);}
   this.floorBeds.forEach((bed,f)=>bed.gain.setTargetAtTime(f===p.f?1:0,t,.3));
   const step=sashaStepCue(this.sashaAudio,s.story?.sasha,s.time,p.f,s.story?.stage);this.sashaAudio=step.state;if(step.cue)this.sashaStep(step.cue);
   const vocal=donVoiceCue(this.donVoice,s.don,s.time,p,s.phase);this.donVoice=vocal.state;if(vocal.cue)this.donSob(vocal.cue);
@@ -148,6 +148,10 @@ export class Sound {
    if(e.type==='door')this.tone(850,.55,.28,e,true);
    if(e.type==='metal'){this.tone(430,.8,.3,e);this.tone(1600,.9,.2,e,true);}
    if(['fragment','key'].includes(e.type)){this.tone(760,.4,.15,e);this.tone(540,.5,.1,e,false,{delay:.13});}
+   if(e.type==='energy'){this.tone(800,.15,.1,e);this.tone(180,.55,.12,e,true);}
+   if(e.type==='splice')this.tone(1400,.6,.10,e,true);
+   if(e.type==='fiber')this.tone(650,.2,.08,e);
+   if(e.type==='drone')this.tone(180,2,.10,e,false,{wave:'sawtooth'});
    if(e.type==='lift')this.tone(130,1.8,.16,e);
    if(e.type==='liftArrive'){this.tone(740,.55,.18,e);this.tone(990,.65,.09,e,false,{delay:.1});}
    if(e.type==='breath')this.tone(850,.9,.14,e,true,{filter:'bandpass',cutoff:850});

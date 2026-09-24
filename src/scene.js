@@ -1,3 +1,4 @@
+import {BasementView} from './basement-view.js';
 import {buildHideLocker} from './hide-locker.js';
 import {functionalProp} from './functional-props.js';
 import {installColleague,animateColleague} from './horror-assets.js';
@@ -37,7 +38,7 @@ export class View{
   this.remoteFlashDirection=new THREE.Vector3();this.remoteFlashEuler=new THREE.Euler(0,0,0,'YXZ');
   this.ceilingLamps=[];this.lightmapLayouts=[];this.bakedMaterials=[];this.assetTasks=[];this.detailCounts=new Map();
   this.storyView=new StoryView(this);this.build();this.setupLightmaps();this.storyView.init();this.monster=this.makeDon();this.localShadow=this.makePlayerShadow();this.scene.add(this.monster,this.localShadow);this.monster.visible=false;this.localShadow.visible=false;this.fireView=new FireView(this);
-  this.donScare=new DonScare();this.scareTime=null;
+  this.basementView=new BasementView(this);this.donScare=new DonScare();this.scareTime=null;
   this.assetsReady=Promise.all([this.donScare.assetReady,...this.surfaces.tasks,...this.assetTasks,this.storyView.assetsReady,this.monster.assetReady,this.storyView.cineDon.assetReady]);
   window.addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
  }
@@ -291,7 +292,7 @@ export class View{
    if(s.count>=9&&!this.reducedFlash)this.localLight.intensity*=Math.sin(t*21)>.91?.12:1;
   }
   const ceilingPower=s?.liftBroken?.18:1;for(const material of this.bakedMaterials)material.lightMapIntensity=LIGHTMAP_INTENSITY*ceilingPower;for(const lamp of this.ceilingLamps)lamp.material.emissiveIntensity=(lamp.glow??.8)*ceilingPower;
-  this.storyView.update(s,p,t);this.fireView.update(s,p,t);
+  this.storyView.update(s,p,t);this.fireView.update(s,p,t);this.basementView.update(s,p,t);
   if(this.scareTime===null||!this.donScare.render(this.renderer,this.scareTime,dt,this.reducedFlash))this.renderer.render(this.scene,this.camera);
   if(this.scareTime===null)this.donScare.last=null;
  }

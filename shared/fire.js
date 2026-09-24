@@ -22,7 +22,7 @@ export const fireAct=g=>['siege','vote','fire'].includes(g.story?.stage);
 export const connected=g=>Object.values(g.players).filter(p=>p.connected!==false);
 export function beginSiege(g){
  const ids=connected(g).map(p=>p.id);g.phase='playing';g.story.stage='siege';g.story.flash={status:'delivered'};g.story.fields=[];
- g.fire={startedAt:g.time,participants:ids,votes:{},operator:null,deadline:0,initialSeconds:0,battery:100,cameraFloor:3,cameraIndex:0,cameraActive:true,acReadyAt:0,floorUntil:[0,0,0,0],crankTurns:0,crankProgress:0,upload:0,sashaSaved:false,patch:'connected',anchored:false,extinguished:0,extinguishers:[],flames:[]};
+ g.fire={startedAt:g.time,participants:ids,votes:{},operator:null,deadline:0,initialSeconds:0,battery:100,cameraFloor:3,cameraIndex:0,cameraActive:true,acReadyAt:0,floorUntil:[0,0,0,0],crankTurns:0,crankProgress:0,upload:g.basement?.ally?100:0,sashaSaved:!!g.basement?.ally,patch:'connected',anchored:false,extinguished:0,extinguishers:[],flames:[]};
  let i=0;for(const p of Object.values(g.players)){Object.assign(p,{f:3,y:15,x:74+i++*.7,z:6,hidden:null,transition:null,stair:null,down:false,heat:0,moving:false,flash:true,battery:100});g.inputs[p.id]={};}
  g.emit('siege',{f:3,x:70.2,z:4.8},'ДЭНИС: Дверь обесточена. Засовы держат.');
 }
@@ -53,7 +53,7 @@ export function startFire(g,operator){
  }
  Object.assign(g.don,{f:2,y:10,x:30,z:24,route:[],transition:null,stair:null,target:null,lastKnown:null,state:'PATROL',attack:0});
  if(!g.story.sasha)g.story.sasha={...g.don};
- if(g.story.sasha)Object.assign(g.story.sasha,{f:1,y:5,x:30,z:24,route:[],transition:null,stair:null,target:null,lastKnown:null,state:'PATROL',attack:0});
+ if(g.story.sasha&&!g.basement?.ally)Object.assign(g.story.sasha,{f:1,y:5,x:30,z:24,route:[],transition:null,stair:null,target:null,lastKnown:null,state:'PATROL',attack:0});
  g.emit('fire',g.players[operator]||players[0],operator?`${g.players[operator].name} остаётся за камерами. Остальным — костюмы и выход!`:'ДЭНИС: Тебе один костюм. Беги к выходу, Математику и камеры я возьму на себя.');
 }
 export function floorCooled(g,f){return g.story.stage==='fire'&&g.fire.floorUntil[f]>g.time;}
@@ -87,7 +87,7 @@ export function cameraControl(g,id,data){
  if(Number.isInteger(data.floor)&&data.floor>=0&&data.floor<4)s.cameraFloor=data.floor;
  if(Number.isInteger(data.camera)&&data.camera>=0&&data.camera<10)s.cameraIndex=data.camera;
  if(typeof data.active==='boolean')s.cameraActive=data.active;
- if(data.cool===true&&s.battery>0&&g.time>=s.acReadyAt){s.acReadyAt=g.time+FIRE.acCooldown;s.floorUntil[s.cameraFloor]=g.time+FIRE.acDuration;for(const a of [g.don,g.story.sasha])if(a?.f===s.cameraFloor){if(a===g.don)g.emit('donStunned',a);a.stunnedUntil=g.time+10;a.state='STUNNED';a.attack=0;}g.emit('floorAC',{f:s.cameraFloor,x:30,z:24},`Кондиционирование этажа ${s.cameraFloor+1}: 10 секунд.`);}
+ if(data.cool===true&&s.battery>0&&g.time>=s.acReadyAt){s.acReadyAt=g.time+FIRE.acCooldown;s.floorUntil[s.cameraFloor]=g.time+FIRE.acDuration;for(const a of [g.don,g.story.sasha])if(a?.f===s.cameraFloor&&!(a===g.story.sasha&&g.basement?.ally)){if(a===g.don)g.emit('donStunned',a);a.stunnedUntil=g.time+10;a.state='STUNNED';a.attack=0;}g.emit('floorAC',{f:s.cameraFloor,x:30,z:24},`Кондиционирование этажа ${s.cameraFloor+1}: 10 секунд.`);}
  // Server integrates only angular travel over time, never accepts a charge value.
  if(data.crank===false){s.crankAngle=null;return true;}
  if(data.crank===true&&Number.isFinite(data.angle)){

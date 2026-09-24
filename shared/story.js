@@ -21,7 +21,7 @@ export const CUTSCENE=[
  [55,'ДЭНИС','Я включил кондиционер в Хвощевой. Бузомби боятся его больше, чем огня.'],
  [60,'ДЭНИС','Перелезайте через окно. Там плотный оптоволоконный аплинк, который Саша протянул.']
 ];
-export const cutsceneLine=t=>CUTSCENE.findLast(line=>t>=line[0])||CUTSCENE[0];
+export const cutsceneLine=(t,ally=false)=>{const line=CUTSCENE.findLast(line=>t>=line[0])||CUTSCENE[0];return ally&&line[0]===30?[30,'САША ПАЯЛЬНИК','Помехи снова лезут в голову. Но своих я помню. Я с вами.']:line;};
 export const inDenis=p=>p.f===3&&p.x>69;
 export function initStory(g){g.story={stage:'collect',wires:[],startedAt:0,doorOpen:false,fields:[],flash:{status:'don'},sasha:null};}
 export function initAbilities(p){p.acReadyAt=0;p.cameraReadyAt=0;p.cameraMark=null;p.recheckUntil=0;}
@@ -41,7 +41,7 @@ export function storyNearby(g,p){
 export function storyInteract(g,p,a){
  const s=g.story;
  if(a.type==='wiring'){
-  if(g.count===10&&s.wires.length===4&&g.key){s.doorOpen=true;g.open[STORY.doorId]=true;s.stage='cinematic';s.startedAt=g.time;g.noises=[];let n=0;for(const q of Object.values(g.players)){Object.assign(q,{x:51.8+(n++%2)*1.4,z:7,f:3,down:false,hidden:null,transition:null,yaw:0,pitch:0,moving:false,flash:true});g.inputs[q.id]={};}g.emit('story',p,'Паяльная открыта. Начинается обновление.');}return true;
+  if(g.count===10&&s.wires.length===4&&g.key&&!Object.values(g.players).some(q=>q.connected!==false&&(q.f===-1||q.transition?.kind==='basementRope'))&&g.basement.stage!=='fall'){s.doorOpen=true;g.open[STORY.doorId]=true;s.stage='cinematic';s.startedAt=g.time;g.noises=[];let n=0;for(const q of Object.values(g.players)){Object.assign(q,{x:51.8+(n++%2)*1.4,z:7,f:3,down:false,hidden:null,transition:null,yaw:0,pitch:0,moving:false,flash:true});g.inputs[q.id]={};}g.emit('story',p,'Паяльная открыта. Начинается обновление.');}return true;
  }
  if(a.type==='rope'){
   const to=inDenis(p)?STORY.window:STORY.landing;p.transition={kind:'rope',from:3,to:3,fromX:p.x,fromZ:p.z,x:to.x,z:to.z,t:0,duration:STORY.ropeDuration};g.emit('rope',p,'Держитесь за оптоволоконный аплинк.');return true;
@@ -73,7 +73,7 @@ export function tickStory(g,dt){
  if(s.stage==='escape'){
   const active=Object.values(g.players).filter(p=>p.connected!==false);
   if(active.length&&active.every(p=>inDenis(p)&&!p.transition)){
-   s.stage='hunt';s.fields=[];s.sasha={...g.don,x:54,z:7.2,f:3,y:15,state:'PATROL',route:[],target:null,lastKnown:null,transition:null,stair:null,chaseTime:0,patrolGoal:null,attack:0};
+   s.stage='hunt';s.fields=[];if(!g.basement.ally)s.sasha={...g.don,x:54,z:7.2,f:3,y:15,state:'PATROL',route:[],target:null,lastKnown:null,transition:null,stair:null,chaseTime:0,patrolGoal:null,attack:0};
    Object.assign(g.don,{x:51,z:16.8,f:3,y:15,route:[],state:'PATROL',target:null,lastKnown:null,patrolGoal:null,transition:null,stair:null,chaseTime:0,attack:0});
    for(const p of Object.values(g.players)){if(!inDenis(p)){Object.assign(p,STORY.landing,{transition:null,down:false});}p.invulnerable=5;}
    g.emit('denis',STORY.denis,'ДЭНИС: Актуальная Математика на флешке Дона. Я смотрю камеры. V — кондиционер на 30 с, раз в 3 мин. B — снимок Дона, раз в 2 мин. Оглушите его и несите флешку сюда.');
