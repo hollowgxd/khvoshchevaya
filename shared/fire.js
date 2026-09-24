@@ -2,12 +2,11 @@ import {EXTERIOR} from './exterior.js';
 import {WORLD,distance,sight} from './world.js';
 
 export const FIRE={briefDuration:52,acCooldown:60,acDuration:10,heatRate:24,coolRate:16,extinguishGoal:10,patch:{f:2,x:56.2,z:16.8},window:{f:2,x:58.1,z:16.8},exit:{f:0,x:54,z:45.6},yard:{f:0,...EXTERIOR.exit},anchor:{f:0,...EXTERIOR.anchor},block:{f:0,...EXTERIOR.block}};
-const FIRE_LAYOUT=[
- {flames:[[33,45.6],[24,12],[9,33.6],[12,2.4],[48,16.8]],extinguishers:[[33,43.2],[24,9.6],[9,31.2],[9,2.4],[45,16.8]]},
- {flames:[[33,45.6],[24,12],[9,33.6],[42,19.2],[12,2.4]],extinguishers:[[33,43.2],[24,9.6],[9,31.2],[39,19.2],[12,4.8]]},
- {flames:[[24,12],[27,40.8],[12,2.4],[39,43.2],[3,21.6]],extinguishers:[[24,9.6],[24,40.8],[12,4.8],[39,40.8],[6,21.6]]},
- {flames:[[33,45.6],[9,33.6],[18,7.2],[42,19.2],[51,45.6]],extinguishers:[[33,43.2],[9,31.2],[15,7.2],[39,19.2],[51,43.2]]}
-];
+// Fire stations follow the new room circulation; the objectives and counts are unchanged.
+const FIRE_LAYOUT=Array.from({length:4},()=>({
+ flames:[[21,24],[39,24],[9,33.6],[27,42],[48,42]],
+ extinguishers:[[24,24],[36,24],[9,31.2],[30,42],[45,43.2]]
+}));
 export const FIRE_LINES=[
  [0,'ДЭНИС','Все внутрь! Запираю дверь. Обесточиваю замок — снаружи его не открыть.'],
  [6,'ЗА ДВЕРЬЮ','Саша и Дон ломятся в дверь. Засовы держат.'],

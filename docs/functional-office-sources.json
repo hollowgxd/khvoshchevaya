@@ -1,0 +1,315 @@
+[
+  {
+    "id": "industrial_microscope",
+    "source": "https://polyhaven.com/a/industrial_microscope",
+    "license": "CC0-1.0",
+    "authors": {
+      "Lukas Walzer": "All"
+    },
+    "sourceSha256": {
+      "industrial_microscope.gltf": "91151cd484cf8f991c822f53a48487b8fa0a228cd7ccf63fbba625e1d70abb2a",
+      "textures/industrial_microscope_nor_gl_1k.jpg": "ae31cce984a953bef60919c56bbc0b159cafeab96145f264937b6188e5b987ec",
+      "textures/industrial_microscope_diff_1k.jpg": "a870e4533ae2f24c217c0744097436e7914946ffbda88ee054d0ee5c03054973",
+      "textures/industrial_microscope_arm_1k.jpg": "01f0df732a82c90f552be5ba08ab7a58fdb62d63b2989fa7333f23e75322949e",
+      "industrial_microscope.bin": "a99e95a04673b96f7d6eb8cd68e204a76abde77c7dad3bcaea79e55219aeea40"
+    },
+    "runtime": {
+      "path": "public/models/horror/ph-industrial_microscope.glb",
+      "sha256": "cd70b363a98651a56616cc32f5578d20a56e9a784fd1bd8726e53a4f38bb6956",
+      "bytes": 2467440
+    },
+    "inventory": [
+      {
+        "name": "industrial_microscope_cable",
+        "vertices": 1645,
+        "dimensions": [
+          0.14964228868484497,
+          0.13424481451511383,
+          0.08899792283773422
+        ],
+        "materials": [
+          "industrial_microscope"
+        ]
+      },
+      {
+        "name": "industrial_microscope",
+        "vertices": 14068,
+        "dimensions": [
+          0.21453481912612915,
+          0.446599543094635,
+          0.460121750831604
+        ],
+        "materials": [
+          "industrial_microscope"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "drill_press_01",
+    "source": "https://polyhaven.com/a/drill_press_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "Viktor": "All"
+    },
+    "sourceSha256": {
+      "drill_press_01.gltf": "36f27d2d25c748b9d6a7ecbad1603435c23d2b08e66a33daf6ed70b06a9f6e93",
+      "textures/drill_press_01_nor_gl_1k.jpg": "2d835501d523e299d9503389465a4c528ce8442efafa26d38fba3c6abc44bee8",
+      "textures/drill_press_01_diff_1k.jpg": "bc0971499313e295fa25279a41c3f0891df644c1d09bdefee0c7bbe9407c5aaf",
+      "textures/drill_press_01_arm_1k.jpg": "fd35ad618059e8e253ca832828ad781850e93d98ce41fcab490648b62645065f",
+      "drill_press_01.bin": "3c786cf21c206d1edb7df970067421fa692bbc1a941b279cd21605c33057f9ad"
+    },
+    "runtime": {
+      "path": "public/models/horror/ph-drill_press_01.glb",
+      "sha256": "1a203b6a1990915004b69107e371b295b3d404a67ad3b342fe439cc7564460cc",
+      "bytes": 4069120
+    },
+    "inventory": [
+      {
+        "name": "drill_press_01",
+        "vertices": 25765,
+        "dimensions": [
+          0.2589966356754303,
+          0.5876541137695312,
+          0.7377346158027649
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_plate",
+        "vertices": 2046,
+        "dimensions": [
+          0.1908477544784546,
+          0.3434007465839386,
+          0.0928952619433403
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_catch",
+        "vertices": 526,
+        "dimensions": [
+          0.021755030378699303,
+          0.05327194184064865,
+          0.019474726170301437
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_lid",
+        "vertices": 3786,
+        "dimensions": [
+          0.20374304056167603,
+          0.5107694268226624,
+          0.07765192538499832
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_belt",
+        "vertices": 460,
+        "dimensions": [
+          0.08347047865390778,
+          0.41618451476097107,
+          0.009376764297485352
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_gear_b",
+        "vertices": 2516,
+        "dimensions": [
+          0.1093386858701706,
+          0.10903294384479523,
+          0.06408548355102539
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_gear_a",
+        "vertices": 3436,
+        "dimensions": [
+          0.1093386858701706,
+          0.10903294384479523,
+          0.06501176953315735
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_handle",
+        "vertices": 1097,
+        "dimensions": [
+          0.11075527966022491,
+          0.3636074960231781,
+          0.3160914480686188
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_button_a",
+        "vertices": 30,
+        "dimensions": [
+          0.0033282649237662554,
+          0.026707690209150314,
+          0.02670764923095703
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_limiter",
+        "vertices": 1890,
+        "dimensions": [
+          0.11194806545972824,
+          0.06791266798973083,
+          0.1555800437927246
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_bit",
+        "vertices": 4542,
+        "dimensions": [
+          0.0501551479101181,
+          0.0501551479101181,
+          0.13528113067150116
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_plug",
+        "vertices": 2631,
+        "dimensions": [
+          0.21061523258686066,
+          0.24819093942642212,
+          0.5496782660484314
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      },
+      {
+        "name": "drill_press_01_button_b",
+        "vertices": 30,
+        "dimensions": [
+          0.0033282649237662554,
+          0.026707690209150314,
+          0.02670764923095703
+        ],
+        "materials": [
+          "drill_press_01"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Camera_01",
+    "source": "https://polyhaven.com/a/Camera_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rajil Jose Macatangay": "All"
+    },
+    "sourceSha256": {
+      "Camera_01.gltf": "9c5ca3104579c84ffcebdee5c6e5e09821fe8d4a5cd9ce95ed32d81507450ee3",
+      "textures/Camera_01_lens_body_arm_1k.jpg": "6fef8a44334428a8f095315fa8043678994abcc671473cf43f7ca63ec10eb98f",
+      "textures/Camera_01_body_diff_1k.jpg": "89b77ec525e933f9f2702e2ccb0c8ba32ecef31dac241bc034e3eddc9481f4f7",
+      "textures/Camera_01_strap_arm_1k.jpg": "17beca6e0542a1a28146b52cff06aad2e404541359e452deca83b74d01505c50",
+      "textures/Camera_01_lens_body_nor_gl_1k.jpg": "3d5e695a57ce38f0e35558f43f30497fff2f8cc844c903c95462d105b58cb333",
+      "Camera_01.bin": "d3d2c78458a4823bc9821c2ba3994c95d15b044c7a1444ba089b163f74c3fcf2",
+      "textures/Camera_01_lens_body_diff_1k.jpg": "aafa05c5b106b960b21547ef9d4662083dfc7138261cbab1f10e143afe046b68",
+      "textures/Camera_01_body_nor_gl_1k.jpg": "c7ec0d96ae9b5f16559069f1a4c9a006f3ec1d49a7707269a280fe23786db144",
+      "textures/Camera_01_body_arm_1k.jpg": "a3b1928d258fdb23687fb005a3d764b008475abb13b47a2bb87ed81200274635",
+      "textures/Camera_01_strap_diff_1k.jpg": "3d4c9cb463b330b7ea4fc713f6dc90a0c5e6d9d3ba707b6921fe0a2d1f9ab146",
+      "textures/Camera_01_strap_nor_gl_1k.jpg": "5d4d99d5b1640d5a4d3c2227c264c232279773b5c92e4a6c50d2f34217880202"
+    },
+    "runtime": {
+      "path": "public/models/horror/ph-Camera_01.glb",
+      "sha256": "24397e156fcdb4421e36e708e7d6c474df88ed1ed265c5143a0d9ee1b3c2a6f9",
+      "bytes": 2446192
+    },
+    "inventory": [
+      {
+        "name": "Camera_01_strap",
+        "vertices": 3628,
+        "dimensions": [
+          0.21390153467655182,
+          0.26282382011413574,
+          0.05780783295631409
+        ],
+        "materials": [
+          "Camera_01_strap"
+        ]
+      },
+      {
+        "name": "Camera_01",
+        "vertices": 17719,
+        "dimensions": [
+          0.14734002947807312,
+          0.08883751928806305,
+          0.07756741344928741
+        ],
+        "materials": [
+          "Camera_01_lens_body",
+          "Camera_01_lens",
+          "Camera_01_body",
+          "Camera_01_strap"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cardboard_box_01",
+    "source": "https://polyhaven.com/a/cardboard_box_01",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rahul Chaudhary": "All"
+    },
+    "sourceSha256": {
+      "cardboard_box_01.gltf": "6038bcc5bba5a08a5f6643a265977e37e3d14553e62981e144c33a89f10b78e1",
+      "textures/cardboard_box_01_arm_1k.jpg": "5db63828d0f904c6a8d9c83afc912260b2a27261c15a28d06360519384574d2b",
+      "cardboard_box_01.bin": "7212d43b4cb56459e46d31ab34dc7c310fcfbe170f4a588416dea07ae5628a4b",
+      "textures/cardboard_box_01_diff_1k.jpg": "122c7ba8c5935e289804a730b480677a4bffdf74a45c91970cba682df92e171c",
+      "textures/cardboard_box_01_nor_gl_1k.jpg": "d2d1f529a851966b65411b5094510dd9eba03cd5c0a89921f79325c377a8e8eb"
+    },
+    "runtime": {
+      "path": "public/models/horror/ph-cardboard_box_01.glb",
+      "sha256": "e8044b1a6235975692f8fcf470cfa87988ca2b210af492e32f3cf35e1d89f61e",
+      "bytes": 2167384
+    },
+    "inventory": [
+      {
+        "name": "cardboard_box_01",
+        "vertices": 8757,
+        "dimensions": [
+          0.38702359795570374,
+          0.5158704519271851,
+          0.3417995572090149
+        ],
+        "materials": [
+          "cardboard_box_01"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,198 @@
+{
+  "props": 139,
+  "expected": 139,
+  "models": [
+    "ph-cardboard_box_01",
+    "ph-worn_metal_rack",
+    "ph-SchoolChair_01",
+    "ph-drill_press_01",
+    "ph-power_box_01",
+    "ph-metal_office_desk",
+    "ph-industrial_microscope",
+    "ph-television_02",
+    "ph-portable_welding_cart",
+    "ph-classic_laptop",
+    "ph-drawer_cabinet",
+    "ph-painted_wooden_bench",
+    "ph-wooden_crate_01",
+    "ph-potted_plant_01",
+    "ph-sofa_03",
+    "ph-Camera_01",
+    "sasha-body",
+    "denis",
+    "tablet",
+    "don-rigged"
+  ],
+  "fallback": [],
+  "rooms": [
+    [
+      {
+        "name": "\u041f\u0420\u0418\u0401\u041c\u041a\u0410 / \u0421\u041a\u041b\u0410\u0414",
+        "x": 4,
+        "z": 7
+      },
+      {
+        "name": "\u041f\u0420\u041e\u0418\u0417\u0412\u041e\u0414\u0421\u0422\u0412\u041e / \u041e\u0422\u041a",
+        "x": 16,
+        "z": 7
+      },
+      {
+        "name": "\u0423\u041f\u0410\u041a\u041e\u0412\u041a\u0410",
+        "x": 9,
+        "z": 13
+      },
+      {
+        "name": "\u041a\u041e\u041c\u041f\u041b\u0415\u041a\u0422\u0423\u042e\u0429\u0418\u0415",
+        "x": 16,
+        "z": 13
+      }
+    ],
+    [
+      {
+        "name": "\u0411\u0423\u0425\u0413\u0410\u041b\u0422\u0415\u0420\u0418\u042f",
+        "x": 4,
+        "z": 7
+      },
+      {
+        "name": "\u041f\u0415\u0420\u0415\u0413\u041e\u0412\u041e\u0420\u041d\u0410\u042f",
+        "x": 16,
+        "z": 7
+      },
+      {
+        "name": "\u0410\u0420\u0425\u0418\u0412 / \u0414\u041e\u0413\u041e\u0412\u041e\u0420\u042b",
+        "x": 9,
+        "z": 13
+      },
+      {
+        "name": "\u041f\u0420\u0418\u0401\u041c\u041d\u0410\u042f / \u041c\u0415\u0420\u0427",
+        "x": 16,
+        "z": 13
+      }
+    ],
+    [
+      {
+        "name": "\u0420\u0410\u0417\u0420\u0410\u0411\u041e\u0422\u041a\u0410",
+        "x": 4,
+        "z": 7
+      },
+      {
+        "name": "\u0421\u0415\u0420\u0412\u0415\u0420\u041d\u0410\u042f",
+        "x": 16,
+        "z": 7
+      },
+      {
+        "name": "\u041b\u0410\u0411\u041e\u0420\u0410\u0422\u041e\u0420\u0418\u042f",
+        "x": 9,
+        "z": 13
+      },
+      {
+        "name": "\u0422\u0415\u0421\u0422\u0418\u0420\u041e\u0412\u0410\u041d\u0418\u0415",
+        "x": 16,
+        "z": 13
+      }
+    ],
+    [
+      {
+        "name": "\u0424\u041e\u0422\u041e\u0421\u0422\u0423\u0414\u0418\u042f",
+        "x": 4,
+        "z": 7
+      },
+      {
+        "name": "\u041f\u0410\u042f\u041b\u042c\u041d\u0410\u042f / \u0421\u0410\u0428\u0410",
+        "x": 15,
+        "z": 6
+      },
+      {
+        "name": "\u0420\u0415\u041a\u0412\u0418\u0417\u0418\u0422 / \u0410\u0420\u0425\u0418\u0412",
+        "x": 9,
+        "z": 13
+      },
+      {
+        "name": "\u0411\u0423\u0417\u041e\u0412\u0410\u042f",
+        "x": 16,
+        "z": 13
+      }
+    ]
+  ],
+  "grille": {
+    "hidden": "hide-0-2-7",
+    "closed": 0,
+    "slit": 100,
+    "above": 0.8025810306431396,
+    "side": 0.699999988079071,
+    "below": 0.7667701731295012
+  },
+  "errors": [],
+  "unitTests": {
+    "passed": 72,
+    "failed": 0
+  },
+  "productionBuild": "passed",
+  "lighting": {
+    "metrics": [
+      {
+        "f": 0,
+        "lit": 9871559,
+        "dark": 3276642,
+        "flash": false,
+        "materials": 64
+      },
+      {
+        "f": 1,
+        "lit": 10594816,
+        "dark": 3323380,
+        "flash": false,
+        "materials": 60
+      },
+      {
+        "f": 2,
+        "lit": 7699454,
+        "dark": 2865000,
+        "flash": false,
+        "materials": 68
+      },
+      {
+        "f": 3,
+        "lit": 7081889,
+        "dark": 2167758,
+        "flash": false,
+        "materials": 81
+      }
+    ],
+    "emergency": {
+      "power": 0.72,
+      "doorBaked": false,
+      "lights": 6
+    },
+    "errors": []
+  },
+  "sourceBase": "66c8e25eb005af31bfff7d6d7bb3583272016772",
+  "regression": {
+    "ok": true,
+    "audio": {
+      "ready": 4,
+      "time": 96.716554
+    },
+    "metrics": {
+      "drawCalls": 40,
+      "triangles": 7572,
+      "textures": 177
+    },
+    "checks": [
+      "render",
+      "pointer-lock",
+      "movement",
+      "map",
+      "elevator",
+      "audio",
+      "10 fragments",
+      "collapse",
+      "act-two entry",
+      "3-browser lobby and shared start without refresh",
+      "remote flashlight",
+      "shirt colors and nickname panels",
+      "local player shadow caster"
+    ],
+    "errors": []
+  }
+}

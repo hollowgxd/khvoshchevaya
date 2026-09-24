@@ -1,3 +1,5 @@
+import {buildHideLocker} from './hide-locker.js';
+import {functionalProp} from './functional-props.js';
 import {installColleague,animateColleague} from './horror-assets.js';
 import {rescuePosition} from '../shared/exterior.js';
 import {furnishingDetails} from './furnishing-details.js';
@@ -14,7 +16,7 @@ import {equipmentProp} from './equipment-props.js';
 import {officeSpecs,installOfficeProp} from './office-assets.js';
 import {replaceProp} from './horror-assets.js';
 import {WORLD,CELL,CELL_X,SIZE,FLOOR_HEIGHT,POSTER_ASSETS,FLOOR_NAMES,STAIR_HALF_WIDTH,STAIR_LANE_OFFSET,STAIR_LANDING_DEPTH,LIFT_HALF_SIZE,stairBounds,stairEndpoints} from '../shared/world.js';
-const palettes=[{wall:0x777a68,floor:0x827561,accent:0xb2b785},{wall:0x647577,floor:0x5d7985,accent:0x9db7b6},{wall:0x717252,floor:0x788363,accent:0xb1b67b},{wall:0x40575b,floor:0x84666b,accent:0x87b8ab}];
+const palettes=[{wall:0x777a68,floor:0x88877e,accent:0xb2b785},{wall:0x647577,floor:0x908e86,accent:0x9db7b6},{wall:0x717252,floor:0x838783,accent:0xb1b67b},{wall:0x40575b,floor:0x88847d,accent:0x87b8ab}];
 // Fixed lighting states: identical on every client and in the offline bake.
 const ceilingStyles=[
  {color:0xd4d5ac,power:52,off:'4,4',dim:'16,16'},
@@ -76,8 +78,17 @@ export class View{
    this.doors.set(d.id,buildDoor(this,g,d,pal.wall));
   }
   for(const h of WORLD.hides.filter(p=>p.f===f)){
-   const box=new THREE.Group();box.position.set(h.x,0,h.z);g.add(box);this.box(box,0,1.25,.6,1.55,2.5,.08,0x33423c);this.box(box,-.75,1.25,0,.1,2.5,1.2,0x3c5148);this.box(box,.75,1.25,0,.1,2.5,1.2,0x3c5148);this.box(box,0,2.5,0,1.6,.1,1.2,0x3c5148);this.box(box,-.52,1.25,-.55,.4,2.5,.08,0x4b6558);
-   const label=this.text(h.kind==='кабинка'?'WC':'ТИХИЙ РЕЖИМ',1,.32,'#59745d','#c2d0b7');label.position.set(0,2.25,-.62);label.rotation.y=Math.PI;box.add(label);this.hides.set(h.id,box);
+   this.hides.set(h.id,buildHideLocker(this,g,h));
+  }
+  for(const room of WORLD.rooms[f]){
+   const label=this.text(room.name,2.1,.35,'#a5a497','#29312d');label.position.set(room.x*CELL_X,2.65,room.z*CELL);label.rotation.y=Math.PI;g.add(label);for(const side of [-.7,.7])this.box(g,room.x*CELL_X+side,3.12,room.z*CELL,.018,.60,.018,0x565951);
+  }
+  if(f===3){
+   const roof=new THREE.Group();roof.name='attic-roof';roof.userData.skipLightmap=true;g.add(roof);
+   // Shallow sloped eaves and continuous timber trusses preserve walkable headroom.
+   for(const side of [-1,1]){const slope=this.box(roof,side<0?7.5:52.5,3.05,24,12,.10,44,0x49473e,false,'wood');slope.rotation.z=-side*.10;}
+   for(const z of [5,15,33,43]){this.box(roof,30,3.30,z,56,.17,.19,0x575142,false,'wood');for(const x of [9,30,51])this.box(roof,x,3.45,z,.16,.5,.2,0x484236,false,'wood');}
+   this.mergeStatic(roof);
   }
   if(f<3)for(const stair of WORLD.stairs.filter(p=>p.f===f))this.buildStairFlight(stair,f);
   // Door panels are created here (userData.dynamic keeps them out of the static
@@ -195,7 +206,7 @@ export class View{
  }
  mergeStatic(g){const batches=new Map(),remove=[];g.updateMatrixWorld(true);for(const child of g.children){if(child.isMesh&&child.userData.box&&!child.userData.dynamic){const geo=child.geometry.clone();child.updateMatrix();geo.applyMatrix4(child.matrix);const list=batches.get(child.material)||[];list.push(geo);batches.set(child.material,list);remove.push(child);if(child.geometry!==this.unit)child.geometry.dispose();}}for(const child of remove)g.remove(child);for(const [mat,geos] of batches){const geo=mergeGeometries(geos);for(const old of geos)old.dispose();const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mat.emissive.getHex()===0;mesh.receiveShadow=true;g.add(mesh);}}
  prop(group,p){
-  if(equipmentProp(this,group,p))return;
+  if(functionalProp(this,group,p)||equipmentProp(this,group,p))return;
   const specs=officeSpecs(p.kind,p);
   if(!specs){this.legacyProp(group,p);return;}
   const fallback=new THREE.Group();fallback.name='fallback-'+p.kind;fallback.userData.skipLightmap=true;group.add(fallback);this.legacyProp(fallback,p,true);
@@ -257,10 +268,12 @@ export class View{
   else if(p){
    let x=p.x,z=p.z,y=(p.y??p.f*FLOOR_HEIGHT)+(p.down?.38:p.hidden?.95:p.crawl?.64:1.65);
    if(p.transition){const tr=p.transition,a=Math.min(tr.t/tr.duration,1),ease=a*a*(3-2*a);y=THREE.MathUtils.lerp(tr.from*5,tr.to*5,ease)+1.65;x=THREE.MathUtils.lerp(tr.fromX,tr.x,ease);z=THREE.MathUtils.lerp(tr.fromZ,tr.z,ease);}
+   if(p.hidden){const h=WORLD.hides.find(h=>h.id===p.hidden);if(h){x=h.x;z=h.z+.12;y=p.f*FLOOR_HEIGHT+.94;}}
    if(p.moving&&!p.hidden&&!p.crawl&&!p.transition)y+=Math.sin(t*(p.sprinting?16:9))*(p.sprinting?.035:.018);
-   const a=1-Math.exp(-dt*22);this.camera.position.lerp(new THREE.Vector3(x,y,z),this.camera.position.distanceTo(new THREE.Vector3(x,y,z))>8?1:a);
-   this.camera.rotation.set(p.pitch||0,p.yaw||0,0);this.camera.fov=THREE.MathUtils.lerp(this.camera.fov,p.sprinting?82:76,dt*5);this.camera.updateProjectionMatrix();
+   const a=1-Math.exp(-dt*22);this.camera.position.lerp(new THREE.Vector3(x,y,z),p.hidden||this.camera.position.distanceTo(new THREE.Vector3(x,y,z))>8?1:a);
+   this.camera.rotation.set(p.hidden?THREE.MathUtils.clamp(p.pitch||0,-.28,.28):p.pitch||0,p.hidden?THREE.MathUtils.clamp(Math.atan2(Math.sin(p.yaw||0),Math.cos(p.yaw||0)),-.65,.65):p.yaw||0,0);this.camera.fov=THREE.MathUtils.lerp(this.camera.fov,p.sprinting?82:76,dt*5);this.camera.updateProjectionMatrix();
   }
+  for(const [id,root] of this.hides){const occupied=Object.values(s?.players||{}).some(q=>q.hidden===id);root.userData.door.rotation.y=occupied?0:-1.15;}
   this.flash.position.set(.22,-.12,-.08).applyQuaternion(this.camera.quaternion).add(this.camera.position);const forward=new THREE.Vector3(0,0,-1).applyQuaternion(this.camera.quaternion);this.flash.target.position.copy(this.camera.position).add(forward.multiplyScalar(11));this.flash.visible=menu||!!p?.flash;this.flash.intensity=44.8*(.7+.3*Math.min(1,(p?.battery??100)/20));this.localLight.position.copy(this.camera.position);this.localLight.intensity=.35;
   if(s){if(s.liftBroken&&!this.failureSet){this.failureSet=true;for(const sign of this.liftSigns){const old=sign.material;sign.material=this.text('ОБРЫВ КАБЕЛЯ\nТОЛЬКО ЛЕСТНИЦЫ',1.8,.6,'#281d14','#db9d60').material;old.map.dispose();old.dispose();}for(const group of this.groups){this.box(group,23.6,2,25,.035,2,.035,0x101b17);this.box(group,24.5,2.4,25,.035,1.3,.035,0x18221c);}}for(const [id,door] of this.doors){const target=s.open[id]?Math.PI/2:0;door.rotation.y=THREE.MathUtils.lerp(door.rotation.y,target,1-Math.exp(-dt*7));}
    if(this.liftCabin){this.liftCabin.position.y=s.lift.y??s.lift.floor*FLOOR_HEIGHT;this.liftCabin.visible=!s.liftBroken||s.lift.moving;}for(const {mesh,f,side} of this.liftDoors){const closed=s.liftBroken||s.lift.moving||s.lift.floor!==f;const el=WORLD.elevators[f];mesh.position.x=THREE.MathUtils.lerp(mesh.position.x,el.x+side*(closed?1.12:2.22),Math.min(1,dt*5));mesh.scale.x=closed?2.2:.08;}

@@ -57,7 +57,7 @@ export class Game{
   if(a.type==='fragment'){a.item.taken=true;this.count++;this.emit('fragment',a.item,`Талмуд: ${this.count} / 10`);this.noise(p,8);if(this.count===9){this.liftBroken=true;this.emit('collapse',p,'ЛИФТ УНИЧТОЖЕН. Теперь только лестницы.');this.noise(p,60,4,'metal');}if(this.count===10)this.emit('finalReady',p,'Математика найдена. Паяльная — на четвёртом.');}
   if(a.type==='key'){this.key=true;this.emit('key',p,'Ключ-карта Саши найдена. Доступ: паяльная.');}
   if(a.type==='hide'){
-   p.hidden=a.item.id;p.x=a.item.x;p.z=a.item.z;
+   p.hidden=a.item.id;p.x=a.item.x;p.z=a.item.z;p.yaw=0;p.pitch=0;
    for(const d of [this.don,this.story.sasha]){if(!d||d.target!==p.id||d.state!=='CHASE')continue;if(a.item.kind==='кабинка'){d.target=null;d.lastKnown=clone(a.item);d.state='SEARCH';d.until=this.time+4;d.route=[];d.seenHide=null;d.attack=0;}else if(sight(d,p,this.open)){d.seenHide={id:p.hidden,pid:p.id,until:this.time+14};d.lastKnown=clone(p);d.state='HIDE';d.until=this.time+3;}}
   }
   if(a.type==='unhide'){const h=WORLD.hides.find(q=>q.id===p.hidden);p.hidden=null;if(h){p.x=h.x;p.z=h.z-.9;}else p.x+=.65;}
