@@ -1,3 +1,4 @@
+import {SASHA_CLIPS,sashaAnimation} from './sasha-animation.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
@@ -23,23 +24,15 @@ function agedMaterial(color,metal=false){return new THREE.MeshStandardMaterial({
 
 export function installStoryActors(view){
  const {sasha,denis}=view.storyView;
- const sashaReady=fittedAsset('sasha-body',[1.24,2.32,.64],Math.PI).then(asset=>{
-  const shell=new THREE.Group();shell.name='sasha-welding-rig';shell.add(asset.root);
-  const steel=agedMaterial(0x404c46,true),black=agedMaterial(0x101716),leather=agedMaterial(0x3b3328),brass=agedMaterial(0x857556,true);
-  const mask=new THREE.Group();mask.position.set(0,2.13,-.025);shell.add(mask);
-  const outline=new THREE.Shape();outline.moveTo(-.30,.30);outline.lineTo(.30,.30);outline.lineTo(.29,-.18);outline.lineTo(.19,-.37);outline.lineTo(-.19,-.37);outline.lineTo(-.29,-.18);outline.closePath();
-  const shield=part(mask,new THREE.ExtrudeGeometry(outline,{depth:.29,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.025}),steel,0,0,-.36);
-  box(mask,black,0,.06,-.394,.40,.145,.035);const glass=agedMaterial(0x1b4039,true);glass.emissive=new THREE.Color(0x164b3d);glass.emissiveIntensity=.35;box(mask,glass,0,.06,-.415,.32,.088,.01);
-  for(const x of [-.235,.235])for(const y of [-.23,.23])part(mask,new THREE.SphereGeometry(.023,8,6),brass,x,y,-.39);
-  for(let i=0;i<7;i++)box(mask,black,-.15+i*.05,-.20,-.394,.018,.08,.014);
-  const apron=new THREE.Shape();apron.moveTo(-.27,1.61);apron.lineTo(.27,1.61);apron.lineTo(.42,.51);apron.lineTo(.19,.47);apron.lineTo(.02,.61);apron.lineTo(-.05,.47);apron.lineTo(-.42,.52);apron.closePath();
-  part(shell,new THREE.ExtrudeGeometry(apron,{depth:.035,bevelEnabled:false}),leather,0,0,-.34);
-  for(const x of [-.24,.24]){box(shell,leather,x,1.78,-.20,.065,.40,.36);box(shell,brass,x,1.61,-.38,.065,.06,.025);}
-  box(shell,black,0,1.28,-.377,.37,.23,.025);box(shell,brass,.22,1.26,-.40,.035,.32,.035);
-  for(let i=0;i<8;i++)box(shell,black,-.30+i*.078,.64+(i%3)*.07,-.382,.025,.15,.01);
-  const bones=[];asset.model.traverse(o=>{if(o.isBone&&/^(thigh|upper_arm)/.test(o.name))bones.push({bone:o,rest:o.quaternion.clone(),side:/L$/.test(o.name)?1:-1,arm:o.name.startsWith('upper_arm')});});
-  sasha.rig.visible=false;sasha.mesh.add(shell);sasha.art={shell,bones,mask,last:null,stride:0};sasha.mesh.userData.asset='sasha-body';return shell;
- }).catch(error=>{sasha.mesh.userData.assetError=String(error);console.warn('Sasha asset fallback:',error);});
+ const sashaReady=fittedAsset('sasha-rigged',[1.3,2.32,.7],Math.PI,{uniform:true,preserveMaterials:true}).then(asset=>{
+  const shell=new THREE.Group();shell.name='sasha-reference-rig';shell.add(asset.root);
+  const bones=[],meshes=[];asset.model.traverse(o=>{if(o.isBone)bones.push(o);if(o.isSkinnedMesh){if(!o.geometry.attributes.skinWeight)throw Error('Sasha skin weights missing');meshes.push(o);o.frustumCulled=false;}});
+  if(bones.length<20||!meshes.length)throw Error('Sasha deformation rig missing');
+  const mixer=new THREE.AnimationMixer(asset.model),actions={};for(const name of SASHA_CLIPS){const clip=asset.clips.find(c=>c.name===name);if(!clip)throw Error(`Sasha clip missing: ${name}`);actions[name]=mixer.clipAction(clip);}
+  actions.Idle.play();mixer.update(0);sasha.rig.visible=false;sasha.mesh.add(shell);shell.updateMatrixWorld(true);
+  const contacts=[];for(const mesh of meshes){const joints=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight,indices=[];for(let i=0;i<joints.count;i++){for(let j=0;j<4;j++){if(weights.getComponent(i,j)>.5&&/ankle/i.test(mesh.skeleton.bones[joints.getComponent(i,j)]?.name)){indices.push(i);break;}}}const step=Math.max(1,Math.ceil(indices.length/48));if(indices.length)contacts.push({mesh,indices:indices.filter((_,i)=>i%step===0)});}
+  sasha.art={...asset,shell,bones,meshes,mixer,actions,contacts,current:'Idle',last:null,lastTime:null,motionUntil:0};sasha.mesh.userData.asset='sasha-volumetric-reference';return shell;
+ }).catch(error=>{sasha.mesh.userData.assetError=String(error);throw error;});
  const denisReady=fittedAsset('denis',[.62,1.88,.55],Math.PI).then(async asset=>{
   const shell=new THREE.Group();shell.name='denis-devops-rig';shell.add(asset.root);
   const dark=agedMaterial(0x182b29),metal=agedMaterial(0x6e7f76,true);
@@ -82,12 +75,19 @@ export function installStoryActors(view){
  }).catch(error=>{denis.mesh.userData.assetError=String(error);console.warn('Denis asset fallback:',error);});
  return Promise.all([sashaReady,denisReady]);
 }
-export function animateStoryAssets(storyView,a,t,stunned){
+export function animateStoryAssets(storyView,a,t,stunned,s){
  const art=storyView.sasha.art;
- if(art){const distance=art.last&&a?Math.hypot(a.x-art.last.x,a.z-art.last.z):0;if(a)art.last={x:a.x,z:a.z};const moving=!stunned&&distance>.00001&&distance<2;if(moving)art.stride+=distance*4.2;
-  const dt=Math.min(.1,Math.max(0,t-(art.lastTime??t)));art.lastTime=t;art.motion=THREE.MathUtils.lerp(art.motion||0,moving?1:0,Math.min(1,dt*8));
-  for(const q of art.bones){q.bone.quaternion.copy(q.rest);q.bone.rotateX(Math.sin(art.stride)*q.side*(q.arm?-.16:.32)*art.motion);}
-  art.mask.rotation.z=Math.sin(t*.8)*.015;
+ if(art){
+  const dt=art.lastTime===null?0:Math.min(.1,Math.max(0,t-art.lastTime));art.lastTime=t;
+  const distance=art.last&&a?Math.hypot(a.x-art.last.x,a.z-art.last.z):0;if(a)art.last={x:a.x,z:a.z};else art.last=null;
+  if(!stunned&&distance>.00001&&distance<2)art.motionUntil=t+.12;
+  const b=s?.basement,desired=sashaAnimation({stage:s?.story?.stage,elapsed:(s?.time||0)-(s?.story?.startedAt||0),actor:a,ally:!!b?.ally,revive:b?.revive||0,cooling:b?.acReadyAt>(s?.time||0)+50,moving:t<art.motionUntil,time:s?.time||0});
+  if(art.current!==desired){art.actions[art.current].fadeOut(.16);art.actions[desired].reset().fadeIn(.16).play();art.current=desired;}
+  art.mixer.update(dt);
+  // Bounded sole samples preserve floor contact across blends, without full mesh CPU skinning.
+  art.shell.updateMatrixWorld(true);const inverse=art.shell.matrixWorld.clone().invert(),v=new THREE.Vector3();let low=Infinity;
+  for(const {mesh,indices} of art.contacts){mesh.skeleton.update();for(const i of indices){mesh.getVertexPosition(i,v);v.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);low=Math.min(low,v.y);}}
+  if(Number.isFinite(low))art.root.position.y-=low;
  }
  const denis=storyView.denis.art;if(denis){const dt=denis.lastTime===null?0:Math.min(.1,Math.max(0,t-denis.lastTime));denis.lastTime=t;denis.mixer.update(dt);}
 }
