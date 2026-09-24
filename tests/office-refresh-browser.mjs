@@ -22,9 +22,9 @@ try{
   const camera=new T.PerspectiveCamera(44,800/700,.03,100);camera.position.set(-2,2.1,-3.5);camera.lookAt(0,1,0);
   document.querySelectorAll('#app > :not(#viewport),body > :not(#app):not(script)').forEach(e=>e.style.display='none');
   window.showroom={scene,camera,props,T,current:null};
-  return {props:props.length,kinds:[...new Set(WORLD.props.map(p=>p.kind))],floorPattern:v.surfaces.get('floor').pbrSource??'uniform',errors:[]};
+  return {props:props.length,kinds:[...new Set(WORLD.props.map(p=>p.kind))],floorPattern:v.surfaces.get('floor').pbrSource??'worn-concrete',errors:[]};
  });
- for(const name of ['office-desk','equipment-rack','office-locker','equipment-printer','equipment-basin','office-sofa']){
+ for(const name of ['equipment-accountdesk','equipment-rack','office-locker','equipment-printer','equipment-basin','office-sofa']){
   await page.evaluate(name=>{const s=window.showroom;if(s.current)s.scene.remove(s.current);const prop=s.props.find(o=>o.name===name).clone(true);prop.position.set(0,0,0);prop.rotation.set(0,0,0);s.scene.add(prop);s.current=prop;window.draw(s.scene,s.camera);},name);
   await page.screenshot({path:`test-results/office-refresh/${name}.png`,timeout:60000});
  }

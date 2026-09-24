@@ -6,7 +6,7 @@ const SIZE=512;
 const settings={
  concrete:{tile:2.2,roughness:.96,metalness:0,bump:.004},
  asphalt:{tile:3,roughness:.95,metalness:0,bump:.004},
- floor:{tile:3,roughness:.88,metalness:0,bump:.004},
+ floor:{tile:5.5,roughness:.94,metalness:0,bump:.009},
  wall:{tile:3,roughness:.97,metalness:0,bump:.006},
  ceiling:{tile:1.2,roughness:1,metalness:0,bump:.008},
  metal:{tile:1.4,roughness:.62,metalness:.35,bump:.003},
@@ -86,7 +86,7 @@ export class Surfaces{
   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
    const u=x/SIZE,v=y/SIZE,large=noise(grids[0],u,v),medium=noise(grids[1],u,v),fine=noise(grids[2],u,v),grain=rand();
    let shade=221+(large-.5)*30+(medium-.5)*15+(grain-.5)*8,relief=128+(fine-.5)*25;
-   if(kind==='floor'){shade=232+(medium-.5)*5+(grain-.5)*3;relief=128+(fine-.5)*6;}
+   if(kind==='floor'){shade=190+(large-.5)*64+(medium-.5)*30+(fine-.5)*14+(grain-.5)*15;relief=128+(fine-.5)*22+(grain<.035?-35:0);}
    if(kind==='wall'){shade-=Math.max(0,.45-large)*130;relief+=(grain-.5)*28;}
    if(kind==='ceiling'){const edge=Math.min(x,y,SIZE-1-x,SIZE-1-y);shade-=edge<3?65:edge<8?18:0;shade-=Math.max(0,.45-large)*170;relief+=grain<.025?-65:0;}
    if(kind==='metal'){shade+=(noise(grids[1],u,.5)-.5)*15;relief+=(grain-.5)*10;}
@@ -96,9 +96,20 @@ export class Surfaces{
   c.putImageData(pixels,0,0);h.putImageData(heights,0,0);
   // Wrap each mark across tile boundaries to avoid visible texture seams.
   const mark=draw=>{for(const dx of [-SIZE,0,SIZE])for(const dy of [-SIZE,0,SIZE]){c.save();h.save();c.translate(dx,dy);h.translate(dx,dy);draw();c.restore();h.restore();}};
-  if(['metal','wood','plastic'].includes(kind))for(let i=0;i<(kind==='floor'?95:55);i++){
+  if(['floor','metal','wood','plastic'].includes(kind))for(let i=0;i<(kind==='floor'?95:55);i++){
    const x=rand()*SIZE,y=rand()*SIZE,length=5+rand()*(kind==='floor'?70:40),angle=kind==='wood'?Math.PI/2+(rand()-.5)*.15:rand()*Math.PI;
    mark(()=>{for(const [ctx,stroke] of [[c,`rgba(45,43,36,${kind==='floor'?.12:.18})`],[h,'rgba(35,35,35,.45)']]){ctx.strokeStyle=stroke;ctx.lineWidth=kind==='floor'?1.5: .7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(angle)*length,y+Math.sin(angle)*length);ctx.stroke();}});
+  }
+  if(kind==='floor'){
+   // Irregular oil/damp halos and dragged cleaning streaks; no tile outlines.
+   for(let i=0;i<19;i++){
+    const x=rand()*SIZE,y=rand()*SIZE,radius=15+rand()*75;
+    mark(()=>{c.save();c.translate(x,y);c.rotate(rand()*Math.PI);c.scale(1,.35+rand()*.7);const stain=c.createRadialGradient(0,0,radius*.14,0,0,radius);stain.addColorStop(0,'rgba(44,42,34,.23)');stain.addColorStop(.7,'rgba(69,60,45,.10)');stain.addColorStop(1,'rgba(69,60,45,0)');c.fillStyle=stain;c.fillRect(-radius,-radius,radius*2,radius*2);c.restore();});
+   }
+   for(let i=0;i<9;i++){
+    const x=rand()*SIZE,y=rand()*SIZE;
+    mark(()=>{c.strokeStyle='rgba(50,48,42,.18)';c.lineWidth=.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+12,y+9);c.lineTo(x+23,y+7);c.lineTo(x+38,y+21);c.stroke();});
+   }
   }
   if(kind==='wall')for(let i=0;i<12;i++){
    const x=rand()*SIZE,y=rand()*SIZE,length=18+rand()*95,width=1+rand()*3;
@@ -118,7 +129,7 @@ export class Surfaces{
    if(kind==='metal'){material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb = diffuseColor.rgb * .72 + vec3(.038, .043, .040);');};material.customProgramCacheKey=()=> 'painted-steel-v1';}
    return material;
   }
-  if(kind==='floor')return new THREE.MeshStandardMaterial({color,map:surface.map,roughness:.82,bumpMap:surface.bumpMap,bumpScale:.001});
+  if(kind==='floor')return varySurface(new THREE.MeshStandardMaterial({color,map:surface.map,roughnessMap:surface.roughnessMap,roughness:.96,bumpMap:surface.bumpMap,bumpScale:.009}),kind);
   return varySurface(new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(1.2),map:surface.map,roughnessMap:surface.roughnessMap,bumpMap:surface.bumpMap,bumpScale:surface.bump,roughness:surface.roughness,metalness:surface.metalness}),kind);
  }
  geometry(unit,kind,x,y,z,w,h,d){
