@@ -1,0 +1,20 @@
+{
+  "vending": {
+    "title": "Drinks vending machine (Office Lobby and Building Facilities)",
+    "author": "3DAssets.dev",
+    "source": "https://3dassets.dev/assets/office-lobby-and-facilities-vending-machine-drink-a914f649",
+    "download": "https://cdn.3dassets.dev/assets/26220/v1/model.glb",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "public/models/horror/energy-vending.glb",
+    "sha256": "f3a3c7282cedac8c40672fe705bab5a49797dcedda0dc5e412751ec9c2bdb816",
+    "meshes": 6,
+    "materials": 4,
+    "externalResources": false,
+    "adaptation": "Runtime scale, energy branding and 60-second interaction; no external decoder required."
+  },
+  "basement": {
+    "authored": "Room shell, pipe runs, chalk pentagrams, candles, fusion splicer, fiber coils, drone, shaft sparks and flame sprites",
+    "reused": "Poly Haven CC0 industrial_microscope, metal_office_desk, SchoolChair_01, portable_welding_cart; see functional-office-sources.json and office-refresh sources"
+  }
+}

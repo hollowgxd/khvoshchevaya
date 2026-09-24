@@ -1,3 +1,4 @@
+import {basementFits} from './basement-layout.js';
 import {roomPlan,ROOM_PROPS,FLOOR_ROOMS} from './office-layout.js';
 import {exteriorFits} from './exterior.js';
 import {propFootprints} from './props.js';
@@ -81,7 +82,7 @@ const architecture=WORLD.floors.map((_,f)=>[
 ]);
 function hitsBox(p,b,r){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),x=dx*c-dz*s,z=dx*s+dz*c,qx=Math.max(Math.abs(x)-b.w/2,0),qz=Math.max(Math.abs(z)-b.d/2,0);return qx*qx+qz*qz<r*r||(r===0&&Math.abs(x)<b.w/2&&Math.abs(z)<b.d/2);}
 function clearPoint(p,open,ignoreDoors=false,r=0){
- if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;if(p.f===-1)return basementFits(p,r);if(p.f===2&&Math.abs(p.x-30)<.475+r&&Math.abs(p.z-30)<.44+r)return false;
  if(p.f===0&&p.escaped)return exteriorFits(p,r);
  // Detached camera room across the visible fibre span; reachable only by rope.
  if(p.f===3&&p.x>65)return p.x-r>=70.5&&p.x+r<=81.5&&p.z-r>=1.5&&p.z+r<=10.5&&!(p.x+r>77&&p.x-r<80&&p.z+r>2&&p.z-r<4);

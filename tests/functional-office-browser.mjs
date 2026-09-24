@@ -14,7 +14,7 @@ try{
   const v=window.__kh.view,g=window.__kh.game;window.tickOriginal=g.tick.bind(g);g.tick=()=>{};window.update=v.update.bind(v);v.update=()=>{};
   window.T=await import('/node_modules/three/build/three.module.js');window.world=(await import('/shared/world.js')).WORLD;
   g.open=Object.fromEntries(world.doors.map(d=>[d.id,true]));g.fragments=[];g.key=true;
-  const models=[],props=[],fallback=[];v.scene.traverse(o=>{if(o.userData.assetError)throw Error(o.userData.assetError);if(o.userData.licensedAsset)models.push(o.userData.licensedAsset);if(o.name.startsWith('equipment-')||o.name.startsWith('office-'))props.push(o.name);if(o.name.startsWith('fallback-')&&o.visible)fallback.push(o.name);});
+  const models=[],props=[],fallback=[];v.scene.traverse(o=>{if(o.userData.assetError)throw Error(o.userData.assetError);if(o.userData.licensedAsset)models.push(o.userData.licensedAsset);if((o.name.startsWith('equipment-')||o.name.startsWith('office-'))&&!function basement(a){return a&&(a.name==='basement-p'||basement(a.parent));}(o))props.push(o.name);if(o.name.startsWith('fallback-')&&o.visible)fallback.push(o.name);});
   document.querySelector('#hud').style.display='none';
   return {props:props.length,expected:world.props.length,models:[...new Set(models)],fallback,rooms:world.rooms};
  });assert.equal(summary.props,summary.expected);assert.deepEqual(summary.fallback,[]);
