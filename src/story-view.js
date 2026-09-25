@@ -35,8 +35,6 @@ export class StoryView{
  }
  init(){
   const v=this.v;this.sasha=v.makeTeammate({name:'САША / ПЕРЕПРОВЕРКА',shirtColor:0x9b7543});this.denis=v.makeTeammate({name:'ДЭНИС',shirtColor:0x477e80});this.denis.mesh.position.set(78,15,6);this.denis.mesh.rotation.y=Math.PI;this.denis.flash.visible=false;
-  // Aluminised flame-resistant hood, dark visor and insulated gloves.
-  const rig=this.sasha.rig;v.box(rig,0,1.79,.02,.49,.49,.46,0x8c927f,false,'metal');v.box(rig,0,1.8,-.225,.34,.2,.025,0x101c18);v.box(rig,0,1.08,-.2,.32,.45,.04,0x6a715f,false,'metal');for(const {arm}of this.sasha.limbs)v.box(arm,0,-.5,0,.18,.24,.18,0x353c30);
   this.cineDon=v.makeDon();v.scene.add(this.cineDon);
   const panel=document.createElement('canvas');panel.width=768;panel.height=384;this.canvas=panel;this.texture=new THREE.CanvasTexture(panel);this.texture.colorSpace=THREE.SRGBColorSpace;this.monitor=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.4),new THREE.MeshBasicMaterial({map:this.texture}));this.monitor.position.set(54,17.35,2.15);v.scene.add(this.monitor);
   const button=v.text('ОБНОВИТЬ ВРЕМЯ',1.25,.23,'#a88961','#20281f');button.position.set(54.4,16.07,4.03);v.scene.add(button);this.button=button;
@@ -55,8 +53,7 @@ export class StoryView{
   this.outside.visible=p?.f===3;this.fill.visible=p?.f===3;this.monitor.visible=p?.f===3;this.button.visible=p?.f===3;this.phone.visible=p?.f===3;this.denis.mesh.visible=p?.f===3;this.denis.flash.visible=false;
   this.sasha.mesh.visible=(p?.f===(story?.sasha?.f??3)||story?.sasha?.stair?.to===p?.f)&&(cin||escape||hunt);this.sasha.flash.visible=false;
   const a=story?.sasha;this.sasha.mesh.position.set(hunt?a.x:54,hunt?(a.y??a.f*5):15,hunt?a.z:2.9);this.sasha.mesh.rotation.y=hunt?a.yaw:Math.PI;this.sasha.mesh.scale.y=1;if(hunt&&a.transition)this.sasha.mesh.position.y=5*THREE.MathUtils.lerp(a.transition.from,a.transition.to,Math.min(1,a.transition.t/a.transition.duration));
-  for(const limb of this.sasha.limbs){limb.arm.rotation.x=cin&&elapsed>=14&&elapsed<25?1.3:Math.sin(t*5)*.2;limb.leg.rotation.x=hunt&&a.stunnedUntil>s.time?0:Math.sin(t*5)*.23*limb.side;}
-  animateStoryAssets(this,hunt?a:null,t,!!a&&(a.stunnedUntil>s.time||a.state==='STUNNED'));
+  animateStoryAssets(this,hunt?a:null,t,!!a&&(a.stunnedUntil>s.time||a.state==='STUNNED'),s);
   this.cineDon.visible=p?.f===3&&(escape||cin&&elapsed>=9);this.cineDon.position.set(54,15,7.6);this.cineDon.rotation.y=0;this.cineDon.scale.y=1;animateDon(this.cineDon,{state:escape?'STUNNED':'PATROL'},t);
   this.wireLinks.forEach((link,i)=>link.visible=p?.f===3&&(story?.wires.length||0)>i);this.powerLead.visible=cin&&elapsed>=14&&elapsed<30;
   this.sinfaze.visible=cin&&elapsed>=26&&elapsed<36;

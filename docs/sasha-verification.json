@@ -1,0 +1,81 @@
+{
+  "triangles": 70414,
+  "bones": [
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Left_shoulder",
+    "Left_arm",
+    "Left_elbow",
+    "Left_wrist",
+    "Left_tool",
+    "Right_shoulder",
+    "Right_arm",
+    "Right_elbow",
+    "Right_wrist",
+    "Right_tool",
+    "Robot",
+    "Left_leg",
+    "Left_knee",
+    "Left_ankle",
+    "Right_leg",
+    "Right_knee",
+    "Right_ankle"
+  ],
+  "meshes": [
+    "Sasha_Arc_and_status_LEDs",
+    "Sasha_Ash_stained_skin",
+    "Sasha_Chipped_heater_enamel",
+    "Sasha_Dusty_rose_robot",
+    "Sasha_Exposed_steel_edges",
+    "Sasha_Heater_ceramic_coils",
+    "Sasha_Optical_diagnostic_display",
+    "Sasha_Rubber_and_glove_leather",
+    "Sasha_Scorched_charcoal_canvas",
+    "Sasha_Scratched_gunmetal",
+    "Sasha_Violet_welding_visor",
+    "Sasha_Worn_webbing"
+  ],
+  "clips": [
+    "Attack",
+    "Cool",
+    "Idle",
+    "Revive",
+    "Run",
+    "Stunned",
+    "Talk",
+    "Walk",
+    "Weld"
+  ],
+  "dimensions": [
+    1.8538895162164764,
+    2.32,
+    0.6418420200864972
+  ],
+  "integration": {
+    "asset": "sasha-volumetric-reference",
+    "selected": [
+      "Talk",
+      "Weld",
+      "Stunned",
+      "Idle",
+      "Attack",
+      "Cool",
+      "Revive",
+      "Walk",
+      "Run"
+    ],
+    "deformation": 0.32561269746187566,
+    "contactSamples": 174
+  },
+  "errors": [],
+  "unitTests": {
+    "passed": 84,
+    "failed": 0
+  },
+  "build": "passed",
+  "runtimeSha256": "c480ae1f28ab236615a77754f404d0685539ae0380291b4280ee1d12cc54c5ff",
+  "scope": "Model, animation selection and actual game View verification; no full-act replay."
+}
