@@ -1,9 +1,12 @@
+import {initOleg} from './oleg.js';
+import {STORY} from './story.js';
 // Server-authoritative optional basement chapter. Geometry lives in basement-layout.
 import {BASEMENT,basementFits} from './basement-layout.js';
 import {distance,sight,path,WORLD} from './world.js';
 export {BASEMENT};
 export const ENERGY={f:2,x:30,z:30,duration:60};
-export function initBasement(g){g.basement={stage:'locked',pieces:BASEMENT.pieces.map((q,i)=>({...q,id:`fiber-${i}`,taken:false})),spliced:0,route:[],participants:[],ally:false,acReadyAt:0,revive:0};}
+export function canSashaRescue(g){return g.basement.ally&&g.basement.canRevive&&Object.values(g.players).some(p=>p.connected!==false&&p.down&&p.f>=0&&!p.transition);}
+export function initBasement(g){g.basement={stage:'locked',pieces:BASEMENT.pieces.map((q,i)=>({...q,id:`fiber-${i}`,taken:false})),spliced:0,route:[],participants:[],ally:false,acReadyAt:0,revive:0};initOleg(g.basement);}
 export function startBasement(g){const b=g.basement,l=g.lift;if(b.stage!=='locked'||g.count<6||!l.passengers.some(id=>g.players[id]?.connected!==false))return false;b.stage='fall';b.startedAt=g.time;b.fromY=l.y;b.participants=[...l.passengers];l.queue=[];l.to=-1;l.duration=14;l.t=0;g.emit('collapse',WORLD.elevators[l.floor],'АВАРИЯ · ТОРМОЗ НЕ ОТВЕЧАЕТ · ЭТАЖ П');return true;}
 export function basementNearby(g,p){const b=g.basement;if(p.down||p.hidden||p.transition||p.inLift)return null;
  if(distance(p,ENERGY)<1.9&&sight(p,{...ENERGY,z:ENERGY.z-.55},g.open))return {type:'energy',item:ENERGY,label:'E · энергетик · полная выносливость без расхода 60 секунд'};
@@ -29,14 +32,14 @@ export function tickBasement(g,dt){const b=g.basement;
   if(k>=1){b.stage='search';l.moving=false;l.floor=-1;l.y=-5;l.to=null;l.passengers=[];g.liftBroken=true;for(const id of b.participants){const p=g.players[id];if(p)Object.assign(p,{f:-1,y:-5,x:30,z:8,inLift:false,invulnerable:5});}g.emit('basement',BASEMENT.drone,'П · ПАРАШИ. Найдите четыре обрывка оптики и главный сварочный аппарат.');}return;
  }
  if(b.stage==='drone'&&g.time-b.droneAt>=12){b.stage='ready';g.emit('drone',BASEMENT.window,'Трос закреплён на первом этаже. E у окна — подняться.');}
- if(b.stage==='ready'&&b.participants.some(id=>g.players[id]?.f===0&&!g.players[id]?.transition)){b.stage='complete';b.ally=true;b.acReadyAt=g.time;g.story.sasha={...g.don,f:0,y:0,x:BASEMENT.return.x+1,z:BASEMENT.return.z,state:'ALLY',route:[],transition:null,stair:null,target:null,attack:0};g.emit('ally',g.story.sasha,'САША: Свои! Прикрою холодом раз в минуту и подниму упавших.');}
+ if(b.stage==='ready'&&b.participants.some(id=>g.players[id]?.f===0&&!g.players[id]?.transition)){b.stage='complete';b.ally=true;b.acReadyAt=g.time;g.story.sasha={...g.don,f:0,y:0,x:BASEMENT.return.x+1,z:BASEMENT.return.z,state:'ALLY',route:[],transition:null,stair:null,target:null,attack:0};g.emit('ally',g.story.sasha,'САША: Свои! Прикрою холодом. Победите Олэга — смогу поднимать упавших.');}
  if(!b.ally)return;
  if(['cinematic','siege','vote'].includes(g.story.stage))return;const a=g.story.sasha,players=Object.values(g.players).filter(p=>p.connected!==false&&!p.transition&&p.f>=0&&!p.escaped);if(!a||!players.length)return;
- const goal=players.find(p=>p.down&&p.f===a.f)||players.find(p=>p.down)||players.find(p=>p.f===a.f)||players[0];
+ const goal=(b.canRevive&&players.find(p=>p.down&&p.f===a.f))||(b.canRevive&&players.find(p=>p.down))||players.find(p=>p.f===a.f)||players[0];
  // Follow via existing authored navigation; change floor only through stair traversal.
  if(a.stair||a.f!==goal.f){const original=g.don;try{g.don=a;a.state='INVESTIGATE';a.lastKnown={...goal};a.until=g.time+2;g.updateDon(dt);}finally{g.don=original;}return;}
  a.state='ALLY';a.y=a.f*5;if(a.stunnedUntil>g.time)return;
  if(distance(a,goal)>1.4){if(!a.route?.length)a.route=path(a,goal,g.open);const q=a.route?.[0];if(q){const d=Math.hypot(q.x-a.x,q.z-a.z),step=Math.min(d,3.2*dt);a.yaw=Math.atan2(-(q.x-a.x),-(q.z-a.z));const door=WORLD.doors.find(o=>o.f===a.f&&distance(o,q)<.1);if(door)g.open[door.id]=true;if(d<.12)a.route.shift();else{a.x+=(q.x-a.x)/d*step;a.z+=(q.z-a.z)/d*step;}}}else a.route=[];
- if(goal.down&&distance(a,goal)<2&&sight(a,goal,g.open)){b.revive+=dt;if(b.revive>=5){goal.down=false;goal.stamina=100;goal.invulnerable=8;b.revive=0;g.emit('revive',goal,'САША: Поднимайся, коллега. Я прикрою.');}}else b.revive=0;
- if(g.time>=b.acReadyAt&&distance(a,g.don)<12&&sight(a,g.don,g.open)){b.acReadyAt=g.time+60;g.don.stunnedUntil=g.time+10;g.don.state='STUNNED';g.don.attack=0;g.emit('donStunned',g.don,'САША: Кондиционирование!');}
+ if(b.canRevive&&goal.down&&distance(a,goal)<2&&sight(a,goal,g.open)){b.revive+=dt;if(b.revive>=5){goal.down=false;goal.stamina=100;goal.invulnerable=8;b.revive=0;g.emit('revive',goal,'САША: Поднимайся, коллега. Я прикрою.');}}else b.revive=0;
+ if(g.time>=b.acReadyAt&&distance(a,g.don)<12&&sight(a,g.don,g.open)){b.acReadyAt=g.time+STORY.acCooldown;b.coolingUntil=g.time+10;g.don.stunnedUntil=g.time+10;g.don.state='STUNNED';g.don.attack=0;g.emit('donStunned',g.don,'САША: Кондиционирование!');}
 }

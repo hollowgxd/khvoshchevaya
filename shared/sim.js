@@ -1,4 +1,5 @@
-import {initBasement,startBasement,basementNearby,basementInteract,basementInput,tickBasement} from './basement.js';
+import {rollInput,tickOleg} from './oleg.js';
+import {canSashaRescue,initBasement,startBasement,basementNearby,basementInteract,basementInput,tickBasement} from './basement.js';
 import {tickFire,fireNearby,fireInteract,floorCooled,allowedFireStair,crawlDown,inYard} from './fire.js';
 import {initChat,roomChat} from './chat.js';
 import {WORLD,CELL,CELL_X,FLOOR_HEIGHT,DOOR_WIDTH,WALL_THICKNESS,LIFT_HALF_SIZE,STAIR_HALF_WIDTH,cell,distance,id,fits,path,sight,rng,stairBounds,stairShaftAt,stairEndpoints,stairRoute,stairProgress} from './world.js';
@@ -19,7 +20,7 @@ export class Game{
  }
  addPlayer(playerId,name){if(Object.keys(this.players).length>=4||this.phase!=='lobby')return false;const n=Object.keys(this.players).length,used=new Set(Object.values(this.players).map(p=>p.shirtColor)),start=hash(playerId)%SHIRT_COLORS.length;let shirtColor=SHIRT_COLORS[start];for(let i=0;i<SHIRT_COLORS.length;i++){const candidate=SHIRT_COLORS[(start+i)%SHIRT_COLORS.length];if(!used.has(candidate)){shirtColor=candidate;break;}}this.players[playerId]={id:playerId,name:String(name||'Стажёр').slice(0,22),shirtColor,...WORLD.start,x:WORLD.start.x+n*.65,y:WORLD.start.f*FLOOR_HEIGHT,yaw:0,pitch:0,stamina:MAX_STAMINA,exhausted:0,ready:false,down:false,hidden:null,transition:null,revive:0,steps:0,invulnerable:0,flash:true,battery:100,moving:false};initAbilities(this.players[playerId]);this.inputs[playerId]={};return true;}
  chat(id,text,now){return roomChat(this,id,text,now);}
- removePlayer(id){this.chatBudgets.delete(id);if(this.players[id])dropFlash(this,this.players[id]);delete this.players[id];delete this.inputs[id];if(!this.basement.ally&&this.story.stage!=='fire'&&this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
+ removePlayer(id){this.chatBudgets.delete(id);if(this.players[id])dropFlash(this,this.players[id]);delete this.players[id];delete this.inputs[id];if(!canSashaRescue(this)&&this.story.stage!=='fire'&&this.phase==='playing'&&Object.values(this.players).length&&Object.values(this.players).every(p=>p.down))this.phase='lost';}
  ready(id,value=true){if(this.phase!=='lobby'||!this.players[id])return;this.players[id].ready=value;const p=Object.values(this.players).filter(p=>p.connected!==false);if(p.length&&p.every(p=>p.ready)){this.phase='playing';this.time=0;this.emit('start',WORLD.start,'Саша Паяльник на связи.');}}
  input(id,input){if(this.players[id])this.inputs[id]=input;}
  emit(type,position,text=''){this.events.push({id:++this.eventId,type,actorId:position.id,x:position.x,z:position.z,f:position.f,text,time:this.time});if(this.events.length>32)this.events.shift();}
@@ -105,19 +106,19 @@ export class Game{
    if(i.floor!==p.prevFloor&&i.wire===undefined)this.selectFloor(p,i.floor);p.prevFloor=i.floor;
    if(i.interact&&!p.prevInteract)this.interact(p,i);p.prevInteract=!!i.interact;if(['cinematic','siege','vote'].includes(this.story.stage))return;
    if(i.throw&&!p.prevThrow&&!p.hidden){const q={f:p.f,x:p.x-Math.sin(p.yaw)*7,z:p.z-Math.cos(p.yaw)*7};if(sight(p,q,this.open))this.noise(q,22,2,'metal');else this.noise(p,18,2,'metal');}p.prevThrow=!!i.throw;
-   let sprint=false;
-   if(!p.hidden&&!p.transition&&this.time>=p.recheckUntil){let x=Number(i.right||0)-Number(i.left||0),z=Number(i.back||0)-Number(i.forward||0);const l=Math.hypot(x,z);if(l){x/=l;z/=l;p.moving=true;sprint=!!i.sprint&&!i.crawl&&p.stamina>0&&p.exhausted<=0;const speed=this.currentSpeed()*(i.crawl?.4:sprint?1.2:.8),dx=(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*speed*dt,dz=(-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z)*speed*dt;
+   const rolling=rollInput(this,p,i,dt);let sprint=false;
+   if(!rolling&&!p.hidden&&!p.transition&&this.time>=p.recheckUntil){let x=Number(i.right||0)-Number(i.left||0),z=Number(i.back||0)-Number(i.forward||0);const l=Math.hypot(x,z);if(l){x/=l;z/=l;p.moving=true;sprint=!!i.sprint&&!i.crawl&&p.stamina>0&&p.exhausted<=0;const speed=this.currentSpeed()*(i.crawl?.4:sprint?1.2:.8),dx=(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*speed*dt,dz=(-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z)*speed*dt;
     if(this.canMove(p,{...p,x:p.x+dx}))p.x+=dx;if(this.canMove(p,{...p,z:p.z+dz}))p.z+=dz;this.updatePlayerStair(p);
     p.steps+=dt;if(!i.crawl&&p.steps>(sprint?.26:.6)){p.steps=0;this.noise(p,sprint?22:4,sprint?2:1,'step');}
    }}
    p.sprinting=sprint;if(p.energyUntil>this.time){p.stamina=MAX_STAMINA;p.exhausted=0;}else if(sprint){p.stamina=Math.max(0,p.stamina-(19/1.8)*dt);if(!p.stamina){p.exhausted=3.5;this.noise(p,5,1,'breath');}}else{p.exhausted=Math.max(0,p.exhausted-dt);if(!p.exhausted)p.stamina=Math.min(MAX_STAMINA,p.stamina+(12/1.8)*dt);}
    const a=this.nearby(p);if(i.interact&&a?.type==='revive'&&!p.moving){p.revive+=dt;if(p.revive>=5){a.item.down=false;a.item.invulnerable=4;a.item.stamina=65/1.8;p.revive=0;this.emit('revive',a.item,`${a.item.name} снова в строю.`);this.noise(p,5);}}else p.revive=0;
   }
-  this.updateLift(dt);if(this.time>20&&this.story.stage!=='escape'){
+  tickOleg(this,dt);this.updateLift(dt);if(this.time>20&&this.story.stage!=='escape'){
    this.updateDon(dt);if(!(this.don.stunnedUntil>this.time))this.recoverDon(dt);
    if(!this.basement.ally&&['hunt','fire'].includes(this.story.stage)&&this.story.sasha&&!this.fire?.sashaSaved){const don=this.don;try{this.don=this.story.sasha;this.updateDon(dt);if(!(this.don.stunnedUntil>this.time))this.recoverDon(dt);for(const p of Object.values(this.players))if(!p.testMode&&!p.down&&!p.hidden&&!p.transition&&!inDenis(p)&&distance(p,this.don)<4&&sight(p,this.don,this.open)&&!(this.don.stunnedUntil>this.time)&&this.time>=(this.don.recheckAt||0)){p.recheckUntil=this.time+1.5;this.don.recheckAt=this.time+8;this.emit('recheck',this.don,'САША: Всё перепроверить! Ещё раз!');break;}}finally{this.don=don;}}
   }
-  const ps=Object.values(this.players);if(this.story.stage!=='fire'&&ps.length&&ps.every(p=>p.down)&&!this.basement.ally){this.phase='lost';this.emit('lost',this.don,'Совещание окончено.');}
+  const ps=Object.values(this.players);if(this.story.stage!=='fire'&&ps.length&&ps.every(p=>p.down)&&!canSashaRescue(this)){this.phase='lost';this.emit('lost',this.don,'Совещание окончено.');}
  }
  catch(p){if(p.testMode)return;dropFlash(this,p);p.down=true;p.hidden=null;p.revive=0;p.flash=false;this.don.attack=0;this.don.target=null;this.don.state='SEARCH';this.don.until=this.time+5;this.emit('caught',p,p.id);}
  updateDon(dt){

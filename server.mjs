@@ -44,7 +44,7 @@ wss.on('connection',(ws,req)=>{
  }else if(m.type==='cameraControl'&&room){cameraControl(room.game,pid,m.control||{});
  }else if(m.type==='chat'&&room){const result=room.game.chat(pid,m.text);send(ws,{type:'chatAck',ok:result.ok,message:result.message||''},true);if(result.ok)state(room,true);
  }else if(m.type==='ready'&&room){room.game.ready(pid,!!m.ready);state(room,true);}
- else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw','ac','camera'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;if(Number.isInteger(m.input?.floor)&&m.input.floor>=0&&m.input.floor<4)input.floor=m.input.floor;if(Number.isInteger(m.input?.wire)&&m.input.wire>=0&&m.input.wire<4)input.wire=m.input.wire;room.game.input(pid,input);}
+ else if(m.type==='input'&&room){const input={};for(const k of ['forward','back','left','right','sprint','crawl','interact','lower','flash','throw','ac','camera','roll'])input[k]=m.input?.[k]===true;for(const k of ['yaw','pitch'])input[k]=Number.isFinite(m.input?.[k])?m.input[k]%(Math.PI*2):0;if(Number.isInteger(m.input?.floor)&&m.input.floor>=0&&m.input.floor<4)input.floor=m.input.floor;if(Number.isInteger(m.input?.wire)&&m.input.wire>=0&&m.input.wire<4)input.wire=m.input.wire;room.game.input(pid,input);}
  }catch{send(ws,{type:'error',message:'Некорректное сообщение.'});}});
  ws.on('close',()=>{clearInterval(budgetTimer);if(room&&room.clients.get(pid)===ws){
  room.clients.delete(pid);const session=room.sessions.get(pid);if(session)session.expires=Date.now()+RECONNECT_MS;
