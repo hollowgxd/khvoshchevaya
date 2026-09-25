@@ -81,7 +81,7 @@ export function animateStoryAssets(storyView,a,t,stunned,s){
   const dt=art.lastTime===null?0:Math.min(.1,Math.max(0,t-art.lastTime));art.lastTime=t;
   const distance=art.last&&a?Math.hypot(a.x-art.last.x,a.z-art.last.z):0;if(a)art.last={x:a.x,z:a.z};else art.last=null;
   if(!stunned&&distance>.00001&&distance<2)art.motionUntil=t+.12;
-  const b=s?.basement,desired=sashaAnimation({stage:s?.story?.stage,elapsed:(s?.time||0)-(s?.story?.startedAt||0),actor:a,ally:!!b?.ally,revive:b?.revive||0,cooling:b?.acReadyAt>(s?.time||0)+50,moving:t<art.motionUntil,time:s?.time||0});
+  const b=s?.basement,desired=sashaAnimation({stage:s?.story?.stage,elapsed:(s?.time||0)-(s?.story?.startedAt||0),actor:a,ally:!!b?.ally,revive:b?.revive||0,cooling:b?.coolingUntil>(s?.time||0),moving:t<art.motionUntil,time:s?.time||0});
   if(art.current!==desired){art.actions[art.current].fadeOut(.16);art.actions[desired].reset().fadeIn(.16).play();art.current=desired;}
   art.mixer.update(dt);
   // Bounded sole samples preserve floor contact across blends, without full mesh CPU skinning.

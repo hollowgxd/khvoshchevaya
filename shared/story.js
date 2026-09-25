@@ -59,9 +59,9 @@ export function storyInput(g,p,i){
   }
  }
  p.prevWire=i.wire;
- if(s.stage!=='hunt'||p.down||p.hidden||p.transition)return;
+ if((s.stage!=='hunt'&&p.f!==-1)||p.down||p.hidden||p.transition||p.inLift)return;
  if(i.ac&&!p.prevAc&&g.time>=p.acReadyAt){p.acReadyAt=g.time+STORY.acCooldown;s.fields.push({x:p.x,z:p.z,f:p.f,until:g.time+STORY.acDuration,owner:p.id});g.emit('ac',p,'Локальный кондиционер: 30 секунд.');}
- if(i.camera&&!p.prevCamera&&g.time>=p.cameraReadyAt){p.cameraReadyAt=g.time+STORY.cameraCooldown;p.cameraMark={x:g.don.x,z:g.don.z,f:g.don.f,at:g.time,until:g.time+STORY.markDuration};g.emit('camera',p,'ДЭНИС: Отметил Дона. Это снимок, не живое слежение.');}
+ if(s.stage==='hunt'&&i.camera&&!p.prevCamera&&g.time>=p.cameraReadyAt){p.cameraReadyAt=g.time+STORY.cameraCooldown;p.cameraMark={x:g.don.x,z:g.don.z,f:g.don.f,at:g.time,until:g.time+STORY.markDuration};g.emit('camera',p,'ДЭНИС: Отметил Дона. Это снимок, не живое слежение.');}
  p.prevAc=!!i.ac;p.prevCamera=!!i.camera;
 }
 export function dropFlash(g,p){if(g.story.flash.status==='carried'&&g.story.flash.carrier===p.id)g.story.flash={status:'dropped',x:p.x,z:p.z,f:p.f};}

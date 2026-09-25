@@ -22,3 +22,5 @@
 
 /* The articulated WebGL Don fills the viewport; UI never projects a face image. */
 #scare{background:transparent;animation:none;pointer-events:none}#scare:before{display:none}#scare>span{font-size:clamp(14px,2.5vw,30px);text-shadow:0 2px 8px #000}
+
+#oleg-hud{position:fixed;left:50%;bottom:135px;transform:translateX(-50%);width:min(620px,80vw);text-align:center;color:#d9c9aa;pointer-events:none;text-shadow:0 2px 4px #000;font-size:13px;letter-spacing:2px}#oleg-hud[hidden]{display:none}#oleg-hud progress{display:block;width:100%;height:14px;margin:9px 0;accent-color:#9d3431}#oleg-hud progress::-webkit-progress-value{background:#9d3431}#oleg-hud progress::-webkit-progress-bar{background:#211b18}#oleg-hud span{font-size:11px;letter-spacing:1px}

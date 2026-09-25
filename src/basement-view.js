@@ -1,3 +1,4 @@
+import {OlegView} from './oleg-view.js';
 import * as THREE from 'three';
 import {BASEMENT,ENERGY} from '../shared/basement.js';
 import {fittedAsset} from './horror-assets.js';
@@ -36,6 +37,7 @@ export class BasementView{
   const sparkCanvas=document.createElement('canvas');sparkCanvas.width=16;sparkCanvas.height=16;const sc=sparkCanvas.getContext('2d'),sg=sc.createRadialGradient(8,8,0,8,8,8);sg.addColorStop(0,'#ffffffff');sg.addColorStop(.2,'#ffffffe0');sg.addColorStop(1,'#ffffff00');sc.fillStyle=sg;sc.fillRect(0,0,16,16);const sparkTexture=new THREE.CanvasTexture(sparkCanvas);this.sparkGeometry=new THREE.BufferGeometry();this.sparkData=new Float32Array(240*3);this.sparkGeometry.setAttribute('position',new THREE.BufferAttribute(this.sparkData,3));this.sparks=new THREE.Points(this.sparkGeometry,new THREE.PointsMaterial({map:sparkTexture,color:0xffcc76,size:.085,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));v.scene.add(this.sparks);
   const canvas=document.createElement('canvas');canvas.width=64;canvas.height=128;const c=canvas.getContext('2d'),grad=c.createRadialGradient(32,90,1,32,70,54);grad.addColorStop(0,'#fff9bf');grad.addColorStop(.25,'#ffc34ddd');grad.addColorStop(.55,'#ed4a1490');grad.addColorStop(1,'#54190400');c.fillStyle=grad;c.fillRect(0,0,64,128);const texture=new THREE.CanvasTexture(canvas);this.flameSprites=[];for(let i=0;i<this.flames.length+8;i++){const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));this.root.add(sprite);this.flameSprites.push(sprite);}
   this.fallSign=v.text('П\nАВАРИЯ / ТОРМОЗ ОТКАЗАЛ',1.9,.55,'#230d08','#ed9a54');this.fallSign.position.set(0,2.6,-2.065);v.liftCabin.add(this.fallSign);this.fallSign.visible=false;
+  this.oleg=new OlegView(v,this.root);
   this.fallLight=new THREE.PointLight(0xff8b31,12,8);v.scene.add(this.fallLight);
  }
  update(s,p,t){const b=s?.basement,v=this.v;this.root.visible=p?.f===-1||p?.transition?.kind==='basementRope';const falling=b?.stage==='fall'&&p?.inLift;if(p?.f===-1&&b?.stage!=='fall')v.liftCabin.visible=true;this.fallSign.visible=!!falling;this.fall.visible=falling;this.sparks.visible=falling;this.fallLight.visible=falling;
@@ -48,6 +50,7 @@ export class BasementView{
   for(let i=this.flames.length;i<this.flameSprites.length;i++){const m=this.flameSprites[i];if(m.parent===this.root)v.scene.attach(m);if(falling)m.position.y=s.lift.y+.4+(i%3)*.4;}
   this.rope.visible=['drone','ready','complete'].includes(b?.stage);
   if(b?.stage==='drone'){const k=Math.min(1,(s.time-b.droneAt)/12);const route=[[42,.85,39],[47,1.6,40],[49,1.6,40],[50,5,43],[54,6.55,48]],part=Math.min(3,Math.floor(k*4)),a=route[part],c=route[part+1],u=k*4-part;this.drone.position.set(...a.map((n,i)=>n+(c[i]-n)*u));this.rotors.forEach(r=>r.rotation.y=t*45);}else if(['ready','complete'].includes(b?.stage))this.drone.position.set(54,6.55,48);
+  this.oleg.update(s,p,t);
   if(p?.transition?.kind==='basementRope'){const k=p.transition.t/p.transition.duration;v.camera.position.set(47+7*k+Math.sin(k*Math.PI),-3.4+k*5,40+8*k);v.camera.lookAt(54,2,48);}
  }
 }

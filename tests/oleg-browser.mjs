@@ -1,0 +1,32 @@
+import {createServer} from 'vite';
+import {chromium} from '@playwright/test';
+import {mkdir,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const out='test-results/oleg';await mkdir(out,{recursive:true});
+const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false}});await server.listen();let browser;
+try{
+ browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:1100,height:760}});page.setDefaultTimeout(120000);const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE_ERROR',e.message);});
+ await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?test`);await page.waitForFunction(()=>window.__kh?.view);await page.evaluate(async()=>{const v=window.__kh.view;window.draw=v.renderer.render.bind(v.renderer);v.renderer.render=()=>{};await v.assetsReady;await v.lightmapReady;});
+ await page.click('#solo');await page.waitForFunction(()=>window.__kh.game?.phase==='playing');await page.waitForFunction(()=>!!document.pointerLockElement);console.log('READY');
+ await page.evaluate(()=>{const h=window.__kh,g=h.game;g.updateDon=()=>{};g.basement.stage='search';g.basement.participants=['local'];h.teleport({f:-1,y:-5,x:30,z:12,yaw:Math.PI,pitch:0,stamina:19,invulnerable:0});window.simTick=g.tick.bind(g);g.tick=()=>{};});
+ // Browser controls feed the actual input mapper; step the real authoritative simulation.
+ const press=async(key,steps=1)=>{await page.keyboard.down(key);await page.waitForFunction(key=>{const i=window.__kh.game.inputs.local;return key.startsWith('Digit')?i.wire===Number(key.at(-1))-1:i[{Space:'roll',KeyV:'ac',KeyE:'interact'}[key]]===true;},key);await page.evaluate(steps=>{for(let n=0;n<steps;n++)window.simTick(.05);},steps);await page.keyboard.up(key);await page.waitForFunction(key=>{const i=window.__kh.game.inputs.local;return key.startsWith('Digit')?i.wire===undefined:!i[{Space:'roll',KeyV:'ac',KeyE:'interact'}[key]];},key);await page.evaluate(()=>window.simTick(.025));};
+ await press('Space');const roll=await page.evaluate(()=>{const p=window.__kh.game.players.local;return {stamina:p.stamina,roll:!!p.roll,z:p.z};});assert.equal(roll.stamina,0);assert.equal(roll.roll,true);assert.ok(roll.z<12);console.log('ROLL',roll);
+ await page.evaluate(()=>{const h=window.__kh,g=h.game;g.time+=1;g.players.local.roll=null;h.teleport({x:30,z:18,stamina:100,invulnerable:0});g.basement.boss.x=30;g.basement.boss.z=21;});
+ await press('KeyV',20);assert.ok(await page.evaluate(()=>window.__kh.game.basement.boss.hp<1000));assert.equal(await page.evaluate(()=>window.__kh.game.story.fields.length),1);assert.ok((await page.locator('#story-abilities').textContent()).includes('КОНДИЦИОНЕР'));console.log('COLD');
+ const capture=async(name)=>{await page.evaluate(()=>{const h=window.__kh,v=h.view,g=h.game,p=g.players.local;v.update(g.snapshot(),p,.016,g.time);v.camera.position.set(30,-3.35,12);v.camera.lookAt(30,-3.3,21);v.flash.position.copy(v.camera.position);v.flash.target.position.set(30,-3.3,21);window.draw(v.scene,v.camera);});await page.screenshot({path:`${out}/${name}.png`,timeout:60000});console.log('CAPTURE',name);};
+ await capture('oleg');
+ await page.evaluate(()=>{const g=window.__kh.game,o=g.basement.boss;g.story.fields=[];g.players.local.invulnerable=30;o.state='compile';o.nextAt=g.time;window.simTick(.05);for(let i=0;i<10;i++)window.simTick(.05);});await capture('binary');assert.ok(await page.evaluate(()=>window.__kh.view.basementView.oleg.shots.some(m=>m.visible)));
+ await page.evaluate(()=>{const g=window.__kh.game,o=g.basement.boss;o.projectiles=[];o.state='summon';o.nextAt=g.time;window.simTick(.05);});await capture('workers');assert.ok(await page.evaluate(()=>window.__kh.view.basementView.oleg.minions.size>0));
+ await page.evaluate(()=>{const g=window.__kh.game,o=g.basement.boss;o.minions=[];o.state='recover';o.cycle=2;o.nextAt=g.time;window.simTick(.05);});await capture('warning');assert.equal(await page.evaluate(()=>[...window.__kh.view.basementView.oleg.zones.values()].every(m=>!m.userData.head.visible)),true);
+ await page.evaluate(()=>{for(let i=0;i<62;i++)window.simTick(.05);});await capture('heads');assert.ok(await page.evaluate(()=>[...window.__kh.view.basementView.oleg.zones.values()].some(m=>m.userData.head.visible&&m.userData.head.children.length>0)));
+ // Resume an ordinary low-HP checkpoint; victory must still come from V, not direct state mutation.
+ await page.evaluate(()=>{const h=window.__kh,g=h.game,o=g.basement.boss;o.hp=25;o.zones=[];o.state='recover';o.nextAt=g.time+20;h.teleport({x:o.x,z:o.z+2,acReadyAt:0,prevAc:false});});await press('KeyV',20);assert.equal(await page.evaluate(()=>window.__kh.game.basement.boss.state),'defeated');assert.equal(await page.evaluate(()=>window.__kh.game.basement.canRevive),true);await capture('victory');
+ // Escape branch stays playable without defeating the boss (setup checkpoint, real E/digit input).
+ await page.evaluate(()=>{const g=window.__kh.game;g.basement.boss.hp=1000;g.basement.boss.state='recover';g.basement.boss.nextAt=g.time+1000;g.basement.canRevive=false;g.story.fields=[];g.players.local.invulnerable=1000;});
+ for(let i=0;i<4;i++){await page.evaluate(i=>{const g=window.__kh.game,q=g.basement.pieces[i];window.__kh.teleport({x:q.x,z:q.z});},i);await press('KeyE');}
+ await page.evaluate(()=>window.__kh.teleport({x:30,z:28}));for(let i=0;i<4;i++)await press('KeyE');
+ await page.evaluate(()=>window.__kh.teleport({x:42,z:39}));await press('KeyE');for(const key of ['Digit1','Digit2','Digit3'])await press(key);assert.equal(await page.evaluate(()=>window.__kh.game.basement.stage),'drone');
+ await page.evaluate(()=>{for(let n=0;n<250;n++)window.simTick(.05);window.__kh.teleport({x:47,z:40});});await press('KeyE');await page.evaluate(()=>{for(let n=0;n<170;n++)window.simTick(.05);});
+ const result=await page.evaluate(()=>({boss:window.__kh.game.basement.boss.state,ally:window.__kh.game.basement.ally,revive:window.__kh.game.basement.canRevive,floor:window.__kh.game.players.local.f,headMeshes:window.__kh.view.basementView.oleg.headTemplate.children.length}));assert.equal(result.floor,0);assert.equal(result.ally,true);assert.equal(result.revive,false);assert.deepEqual(errors,[]);await writeFile(`${out}/report.json`,JSON.stringify({roll,...result,errors},null,2));console.log('OLEG_PASS',result);
+}finally{await browser?.close();await server.close();}

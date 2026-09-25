@@ -138,6 +138,9 @@ export class Sound {
    if(e.type==='caught'&&e.text===p.id){this.scream();continue;}
    if(e.type==='collapse'){this.tone(38,2.8,.55);this.tone(580,.8,.3,null,true);this.tone(160,2,.2,null,false,{delay:.5});continue;}
    if(!sameFloor)continue;
+   if(e.type==='bossAttack'){this.tone(72,.9,.14,e,false,{wave:'sawtooth',endFreq:42});this.tone(980,.25,.09,e,false,{delay:.35});}
+   if(e.type==='bossDefeated'){this.tone(55,2,.18,e);this.tone(440,1,.12,e,false,{delay:.25});}
+   if(e.type==='roll')this.tone(280,.28,.06,e,true,{filter:'lowpass',cutoff:700});
    if(e.type==='step')this.footstep(e,p);
    if(e.type==='donStep'||e.type==='donStairs')this.donStep(e);
    if(e.type==='siegeBang'){this.tone(90,.6,.18,e,true);this.tone(420,.3,.12,e);}
