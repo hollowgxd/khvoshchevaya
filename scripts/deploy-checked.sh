@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi
+printf "Workspace free MiB: ";df -Pm .|awk 'END{print $4}'
+docker exec "$previous" node -e 'const fs=require("fs"),s=fs.statfsSync("/app");console.log("Docker free MiB:",Math.floor(s.bavail*s.bsize/1048576));fetch("http://127.0.0.1:"+process.env.PORT+"/health").then(r=>r.json()).then(s=>console.log("App healthy:",s.ok===true,"idle:",s.rooms===0))'
 if (( $(df -Pk . | awk 'END{print $4}') < 2097152 )); then echo 'Insufficient build space';exit 1;fi
 echo 'Build space check passed'
 backup="khvoshchevaya-app:before-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
