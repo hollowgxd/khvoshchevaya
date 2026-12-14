@@ -3,12 +3,15 @@ FROM node:24-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 
-COPY . .
+COPY index.html vite.config.js server.mjs ./
+COPY shared ./shared
+COPY src ./src
+COPY tests ./tests
 
-RUN npm test
-RUN npm run build
+# Assets are read from the build context, not copied into another source layer.
+RUN --mount=type=bind,source=public,target=/app/public npm test && npm run build
 
 
 FROM node:24-alpine AS runtime
