@@ -1,3 +1,4 @@
+import {channel} from './native-feed.js';
 import {randomBytes,createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {mkdtempSync,existsSync,rmSync,readFileSync,accessSync,constants} from 'node:fs';
@@ -117,9 +118,24 @@ export function configureLobby(env=process.env){
  if(!bin)return null;
  if(!isAbsolute(bin))throw Error('Expected absolute server executable path');
  accessSync(bin,constants.X_OK);
- const manifest=readFileSync(join(env.KHVOSH_FEED,'current.json'));
- const base=Number(JSON.parse(manifest).Server.split(':').at(-1));
- const lobby=makeLobby({bin,base,slots:Number(env.KHVOSH_SLOTS||1),version:createHash('sha256').update(manifest).digest('hex')});
+ const platforms=new Map();
+ let server;
+ for(const platform of ['win64','linux']){
+  const {feed}=channel(platform,env);
+  if(!feed||!existsSync(join(feed,'current.json')))continue;
+  const manifest=readFileSync(join(feed,'current.json'));
+  const r=JSON.parse(manifest);
+  if(env.KHVOSH_RELEASE_ROOT && (!env.KHVOSH_VERSION||r.Version!==env.KHVOSH_VERSION))continue;
+  if(server&&server!==r.Server)throw Error('Different server endpoints');
+  server=r.Server;
+  platforms.set(platform,createHash('sha256').update(manifest).digest('hex'));
+ }
+ if(!server)throw Error('No matching release for server');
+ const base=Number(server.split(':').at(-1));
+ const version=env.KHVOSH_VERSION||platforms.get('win64');
+ const lobby=makeLobby({bin,base,slots:Number(env.KHVOSH_SLOTS||1),version});
+ lobby.platforms=platforms;
+ lobby.version=version;
  setInterval(lobby.sweep,5000).unref();
  for(const sig of ['SIGINT','SIGTERM'])process.once(sig,()=>{
   lobby.shutdown();setTimeout(()=>process.exit(0),5500);
@@ -129,7 +145,7 @@ export function configureLobby(env=process.env){
 
 let budget=400;
 setInterval(()=>budget=400,1000).unref();
-export async function serveLobby(req,res,lobby){
+export async function serveLobby(req,res,lobby,platform='win64'){
  res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
  try{
@@ -139,7 +155,12 @@ export async function serveLobby(req,res,lobby){
   let data='';
   req.setEncoding('utf8');
   for await(const part of req){data+=part;if(data.length>2048)fail('Запрос слишком длинный.',413);}
-  const state=lobby.handle(JSON.parse(data));
+  const input=JSON.parse(data);
+  if(lobby.platforms){
+   if(!lobby.platforms.has(platform)||input.build!==lobby.platforms.get(platform))fail('Обновите игру и перезапустите лаунчер.',412);
+   input.build=lobby.version;
+  }
+  const state=lobby.handle(input);
   res.end(JSON.stringify(state));
  }catch(e){res.statusCode=e.status||400;res.end(JSON.stringify({error:e.status?e.message:'Неверный запрос.'}));}
 }

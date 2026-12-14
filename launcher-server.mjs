@@ -11,13 +11,14 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  try {
   const {pathname}=new URL(req.url,'http://localhost');
-  if(pathname==='/native/win64/lobby')return await serveLobby(req,res,lobby);
+  const route=pathname.match(/^\/native\/(win64|linux)\/lobby$/);
+  if(route)return await serveLobby(req,res,lobby,route[1]);
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
   if(pathname==='/health'){
    res.setHeader('Content-Type','application/json');
    return res.end(JSON.stringify({ok:true,mode:'launcher',rooms:lobby?.size()??0}));
   }
-  if(await nativeFeed(pathname,res,req,!!lobby))return;
+  if(await nativeFeed(pathname,res,req,lobby))return;
   if(['/','/launcher.html','/index.html'].includes(pathname)){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    return res.end(html);
