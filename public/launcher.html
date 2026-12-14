@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хвощевая — запуск игры</title>
+<style>
+*{box-sizing:border-box}
+body{min-height:100svh;margin:0;background:#090e0e;color:#edf4e6;font:16px/1.5 system-ui;display:grid;align-items:center}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#090e0e 10%,#090e0e73 80%),linear-gradient(0deg,#090e0e,transparent 65%),url('./images/don-face-v2.png') right center/auto 105% no-repeat;opacity:.6;filter:grayscale(.8);z-index:-1}
+main{width:min(90%,1100px);margin:auto;padding:5vh 0}
+header,small{font:13px monospace;letter-spacing:.13em;color:#aed0bd}
+header:before{content:"";display:inline-block;width:10px;height:10px;background:#d3fc6b;margin-right:12px}
+h1{font:900 clamp(2.2rem,10vw,8rem)/1 system-ui;letter-spacing:-.06em;margin:.32em 0}
+p{max-width:440px;margin-bottom:32px}
+a{display:inline-block;color:inherit;text-underline-offset:5px;padding:12px 0}
+#download{background:#d3fc6b;color:#111a14;padding:16px 24px;text-decoration:none;font-weight:700}
+[hidden]{display:none!important}
+small{display:block;letter-spacing:.04em;margin:12px 0 24px}
+</style>
+<main>
+<header>НОЧНАЯ СМЕНА / 01</header>
+<h1>ХВОЩЕВАЯ</h1>
+<p>Четыре этажа. Десять фрагментов Талмуда. Одна ключ-карта Саши. Соберите команду до четырёх человек и откройте паяльную.</p>
+<a id="download" href="./native/win64/KhvoshLauncher-win64.zip" download hidden>Скачать лаунчер ↓</a>
+<small role="status" id="info">Проверяем наличие сборки…</small>
+<a href="./index.html">Играть в браузере →</a>
+</main>
+<script type="module">
+const info=document.querySelector('#info');
+try{
+ const r=await fetch('./native/win64/status.json',{cache:'no-store'});
+ if(!r.ok)throw Error();
+ const ready=(await r.json()).available===true;
+ document.querySelector('#download').hidden=!ready;
+ info.textContent=ready?'Windows x64 · Распакуйте ZIP и запустите KhvoshLauncher.exe. Лаунчер докачает игру. Создайте комнату или введите код друга. Когда все готовы, хозяин начинает матч.':'Версия на Unreal Engine пока не опубликована. Сыграть вместе уже можно в браузере.';
+}catch{info.textContent='Не удалось проверить сборку. Попробуйте позже.'}
+</script>
+</html>

@@ -9,7 +9,7 @@ on:
 
 concurrency:
   group: khvoshchevaya-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -26,19 +26,5 @@ jobs:
         with:
           clean: true
 
-      - name: Build container
-        run: |
-          docker compose build
-
-      - name: Start application
-        run: |
-          docker compose up -d --remove-orphans
-
-      - name: Show status
-        run: |
-          docker compose ps
-
-      - name: Show logs on failure
-        if: failure()
-        run: |
-          docker compose logs --tail=100
+      - name: Verify candidate, deploy when idle and check web endpoints
+        run: bash scripts/deploy-checked.sh
