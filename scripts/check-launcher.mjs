@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+const url='http://127.0.0.1:'+process.env.PORT;
+async function get(path,status=200){
+ const r=await fetch(url+path);
+ assert.equal(r.status,status,path);
+ return r;
+}
+assert.equal((await (await get('/health')).json()).mode,'launcher');
+for(const path of ['/','/index.html','/launcher.html']){
+ const t=await (await get(path)).text();
+ assert.match(t,/Скачать лаунчер/);
+ assert.doesNotMatch(t,/Играть в браузере|id="app"|WebGL/);
+}
+assert.equal((await get('/images/don-face-v2.png')).headers.get('content-type'),'image/png');
+for(const path of ['/socket','/assets/index-u_E31Eqy.js','/audio/sasha-intro.mp3']) await get(path,404);
+const {available}=await (await get('/native/win64/status.json')).json();
+assert.equal(typeof available,'boolean');
+if(!available)await get('/native/win64/KhvoshLauncher-win64.zip',404);
+console.log('Launcher routes OK, no browser game or socket; download available:',available);

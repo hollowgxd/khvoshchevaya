@@ -25,6 +25,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           clean: true
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.dockerignore
+            /Dockerfile
+            /compose.yaml
+            /package.json
+            /launcher-server.mjs
+            /scripts/deploy-checked.sh
+            /scripts/check-launcher.mjs
+            /scripts/retire-web-images.sh
+            /shared/native-*.js
+            /public/launcher.html
+            /public/images/don-face-v2.png
 
       - name: Verify candidate, deploy when idle and check web endpoints
         run: bash scripts/deploy-checked.sh
+
+      - name: Retire unused web game images on the migration PR only
+        if: github.head_ref == 'deploy/launcher-only'
+        run: bash scripts/retire-web-images.sh
