@@ -3,16 +3,19 @@ import {createReadStream} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
 import {join} from 'node:path';
 
-const feed=process.env.KHVOSH_FEED;
-const archive='KhvoshLauncher-win64.zip';
-const prefix='/native/win64/';
+export function channel(platform,env=process.env){
+ const feed=env.KHVOSH_RELEASE_ROOT?join(env.KHVOSH_RELEASE_ROOT,platform):platform==='win64'?env.KHVOSH_FEED:null;
+ return {feed,archive:'KhvoshLauncher-'+platform+'.zip',entry:platform==='linux'?'Khvosh.sh':'Khvosh.exe'};
+}
 
-async function available() {
+async function available({feed,archive,entry},version) {
  if (!feed) return false;
  try {
   const zip=await stat(join(feed,archive));
   const manifest=JSON.parse(await readFile(join(feed,'current.json'),'utf8'));
-  if (!zip.isFile() || !zip.size || !manifest.Server || !manifest.Files?.some(f=>f.Path==='Khvosh.exe' && f.Size>0)) return false;
+  if (!zip.isFile() || !zip.size || !manifest.Server || !manifest.Files?.some(f=>f.Path===entry && f.Size>0)) return false;
+  if(version && version!==manifest.Version)return false;
+  if(entry==='Khvosh.sh'&&!manifest.Files.some(f=>f.Path==='Khvosh/Binaries/Linux/Khvosh-Linux-Shipping'&&f.Size>0))return false;
   for (const {Hash,Size} of manifest.Files) {
    if (!/^[a-f0-9]{64}$/.test(Hash)) return false;
    const obj=await stat(join(feed,'objects',Hash));
@@ -22,18 +25,24 @@ async function available() {
  } catch {return false;}
 }
 export async function nativeFeed(path,res,req,online){
- if (!path.startsWith(prefix)) return false;
+ const m=path.match(/^\/native\/(linux|win64)\//);
+ if(!m)return false;
+ const prefix=m[0],ch=channel(m[1]),{feed,archive}=ch;
+ const version=process.env.KHVOSH_VERSION;
+ if(online?.platforms&&!online.platforms.has(m[1]))online=false;
+ online=!!online;
  const name=path.slice(prefix.length);
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
  if (name==='status.json') {
   res.setHeader('Content-Type','application/json');
-  res.end(JSON.stringify({available:online && await available()}));
+  const ready=online && await available(ch,version);
+  res.end(JSON.stringify({available:ready,...(ready&&version?{version}:{})}));
   return true;
  }
  const object=/^objects\/[a-f0-9]{64}$/.test(name);
  try {
-  if (!online || !feed || (!object && (![archive,'current.json'].includes(name)||!await available()))) throw Error();
+  if (!online || !feed || (!object && (![archive,'current.json'].includes(name)||!await available(ch,version)))) throw Error();
   const file=join(feed,name);
   const info=await stat(file);
   if (!info.isFile()) throw Error();

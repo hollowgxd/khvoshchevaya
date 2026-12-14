@@ -14,6 +14,7 @@ space(){
  if (( workspace < $1 || storage < $1 ));then echo 'Insufficient build space';exit 1;fi
 }
 space 1152
+echo "Host resources: $(nproc) logical CPUs"; free -m | head -2; df -Pm . | tail -1 | awk '{print "Workspace free MiB:",$4}'
 backup="khvoshchevaya-app:before-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 docker image tag "$(docker inspect -f '{{.Image}}' "$previous")" "$backup"
 echo "Previous image preserved as $backup"

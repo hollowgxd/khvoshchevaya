@@ -13,7 +13,9 @@ for(const path of ['/','/index.html','/launcher.html']){
 }
 assert.equal((await get('/images/don-face-v2.png')).headers.get('content-type'),'image/png');
 for(const path of ['/socket','/assets/index-u_E31Eqy.js','/audio/sasha-intro.mp3']) await get(path,404);
-const {available}=await (await get('/native/win64/status.json')).json();
+for(const platform of ['win64','linux']){
+const {available}=await (await get('/native/'+platform+'/status.json')).json();
 assert.equal(typeof available,'boolean');
-if(!available)await get('/native/win64/KhvoshLauncher-win64.zip',404);
+if(!available)await get('/native/'+platform+'/KhvoshLauncher-'+platform+'.zip',404);
 console.log('Launcher routes OK, no browser game or socket; download available:',available);
+}
