@@ -109,7 +109,7 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
    players:Array.from(room.people.values(),({name,ready})=>({name,ready})),
    ...(room.phase==='playing'?{port:room.port,ticket:me.ticket}:{})};
  }
- return {handle,sweep,shutdown(){for(const room of rooms.values())close(room);}};
+ return {handle,sweep,size:()=>rooms.size,shutdown(){for(const room of rooms.values())close(room);}};
 }
 
 export function configureLobby(env=process.env){

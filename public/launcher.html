@@ -23,7 +23,6 @@ small{display:block;letter-spacing:.04em;margin:12px 0 24px}
 <p>Четыре этажа. Десять фрагментов Талмуда. Одна ключ-карта Саши. Соберите команду до четырёх человек и откройте паяльную.</p>
 <a id="download" href="./native/win64/KhvoshLauncher-win64.zip" download hidden>Скачать лаунчер ↓</a>
 <small role="status" id="info">Проверяем наличие сборки…</small>
-<a href="./index.html">Играть в браузере →</a>
 </main>
 <script type="module">
 const info=document.querySelector('#info');
@@ -32,7 +31,7 @@ try{
  if(!r.ok)throw Error();
  const ready=(await r.json()).available===true;
  document.querySelector('#download').hidden=!ready;
- info.textContent=ready?'Windows x64 · Распакуйте ZIP и запустите KhvoshLauncher.exe. Лаунчер докачает игру. Создайте комнату или введите код друга. Когда все готовы, хозяин начинает матч.':'Версия на Unreal Engine пока не опубликована. Сыграть вместе уже можно в браузере.';
+ info.textContent=ready?'Windows x64 · Распакуйте ZIP и запустите KhvoshLauncher.exe. Лаунчер докачает игру. Создайте комнату или введите код друга. Когда все готовы, хозяин начинает матч.':'Версия для Windows на Unreal Engine в разработке. Здесь появится ссылка на скачивание лаунчера.';
 }catch{info.textContent='Не удалось проверить сборку. Попробуйте позже.'}
 </script>
 </html>
