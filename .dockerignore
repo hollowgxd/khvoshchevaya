@@ -13,3 +13,5 @@ public/images/**
 !public/images/don-face-v2.png
 !public/night/
 !public/night/*.webp
+!public/night/intro.mp4
+!public/night/gameplay.mp4

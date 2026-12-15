@@ -1,4 +1,7 @@
 import http from 'node:http';
+import {createReadStream} from 'node:fs';
+import {stat} from 'node:fs/promises';
+import {pipeline} from 'node:stream/promises';
 import https from 'node:https';
 import {readFile} from 'node:fs/promises';
 import {nativeFeed} from './shared/native-feed.js';
@@ -7,6 +10,27 @@ import {configureLobby,serveLobby} from './shared/native-lobby.js';
 const lobby=configureLobby();
 const html=await readFile('public/launcher.html');
 const cover=await readFile('public/images/don-face-v2.png');
+async function film(path,req,res){
+ const size=(await stat(path)).size;
+ let start=0,end=size-1;
+ const range=req.headers.range;
+ res.setHeader('Accept-Ranges','bytes');
+ if(range!==undefined){
+  const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+  if(m?.[1]){
+   start=Number(m[1]);
+   if(m[2])end=Math.min(end,Number(m[2]));
+  }else if(m?.[2])start=Math.max(0,size-Number(m[2]));
+  else start=size;
+  if(start>=size||start>end){
+   res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end();
+  }
+  res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);
+ }
+ res.writeHead(range?206:200,{'Content-Type':'video/mp4','Content-Length':end-start+1,'Cache-Control':'public, max-age=3600'});
+ if(req.method==='HEAD')return res.end();
+ await pipeline(createReadStream(path,{start,end}),res);
+}
 const handle=async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Cache-Control','no-store');
@@ -26,6 +50,8 @@ const handle=async(req,res)=>{
   const route=pathname.match(/^\/native\/(win64|linux)\/lobby$/);
   if(route)return await serveLobby(req,res,lobby,route[1]);
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
+  if(pathname==='/night/intro.mp4'||pathname==='/night/gameplay.mp4')
+   return await film('public'+pathname,req,res);
   if(pathname==='/health'){
    res.setHeader('Content-Type','application/json');
    return res.end(JSON.stringify({ok:true,mode:'launcher',rooms:lobby?.size()??0}));

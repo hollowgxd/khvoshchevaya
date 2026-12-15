@@ -46,6 +46,8 @@ jobs:
             /public/launcher.html
             /public/images/don-face-v2.png
             /public/night/*.webp
+            /public/night/intro.mp4
+            /public/night/gameplay.mp4
 
       - name: Verify and stage standalone server
         env:
