@@ -20,7 +20,7 @@ $('#app').innerHTML=`
  <p class="premise">Дон Хвощеоне ищет вас.<br>Вы ищете <em>Математику</em></p>
  <div class="menu-actions"><button id="solo" class="primary"><span>ВОЙТИ В ОДИНОЧКУ</span><span>↗</span></button><button id="create" class="secondary"><span>СОБРАТЬ ХВОЩЕРОВ</span><small>КООПЕРАТИВ · ДО 4</small></button></div>
  <div class="join-row"><input id="nickname" maxlength="22" placeholder="Ваш позывной" aria-label="Позывной" value="Хвощер"><input id="code" maxlength="6" placeholder="КОД ОТ ХВОЩИЛЬНИ" aria-label="Код комнаты"><button id="join" aria-label="Присоединиться">→</button></div><p id="connection-error" role="alert"></p>
- <a class="native-download" href="./launcher.html">ЛАУНЧЕР WINDOWS x64 · В РАЗРАБОТКЕ ↗</a>
+ <a class="native-download" href="https://github.com/hollowgxd/khvoshchevaya/releases/latest/download/KhvoshLauncher-linux.zip">СКАЧАТЬ ЛАУНЧЕР · LINUX x64 ↓</a>
  <p class="fine">4 этажа. 10 фрагментов. Что-то бузит в темноте.<br>Будьте уверены, одной проверкой не обойдетесь.</p>
  </main>
  <aside class="incident"><span class="tiny">СКВОЗНЫЕ ПРОВЕРКИ</span><b>НЕ ВКЛЮЧАТЬ<br>КОНДИЦИОНЕР.</b><div>НЕ ОТКРЫВАТЬ ОКНО.</div><span class="stamp">ОН НАЖМЕТ<br>СИНХОНИЗАЦИЮ ВРЕМЕНИ<br>НЕ ПОЗВОЛЯЙТЕ</span></aside>
@@ -40,14 +40,12 @@ $('#app').innerHTML=`
 <section id="ending" class="screen modal hidden"><div class="panel"><div class="eyebrow" id="ending-label"></div><h2 id="ending-title"></h2><p id="ending-copy"></p><div id="ending-stats"></div><button id="again" class="primary">НОВАЯ ПЕРЕПРОВЕРКА ↗</button></div></section>
 <div id="scare" class="hidden"><span>ОН ВАС УСЛЫШАЛ.</span></div>
 `;
-fetch('./native/win64/status.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{
- if(s?.available===true){
-  const link=document.querySelector('.native-download');
-  link.href='./native/win64/KhvoshLauncher-win64.zip';
-  link.download='KhvoshLauncher-win64.zip';
-  link.textContent='СКАЧАТЬ ЛАУНЧЕР ↓ · WINDOWS x64';
- }
-}).catch(()=>{});
+const pagesOnly = import.meta.env.MODE === 'pages';
+if (pagesOnly) {
+ for (const selector of ['#create','#join','#code']) document.querySelector(selector).style.display='none';
+ document.querySelector('.eyebrow span:last-child').textContent='ВЕБ-ВЕРСИЯ · 1 ИГРОК';
+ document.querySelector('.menu-actions').style.gridTemplateColumns='1fr';
+}
 let view;try{view=new View($('#viewport'));}catch(error){$('#connection-error').textContent='WebGL2 недоступен. Включите аппаратное ускорение браузера.';throw error;}
 const sound=new Sound(),storyUI=new StoryUI(sound),snapshotHistory=[];let game=null,state=null,playerId=null,socket=null,mode=null,room=null,started=false,phase=null,lastEvent=0,toastTimer,scareUntil=0,ready=false,remoteAccumulator=0,accumulator=0,mapOpen=false,settingsReturn=null;
 const chat=new RoomChat({send:text=>{if(game){const result=game.chat(playerId,text);chat.notice(result.message||'');state=game.snapshot();chat.update(state);}else if(socket?.readyState===WebSocket.OPEN&&!reconnecting){socket.send(JSON.stringify({type:'chat',text}));}else chat.notice('Нет связи. Сообщение не отправлено.');},open:()=>{keys.clear();for(const k of Object.keys(actionUntil))delete actionUntil[k];mapOpen=false;show('#map',false);show('#pause',false);document.exitPointerLock();},close:()=>{if(state?.phase==='playing'&&!fireUI.needsCursor(state,state?.players[playerId]))lock();}});
@@ -77,6 +75,7 @@ function scheduleReconnect(){
  clearTimeout(retryTimer);retryTimer=setTimeout(()=>connect('resume'),Math.min(8000,1000*2**retryAttempt++));
 }
 function connect(type){
+ if(pagesOnly)return;
  if(type!=='resume'){sound.start().catch(()=>{});stopReconnect();saveSession(null);}
  if(type==='resume'&&!resumeSession)return;
  $('#connection-error').textContent='';if(socket){socket.onclose=null;socket.close();}mode='online';
@@ -149,6 +148,6 @@ let last=performance.now();function frame(now){const elapsed=Math.min((now-last)
  const renderP=p?{...p,yaw,pitch}:null;view.update(renderState,fireUI.viewpoint(renderState,renderP),dt,now/1000,!started);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(resumeSession)connect('resume');
+if(!pagesOnly&&resumeSession)connect('resume');
 // Explicit test bridge is opt-in and only present in local preview URLs.
 if(new URLSearchParams(location.search).has('test')&&['localhost','127.0.0.1'].includes(location.hostname))window.__kh={get game(){return game},get state(){return state},get view(){return view},start:beginSolo,tick:(n)=>{for(let i=0;i<n;i++)game.tick(.025)},teleport:(p)=>Object.assign(game.players[playerId],p),get playerId(){return playerId},get sound(){return sound},get socket(){return socket}};

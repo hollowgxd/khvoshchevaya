@@ -1,5 +1,16 @@
 # ХВОЩЕВАЯ
 
+**[Играть в браузере](https://hollowgxd.github.io/khvoshchevaya/)** · [Скачать лаунчер UE для Linux x64](https://github.com/hollowgxd/khvoshchevaya/releases/latest/download/KhvoshLauncher-linux.zip)
+
+Браузерная игра (Three.js) и клиент Unreal — разные версии. В Pages доступна одиночная игра с WebGL 2. Для браузерных комнат нужен Node.js 22.12+ и WebSocket. Комнаты не пересекаются с Unreal.
+
+```sh
+npm ci
+npm start
+```
+
+Открыть http://127.0.0.1:4173/ — сборка выполняется автоматически. Не открывайте index.html через file://. Для теста комнаты откройте вторую вкладку. Для статической публикации используйте `npm run build:pages`. Ветка main обновляет Pages через Actions. Версия UE обновляется отдельно при запуске лаунчера после выпуска GitHub Release с меткой Latest.
+
 ## Пожар, камеры и эвакуация — 0.5
 
 После доставки флешки команда запирается с Дэнисом: дверь обесточена,
