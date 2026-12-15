@@ -6,7 +6,9 @@ mkdir -p "$base"
 dest="$base/$VERSION"
 if [[ -f "$dest/.digest" ]] && [[ $(cat "$dest/.digest") == "$SHA" ]]; then exit 0; fi
 [[ ! -e "$dest" ]]
-(( $(df -Pm "$base" | awk 'END{print $4}') > 1580 ))
+free=$(df -Pm "$base"|awk 'END{print $4}')
+need=$(( ${PACK_MIB:-564} + ${SERVER_MIB:-440} + 640 ))
+if ((free < need));then echo "Need $need MiB to stage alongside live server, have $free MiB";exit 1;fi
 d=$(mktemp -d "$base/.download-XXXXXX")
 trap 'rm -rf -- "$d"' EXIT
 [[ "$STAGE_URL" == https://release-assets.githubusercontent.com/* ]] || { echo "Stage a signed asset URL first";exit 1; }

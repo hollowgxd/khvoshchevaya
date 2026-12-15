@@ -22,7 +22,7 @@ done
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi
-# Launcher only: reuses Node Alpine, ~2 MiB of assets, no npm or Vite layers.
+# Reuse cached runtime layers only when space is tight.
 space(){
  local workspace storage
  workspace=$(df -Pm .|awk 'END{print $4}')
@@ -30,13 +30,13 @@ space(){
  echo "Free MiB: workspace=$workspace Docker=$storage"
  if (( workspace < $1 || storage < $1 ));then echo 'Insufficient build space';exit 1;fi
 }
-space 1152
+if docker image inspect node:24-bookworm-slim >/dev/null 2>&1 || [[ "$(docker exec "$previous" node -p "process.report.getReport().header.glibcVersionRuntime")" == 2.* ]];then space 880;else space 1152;fi
 echo "Host resources: $(nproc) logical CPUs"; free -m | head -2; df -Pm . | tail -1 | awk '{print "Workspace free MiB:",$4}'
 backup="khvoshchevaya-app:before-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 docker image tag "$(docker inspect -f '{{.Image}}' "$previous")" "$backup"
 echo "Previous image preserved as $backup"
 DOCKER_BUILDKIT=1 docker compose build app
-space 1024
+space 800
 # Check the candidate off the public port before switching.
 candidate=$(docker compose run -d --no-deps app)
 cleanup(){ docker rm -f "$candidate" >/dev/null 2>&1 || true; }
@@ -71,5 +71,5 @@ rollback(){
 docker compose up -d --no-deps --no-build app || rollback
 check "$(docker compose ps -q app)" || rollback
 docker exec "$(docker compose ps -q app)" node -e 'if(require("fs").existsSync("/app/dist"))process.exit(1)' || rollback
-echo 'Live container: launcher only, health and release status OK'
+echo 'Live container: health and release status OK'
 docker compose ps app
