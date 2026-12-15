@@ -10,6 +10,7 @@ if [[ ! -s "$base/tls/cert.pem" ]];then
 fi
 openssl x509 -in "$base/tls/cert.pem" -noout -fingerprint -sha256
 export KHVOSH_UID="$(id -u):$(id -g)"
+source scripts/ue-release.env; export VERSION
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi
@@ -40,6 +41,15 @@ check(){
  return 1
 }
 check "$candidate"
+docker exec -i "$candidate" node --input-type=module <<'JS'
+import {startServer} from './shared/native-lobby.js';
+import {randomBytes} from 'node:crypto';
+let ok=false;
+const stop=startServer(process.env.KHVOSH_SERVER_BIN,7777,[randomBytes(24).toString('hex')],()=>{
+ console.log('PASS UE dedicated server: Office ready');ok=true;stop();
+},()=>process.exit(ok?0:1));
+setTimeout(()=>{console.error('No ready marker');stop()},90000);
+JS
 echo 'Candidate: launcher only, health and release status OK'
 cleanup;trap - EXIT
 [[ "$(docker compose ps -q app)" == "$previous" ]]

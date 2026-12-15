@@ -20,6 +20,9 @@ const handle=async(req,res)=>{
   if(process.env.KHVOSH_TLS && !req.socket.encrypted && pathname.startsWith('/native/')&&!pathname.endsWith('/status.json')){
    res.writeHead(403);return res.end();
   }
+  if(pathname==='/night/host.pem' && process.env.KHVOSH_TLS){
+   res.setHeader('Content-Type','application/x-pem-file');return res.end(await readFile(process.env.KHVOSH_TLS+'/cert.pem'));
+  }
   const route=pathname.match(/^\/native\/(win64|linux)\/lobby$/);
   if(route)return await serveLobby(req,res,lobby,route[1]);
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
