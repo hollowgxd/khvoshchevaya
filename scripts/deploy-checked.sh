@@ -22,6 +22,7 @@ done
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi
+prior_public=$(docker exec "$previous" node -p 'process.env.KHVOSH_PUBLIC')
 prior_version=$(docker exec "$previous" node -p 'process.env.KHVOSH_VERSION')
 [[ "$prior_version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && -d "$base/slots/$prior_version" ]]
 # Reuse cached runtime layers only when space is tight.
@@ -67,7 +68,7 @@ docker exec "$previous" node -e 'fetch("http://127.0.0.1:"+process.env.PORT+"/he
 echo 'Current app idle'
 rollback(){
  echo "Restoring prior image"
- printf 'services:\n  app:\n    image: %s\n' "$backup" | VERSION="$prior_version" docker compose -f compose.yaml -f - up --no-build -d --no-deps app
+ printf 'services:\n  app:\n    image: %s\n' "$backup" | PUBLIC_PLATFORMS="$prior_public" VERSION="$prior_version" docker compose -f compose.yaml -f - up --no-build -d --no-deps app
  exit 1
 }
 docker compose up -d --no-deps --no-build app || rollback

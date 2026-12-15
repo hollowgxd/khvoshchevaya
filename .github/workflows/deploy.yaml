@@ -1,11 +1,18 @@
 name: Deploy
-
+run-name: Deploy v${{ inputs.version }}
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
-
   workflow_dispatch:
+    inputs:
+      version:
+        description: Published version to activate or roll back to
+        type: string
+        required: true
+      retire:
+        description: Verified stale backup (version:sha256), optional
+        type: string
+        required: false
+permissions:
+  contents: read
 
 concurrency:
   group: khvoshchevaya-deploy
@@ -13,18 +20,15 @@ concurrency:
 
 jobs:
   deploy:
-    # Не запускаем произвольный код из PR внешних форков
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository
-
-    runs-on: self-hosted
-
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           clean: true
+          persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.dockerignore
@@ -34,6 +38,7 @@ jobs:
             /launcher-server.mjs
             /scripts/deploy-checked.sh
             /scripts/stage-ue.sh
+            /scripts/select-release.py
             /scripts/ue-release.env
             /scripts/check-launcher.mjs
             /scripts/retire-web-images.sh
@@ -44,12 +49,16 @@ jobs:
 
       - name: Verify and stage standalone server
         env:
+          TARGET: ${{ inputs.version }}
+          RETIRE: ${{ inputs.retire }}
           STAGE_URL: ${{ secrets.KHVOSH_STAGE_URL }}
-        run: bash scripts/stage-ue.sh
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          if [[ "$TARGET" != 0.3.1 ]]; then
+            curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$TARGET/deploy.json" | python3 scripts/select-release.py "$TARGET" > scripts/ue-release.env
+          fi
+          bash scripts/stage-ue.sh
 
       - name: Verify candidate, deploy when idle and check web endpoints
         run: bash scripts/deploy-checked.sh
-
-      - name: Retire unused web game images on the migration PR only
-        if: github.head_ref == 'deploy/launcher-only'
-        run: bash scripts/retire-web-images.sh
