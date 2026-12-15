@@ -30,6 +30,7 @@ export async function nativeFeed(path,res,req,online){
  const prefix=m[0],ch=channel(m[1]),{feed,archive}=ch;
  const version=process.env.KHVOSH_VERSION;
  if(online?.platforms&&!online.platforms.has(m[1]))online=false;
+ const details=online?.downloads?.get(m[1]);
  online=!!online;
  const name=path.slice(prefix.length);
  res.setHeader('Cache-Control','no-store');
@@ -38,7 +39,7 @@ export async function nativeFeed(path,res,req,online){
   res.setHeader('Content-Type','application/json');
   if(online && process.env.KHVOSH_PUBLIC?.split(',').includes(m[1]) && /^[0-9]+[.][0-9]+[.][0-9]+$/.test(version)){
    const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+version+'/'+archive;
-   res.end(JSON.stringify({available:true,version,url}));return true;
+   res.end(JSON.stringify({available:true,version,url,...details}));return true;
   }
   const ready=online && await available(ch,version);
   res.end(JSON.stringify({available:ready,...(ready&&version?{version}:{})}));

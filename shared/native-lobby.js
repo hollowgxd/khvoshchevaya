@@ -118,7 +118,7 @@ export function configureLobby(env=process.env){
  if(!bin)return null;
  if(!isAbsolute(bin))throw Error('Expected absolute server executable path');
  accessSync(bin,constants.X_OK);
- const platforms=new Map();
+ const platforms=new Map(), downloads=new Map();
  let server;
  for(const platform of ['win64','linux']){
   const {feed}=channel(platform,env);
@@ -128,6 +128,12 @@ export function configureLobby(env=process.env){
   if(env.KHVOSH_RELEASE_ROOT && (!env.KHVOSH_VERSION||r.Version!==env.KHVOSH_VERSION))continue;
   if(server&&server!==r.Server)throw Error('Different server endpoints');
   server=r.Server;
+  const info={};
+  if(r.Platform===platform && typeof r.Launcher?.Version==='string' && /^\d+\.\d+\.\d+$/.test(r.Launcher.Version))
+   info.launcherVersion=r.Launcher.Version;
+  if(Array.isArray(r.Files) && r.Files.length && r.Files.every(f=>Number.isSafeInteger(f?.Size)&&f.Size>=0))
+   info.gameBytes=r.Files.reduce((n,f)=>n+f.Size,0);
+  downloads.set(platform,info);
   platforms.set(platform,createHash('sha256').update(manifest).digest('hex'));
  }
  if(!server)throw Error('No matching release for server');
@@ -135,6 +141,7 @@ export function configureLobby(env=process.env){
  const version=env.KHVOSH_VERSION||platforms.get('win64');
  const lobby=makeLobby({bin,base,slots:Number(env.KHVOSH_SLOTS||1),version});
  lobby.platforms=platforms;
+ lobby.downloads=downloads;
  lobby.version=version;
  setInterval(lobby.sweep,5000).unref();
  for(const sig of ['SIGINT','SIGTERM'])process.once(sig,()=>{

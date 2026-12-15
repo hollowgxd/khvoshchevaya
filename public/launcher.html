@@ -16,16 +16,19 @@ a{color:inherit;text-underline-offset:5px}.platform a{display:flex;flex-directio
 <div class="platform">
 <a id="linux"><b>Linux x64</b><small>Проверяем сборку…</small></a>
 <a id="win64"><b>Windows x64</b><small>Проверяем сборку…</small></a>
-</div><small class="note" id="note">После запуска лаунчер загрузит игру · около 600 МиБ</small>
+</div><small class="note" id="note">Скачайте ZIP для своей системы. Игру загрузит лаунчер.</small>
 </main></header>
 <main class="game"><span class="tag">Кадры из игры</span><h2>Четыре этажа. Один выход.</h2>
 <div class="shots"><figure><img src="/night/GPON.webp" alt="Помещение GPON"><figcaption>01 / Сетевая</figcaption></figure><figure><img src="/night/Denis.webp" alt="Дэнис в офисе"><figcaption>02 / Дэнис</figcaption></figure><figure><img src="/night/Blaze.webp" alt="Огонь в коридоре"><figcaption>03 / Пожар</figcaption></figure></div>
 <details id="help" open><summary>Как начать смену</summary><ol>
 <li>Скачайте архив для своей системы и распакуйте его. На Linux запустите <code>./KhvoshLauncher</code> из папки с файлом. Если нужно, разрешите запуск в свойствах файла.</li>
-<li>Лаунчер откроется в браузере. Дождитесь проверки и загрузки игры. Для первой установки оставьте 1,5 ГиБ свободного места.</li>
+<li>Дождитесь проверки файлов. Для первой установки освободите как минимум два размера игры — для загрузки и распаковки.</li>
 <li>Играйте в одиночку или создайте комнату. Отправьте друзьям код и дождитесь, пока все нажмут «Готов». Начать смену может хозяин комнаты.</li>
 </ol></details>
-<details><summary>Что нового в 0.3.1 и как управлять</summary>
+<details><summary>Нужно ли скачивать ZIP заново?</summary>
+<p>Для обновления игры достаточно перезапустить лаунчер. Он проверит файлы и скачает только новые или изменённые.</p>
+<p>Лаунчер из комплекта 0.3.1 не обновляет сам себя. Когда у кнопки появится отдельный номер лаунчера, один раз скачайте новый ZIP и распакуйте в отдельную папку. Удалять игру не нужно. Дальше запускайте KhvoshLauncher из новой папки — он проверяет обновления приложения перед стартом.</p></details>
+<details><summary>Управление и команды</summary>
 <p>У каждого техника свой цвет формы и бейдж с ником. F — фонарик. В погоне направьте кондиционер на Дона и удерживайте левую кнопку мыши.</p>
 <p>Во время пожара на всю команду одна жёлтая тележка №66. Нажмите G рядом с ней, чтобы взять или оставить её. Цельтесь в очаг и удерживайте левую кнопку мыши.</p>
 <p>В начале одиночной смены на английской раскладке введите <code>/stage2</code> для доступа к лифту или <code>/stage3</code> для перехода к паяльной. Подтвердите ввод клавишей Enter. В кооперативе пропуск отключён.</p></details>
@@ -37,8 +40,8 @@ for(const [id,title] of [['linux','Linux'],['win64','Windows']]){
  fetch('/native/'+id+'/status.json',{cache:'no-store'}).then(r=>r.json()).then(s=>{
  if(!s.available){info.textContent=id==='win64'?'Сборка в разработке':'Готовим сборку';return}
  link.href=s.url||('/native/'+id+'/KhvoshLauncher-'+id+'.zip');
- link.querySelector('b').textContent='Скачать лаунчер ↓';
- info.textContent=title+' x64 · '+(s.version||'')+' · ZIP · 3,2 МиБ';
+ link.querySelector('b').textContent='Скачать лаунчер · '+title+' ↓';
+ info.textContent=['x64 · ZIP',s.launcherVersion&&('Лаунчер '+s.launcherVersion),s.version&&('Игра '+s.version),s.gameBytes&&Math.ceil(s.gameBytes/1048576)+' МиБ'].filter(Boolean).join(' · ');
  }).catch(()=>info.textContent='Сервер недоступен');
 }
 </script></html>
