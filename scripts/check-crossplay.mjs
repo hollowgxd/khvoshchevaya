@@ -11,7 +11,7 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 const build={},bin=join(root,'fake.sh'),port=process.env.TEST_PORT||'28743';
 let child;
 try{
- await writeFile(bin,'#!/bin/sh\ntouch "$KHVOSH_READY"\nexec sleep 15\n',{mode:0o700});
+ await writeFile(bin,'#!/bin/sh\ntest "$KHVOSH_NAMES" = "Дежурный Костик,Windows" || exit 1\ntouch "$KHVOSH_READY"\nexec sleep 15\n',{mode:0o700});
  for(const platform of ['linux','win64']){
   const dir=join(root,platform);
   await mkdir(join(dir,'objects'),{recursive:true});
@@ -39,7 +39,7 @@ try{
  }
  await send('linux','create',{name:'old',build:'stale'},412);
  await send('linux','create',{name:'mixed',build:build.win64},412);
- const a=await send('linux','create',{name:'Linux'});
+ const a=await send('linux','create',{name:'Дежурный Костик'});
  const b=await send('win64','join',{name:'Windows',code:a.code});
  const who=u=>({code:a.code,token:u.token});
  await send('linux','ready',{...who(a),ready:true});
