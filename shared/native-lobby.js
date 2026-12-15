@@ -13,7 +13,7 @@ export function startServer(bin,port,tickets,onReady,onExit){
  const marker=join(dir,'ready');
  let child;
  try {
-  child=spawn(bin,['/Game/Maps/Office','-port='+port,'-unattended','-NoSound','-NoSteam','-NoP4',
+  child=spawn(bin,[...(bin.endsWith('-Linux-Shipping')?['Khvosh']:[]),'/Game/Maps/Office','-port='+port,'-unattended','-NoSound','-NoSteam','-NoP4',
    '-NoPortFallback','-UserDir='+dir],{detached:true,stdio:'ignore',
    env:{...process.env,KHVOSH_READY:marker,KHVOSH_TICKETS:tickets.join(',')}});
  } catch(e){rmSync(dir,{recursive:true,force:true});throw e;}

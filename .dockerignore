@@ -11,3 +11,5 @@ public/**
 !public/images/
 public/images/**
 !public/images/don-face-v2.png
+!public/night/
+!public/night/*.webp

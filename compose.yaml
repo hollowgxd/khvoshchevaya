@@ -3,10 +3,24 @@ services:
     build: .
     restart: unless-stopped
 
+    user: "${KHVOSH_UID:-1000:1000}"
+    init: true
+    mem_limit: 920m
+    volumes:
+      - ${HOME}/.local/share/khvosh-prod/slots/${VERSION:?}:/game:ro
+      - ${HOME}/.local/share/khvosh-prod/tls:/run/khvosh-tls:ro
     environment:
+      HOME: /tmp
+      KHVOSH_PUBLIC: "${PUBLIC_PLATFORMS:-}"
+      KHVOSH_RELEASE_ROOT: /game
+      KHVOSH_VERSION: "${VERSION}"
+      KHVOSH_SERVER_BIN: /game/LinuxServer/Khvosh/Binaries/Linux/KhvoshServer-Linux-Shipping
+      KHVOSH_TLS: /run/khvosh-tls
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 5832
 
     ports:
       - "0.0.0.0:5832:5832"
+      - "18443:18443/tcp"
+      - "7777:7777/udp"
