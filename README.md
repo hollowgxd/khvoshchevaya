@@ -2,6 +2,19 @@
 
 **[Играть в браузере](https://hollowgxd.github.io/khvoshchevaya/)** · [Скачать лаунчер UE для Linux x64](https://github.com/hollowgxd/khvoshchevaya/releases/latest/download/KhvoshLauncher-linux.zip)
 
+## Разработчикам Unreal Engine — начните здесь
+
+**[Открыть исходники игры → hollowgxd/khvosh-ue](https://github.com/hollowgxd/khvosh-ue)** · [Принять приглашение](https://github.com/hollowgxd/khvosh-ue/invitations)
+
+В этом публичном репозитории живут браузерная игра, страница загрузки, лобби и скрипты развёртывания. **Отсутствие `Khvosh.uproject`, `Source/` и `Content/` здесь ожидаемо.** Старую ветку `port/unreal-native` для релизов не использовать. Если приватный проект возвращает 404, проверьте аккаунт и приглашение: доступ к этим репозиториям раздельный.
+
+1. [Исходники и порядок работы с общей картой](https://github.com/hollowgxd/khvosh-ue/blob/main/README.md) — один проект, одна сцена Office, один коммит main на выпуск.
+2. [Подключить две сборочные машины](https://github.com/hollowgxd/khvosh-ue/blob/main/docs/RUNNERS.md) **в закрытом репозитории**. Windows собирает Win64. Linux-ВМ собирает Linux и LinuxServer. Если изменили текстуры или карту, отправьте правки в общий проект, не подкладывайте файлы на машины вручную.
+3. [UE Release Build](https://github.com/hollowgxd/khvosh-ue/actions/workflows/build.yml) создаёт пакеты для тестирования. [Выпуск и откат](https://github.com/hollowgxd/khvosh-ue/blob/main/docs/RELEASE.md) выполняет владелец. VPS получает готовый сервер и манифесты, он не собирает UE. Пуш и открытие PR не переключают онлайн-матчи.
+4. [GitHub Releases](https://github.com/hollowgxd/khvoshchevaya/releases/latest) — публичный канал для игроков. Скачивайте ZIP лаунчера для своей системы, не архив Source code. Последний содержит этот веб-проект. Наличие версии для конкретной ОС проверяйте на [сайте лаунчера](http://104.252.175.132/).
+
+## Веб-игра · отдельная версия Three.js
+
 Браузерная игра (Three.js) и клиент Unreal — разные версии. В Pages доступна одиночная игра с WebGL 2. Для браузерных комнат нужен Node.js 22.12+ и WebSocket. Комнаты не пересекаются с Unreal.
 
 ```sh
