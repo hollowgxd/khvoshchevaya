@@ -16,6 +16,6 @@ for(const path of ['/socket','/assets/index-u_E31Eqy.js','/audio/sasha-intro.mp3
 for(const platform of ['win64','linux']){
 const {available}=await (await get('/native/'+platform+'/status.json')).json();
 assert.equal(typeof available,'boolean');
-if(!available)await get('/native/'+platform+'/KhvoshLauncher-'+platform+'.zip',404);
+if(!available)await get('/native/'+platform+'/KhvoshLauncher-'+platform+'.zip',process.env.KHVOSH_TLS?403:404);
 console.log('Launcher routes OK, no browser game or socket; download available:',available);
 }

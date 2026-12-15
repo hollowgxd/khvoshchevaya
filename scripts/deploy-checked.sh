@@ -2,6 +2,14 @@
 set -euo pipefail
 # Replace only this project's web service. Keep the last running image for rollback.
 cd "$(dirname "$0")/.."
+base="$HOME/.local/share/khvosh-prod"
+mkdir -p "$base"/{tls,slots}
+if [[ ! -s "$base/tls/cert.pem" ]];then
+ test ! -f "$base/tls/key.pem"
+ (umask 077; openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -sha256 -nodes -days 1095 -subj '/CN=Khvosh Updates' -addext 'subjectAltName=IP:104.252.175.132' -addext 'extendedKeyUsage=serverAuth' -keyout "$base/tls/key.pem" -out "$base/tls/cert.pem")
+fi
+openssl x509 -in "$base/tls/cert.pem" -noout -fingerprint -sha256
+export KHVOSH_UID="$(id -u):$(id -g)"
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi

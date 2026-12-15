@@ -5,6 +5,7 @@ COPY package.json launcher-server.mjs ./
 COPY shared/native-feed.js shared/native-lobby.js ./shared/
 COPY public/launcher.html ./public/
 COPY public/images/don-face-v2.png ./public/images/
+COPY public/night/ ./public/night/
 USER node
 EXPOSE 5832
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1))"

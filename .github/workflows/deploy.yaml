@@ -38,6 +38,7 @@ jobs:
             /shared/native-*.js
             /public/launcher.html
             /public/images/don-face-v2.png
+            /public/night/*.webp
 
       - name: Verify candidate, deploy when idle and check web endpoints
         run: bash scripts/deploy-checked.sh

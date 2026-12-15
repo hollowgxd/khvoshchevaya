@@ -3,10 +3,15 @@ services:
     build: .
     restart: unless-stopped
 
+    user: "${KHVOSH_UID:-1000:1000}"
+    volumes:
+      - ${HOME}/.local/share/khvosh-prod/tls:/run/khvosh-tls:ro
     environment:
+      KHVOSH_TLS: /run/khvosh-tls
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 5832
 
     ports:
       - "0.0.0.0:5832:5832"
+      - "18443:18443/tcp"

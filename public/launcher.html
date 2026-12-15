@@ -1,43 +1,39 @@
-<!doctype html>
-<html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Хвощевая — запуск игры</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хвощевая — Ночная смена</title>
 <style>
-*{box-sizing:border-box}
-body{min-height:100svh;margin:0;background:#090e0e;color:#edf4e6;font:16px/1.5 system-ui;display:grid;align-items:center}
-body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#090e0e 10%,#090e0e73 80%),linear-gradient(0deg,#090e0e,transparent 65%),url('./images/don-face-v2.png') right center/auto 105% no-repeat;opacity:.6;filter:grayscale(.8);z-index:-1}
-main{width:min(90%,1100px);margin:auto;padding:5vh 0}
-header,small{font:13px monospace;letter-spacing:.13em;color:#aed0bd}
-header:before{content:"";display:inline-block;width:10px;height:10px;background:#d3fc6b;margin-right:12px}
-h1{font:900 clamp(2.2rem,10vw,8rem)/1 system-ui;letter-spacing:-.06em;margin:.32em 0}
-p{max-width:440px;margin-bottom:32px}
-a{display:inline-block;color:inherit;text-underline-offset:5px;padding:12px 0}
-.download{background:#d3fc6b;color:#111a14;padding:16px 24px;text-decoration:none;font-weight:700}
-[hidden]{display:none!important}
-small{display:block;letter-spacing:.04em;margin:12px 0 24px}
+*{box-sizing:border-box}body{margin:0;color:#f2eee4;background:#0b0f10;font:16px/1.53 Arial,sans-serif}main,nav,footer{max-width:1536px;margin:auto;padding-inline:6vw}nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}nav,footer{padding-block:23px;border-bottom:1px solid #ffffff25}header{position:relative;isolation:isolate;background:#070a0c;overflow:hidden}header:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#090d0f 5%,#090d0ff0 28%,transparent 73%),linear-gradient(0deg,#0b0f10,transparent 50%),url(/night/face.webp) center right/cover no-repeat;opacity:.82}header:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 3px,#0002 4px);z-index:-1}
+small,legend,nav,footer,.tag,figcaption{font:12px/1.6 monospace;letter-spacing:.11em;text-transform:uppercase}.logo{font-weight:bold;font-size:16px;display:flex;align-items:center;gap:12px}.logo i{width:26px;height:24px;transform:skew(-18deg);background:repeating-linear-gradient(90deg,#ff553d 0 5px,transparent 5px 8px)}
+.intro{padding-block:clamp(90px,14vh,185px) 76px}.tag{color:#ff735b;font-weight:bold}.tag:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%;margin-right:12px;box-shadow:0 0 16px #fc462a}
+h1,h2{font-weight:1000;line-height:1;letter-spacing:-.06em;margin:.22em 0}h1{font-size:clamp(42px,10.6vw,158px);transform:scaleX(.86);transform-origin:left;text-shadow:0 3px 30px #0007}h2{font-size:clamp(30px,4.2vw,66px)}p{max-width:465px;color:#c5ccca;font-size:18px;margin:20px 0 30px}.platform{display:flex;gap:10px;flex-wrap:wrap}
+a{color:inherit;text-underline-offset:5px}.platform a{display:flex;flex-direction:column;justify-content:center;text-decoration:none;padding:15px 25px;border:1px solid #ffffff35;background:#080d0ebd;border-radius:4px;min-width:215px}.platform a[href]{background:#ff593d;color:#100e0c;border-color:transparent}.platform a[href]:hover{background:#ff896e;transform:translateY(-2px)}.platform b{font-size:17px}.platform a:not([href]){color:#b4bdbd}
+.note{display:block;color:#a8b5b4;text-transform:none;letter-spacing:0;padding-top:15px}.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:30px 0 64px}figure{margin:0}img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;filter:brightness(1.35);transition:.3s}figure:hover img{filter:brightness(1.7)}figcaption{padding:10px 0;color:#b1bfbe}.game{padding-block:44px}footer{color:#9eafae;border-top:1px solid #ffffff25;border-bottom:0}details{border-block:1px solid #ffffff20;padding:20px 0}summary{cursor:pointer;font-weight:bold}li{margin:12px 0;color:#c1cdca}
+@media(max-width:740px){header:before{background:linear-gradient(0deg,#0b0f10 7%,#090d0fe8 35%,transparent 78%),url(/night/face.webp) 77% top/auto 65% no-repeat}.intro{padding-block:225px 25px}h1{font-size:15.5vw}p{font-size:16px}.platform a{flex:1;min-width:220px}.shots{grid-template-columns:1fr;margin-bottom:26px}nav,footer{font-size:10px}nav{background:#06080988}.logo{font-size:13px}.game{padding-block:28px}}
 </style>
-<main>
-<header>НОЧНАЯ СМЕНА / 01</header>
+<header><nav><span class="logo"><i></i>ХВОЩЕВАЯ</span><a href="#help">КАК ИГРАТЬ ↘</a></nav>
+<main class="intro"><span class="tag">Ночная смена &nbsp; / &nbsp; Кооператив 1–4</span>
 <h1>ХВОЩЕВАЯ</h1>
-<p>Четыре этажа. Десять фрагментов Талмуда. Одна ключ-карта Саши. Соберите команду до четырёх человек и откройте паяльную.</p>
-<div id="win64">
-<a class="download" href="./native/win64/KhvoshLauncher-win64.zip" download hidden>Скачать лаунчер · Windows x64 ↓</a>
-<small role="status">Windows x64 · Проверяем сборку…</small>
-</div>
-<div id="linux">
-<a class="download" href="./native/linux/KhvoshLauncher-linux.zip" download hidden>Скачать лаунчер · Linux x64 ↓</a>
-<small role="status">Linux x64 · Проверяем сборку…</small>
-</div>
-<p>Установите версию для своей системы. Создайте комнату и отправьте код друзьям. Когда все будут готовы, хозяин комнаты сможет начать смену.</p>
-</main>
-<script type="module">
-for(const [id,label,exe] of [['win64','Windows x64','KhvoshLauncher.exe'],['linux','Linux x64','KhvoshLauncher']]){
- const box=document.getElementById(id),info=box.querySelector('small');
- fetch('./native/'+id+'/status.json',{cache:'no-store'}).then(r=>r.json()).then(({available,version})=>{
-  box.querySelector('a').hidden=available!==true;
-  info.textContent=label+(available===true?' · '+(version||'')+' · Распакуйте ZIP и запустите '+exe+'. Лаунчер загрузит актуальные файлы.':' · Сборка пока недоступна');
- }).catch(()=>info.textContent=label+' · Не удалось проверить сборку');
+<p>Вы задержались в офисе. На четвёртом этаже кто-то ходит. Найдите пропуск Саши, верните питание и выберитесь до конца смены.</p>
+<div class="platform">
+<a id="linux"><b>Linux x64</b><small>Проверяем сборку…</small></a>
+<a id="win64"><b>Windows x64</b><small>Проверяем сборку…</small></a>
+</div><small class="note" id="note">Лаунчер сам проверит файлы и загрузит обновления.</small>
+</main></header>
+<main class="game"><span class="tag">Кадры из игры</span><h2>Четыре этажа. Один выход.</h2>
+<div class="shots"><figure><img src="/night/GPON.webp" alt="Помещение GPON"><figcaption>01 / Сетевая</figcaption></figure><figure><img src="/night/Denis.webp" alt="Дэнис в офисе"><figcaption>02 / Дэнис</figcaption></figure><figure><img src="/night/Blaze.webp" alt="Огонь в коридоре"><figcaption>03 / Пожар</figcaption></figure></div>
+<details id="help" open><summary>Как начать смену</summary><ol>
+<li>Скачайте архив для своей системы и распакуйте его. На Linux запустите <code>./KhvoshLauncher</code> из папки с файлом. Если нужно, разрешите запуск в свойствах файла.</li>
+<li>Лаунчер откроется в браузере. Дождитесь проверки и загрузки игры. Для первой установки оставьте 1,5 ГиБ свободного места.</li>
+<li>Играйте в одиночку или создайте комнату. Отправьте друзьям код и дождитесь, пока все нажмут «Готов». Начать смену может хозяин комнаты.</li>
+</ol></details></main>
+<footer><span>Хвощевая / Тестовая сборка</span><a href="#">Наверх ↑</a></footer>
+<script>
+for(const [id,title] of [['linux','Linux'],['win64','Windows']]){
+ const link=document.getElementById(id),info=link.querySelector('small');
+ fetch('/native/'+id+'/status.json',{cache:'no-store'}).then(r=>r.json()).then(s=>{
+ if(!s.available){info.textContent=id==='win64'?'Сборка в разработке':'Готовим сборку';return}
+ link.href=s.url||('/native/'+id+'/KhvoshLauncher-'+id+'.zip');
+ link.querySelector('b').textContent='Скачать лаунчер ↓';
+ info.textContent=title+' x64 · '+(s.version||'')+' · ZIP';
+ }).catch(()=>info.textContent='Сервер недоступен');
 }
-</script>
-</html>
+</script></html>
