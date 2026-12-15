@@ -11,6 +11,7 @@ services:
       - ${HOME}/.local/share/khvosh-prod/tls:/run/khvosh-tls:ro
     environment:
       HOME: /tmp
+      KHVOSH_PUBLIC: "${PUBLIC_PLATFORMS:-}"
       KHVOSH_RELEASE_ROOT: /game
       KHVOSH_VERSION: "${VERSION}"
       KHVOSH_SERVER_BIN: /game/LinuxServer/Khvosh/Binaries/Linux/KhvoshServer-Linux-Shipping

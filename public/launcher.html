@@ -16,7 +16,7 @@ a{color:inherit;text-underline-offset:5px}.platform a{display:flex;flex-directio
 <div class="platform">
 <a id="linux"><b>Linux x64</b><small>Проверяем сборку…</small></a>
 <a id="win64"><b>Windows x64</b><small>Проверяем сборку…</small></a>
-</div><small class="note" id="note">Лаунчер сам проверит файлы и загрузит обновления.</small>
+</div><small class="note" id="note">После запуска лаунчер загрузит игру · 583 МиБ</small>
 </main></header>
 <main class="game"><span class="tag">Кадры из игры</span><h2>Четыре этажа. Один выход.</h2>
 <div class="shots"><figure><img src="/night/GPON.webp" alt="Помещение GPON"><figcaption>01 / Сетевая</figcaption></figure><figure><img src="/night/Denis.webp" alt="Дэнис в офисе"><figcaption>02 / Дэнис</figcaption></figure><figure><img src="/night/Blaze.webp" alt="Огонь в коридоре"><figcaption>03 / Пожар</figcaption></figure></div>
@@ -24,7 +24,8 @@ a{color:inherit;text-underline-offset:5px}.platform a{display:flex;flex-directio
 <li>Скачайте архив для своей системы и распакуйте его. На Linux запустите <code>./KhvoshLauncher</code> из папки с файлом. Если нужно, разрешите запуск в свойствах файла.</li>
 <li>Лаунчер откроется в браузере. Дождитесь проверки и загрузки игры. Для первой установки оставьте 1,5 ГиБ свободного места.</li>
 <li>Играйте в одиночку или создайте комнату. Отправьте друзьям код и дождитесь, пока все нажмут «Готов». Начать смену может хозяин комнаты.</li>
-</ol></details></main>
+</ol></details>
+<details><summary>Если комната не открывается</summary><p>Для лобби нужен TCP 18443, для матча — UDP 7777. Некоторые VPN не пропускают игровой трафик. Одиночный запуск доступен без подключения к лобби.</p></details></main>
 <footer><span>Хвощевая / Тестовая сборка</span><a href="#">Наверх ↑</a></footer>
 <script>
 for(const [id,title] of [['linux','Linux'],['win64','Windows']]){
@@ -33,7 +34,7 @@ for(const [id,title] of [['linux','Linux'],['win64','Windows']]){
  if(!s.available){info.textContent=id==='win64'?'Сборка в разработке':'Готовим сборку';return}
  link.href=s.url||('/native/'+id+'/KhvoshLauncher-'+id+'.zip');
  link.querySelector('b').textContent='Скачать лаунчер ↓';
- info.textContent=title+' x64 · '+(s.version||'')+' · ZIP';
+ info.textContent=title+' x64 · '+(s.version||'')+' · ZIP · 3,2 МиБ';
  }).catch(()=>info.textContent='Сервер недоступен');
 }
 </script></html>

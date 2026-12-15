@@ -10,7 +10,15 @@ if [[ ! -s "$base/tls/cert.pem" ]];then
 fi
 openssl x509 -in "$base/tls/cert.pem" -noout -fingerprint -sha256
 export KHVOSH_UID="$(id -u):$(id -g)"
-source scripts/ue-release.env; export VERSION
+source scripts/ue-release.env; export VERSION PUBLIC_PLATFORMS
+for platform in ${PUBLIC_PLATFORMS//,/ }; do
+ url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION"
+ key="${platform^^}_LAUNCHER"
+ curl --retry 2 -fsSL "$url/$platform.json" | cmp - "$base/slots/$VERSION/$platform/current.json"
+ actual=$(curl --retry 2 -fsSL "$url/KhvoshLauncher-$platform.zip"|sha256sum|cut -d' ' -f1)
+ [[ "$actual" == "${!key}" ]] || exit 1
+ echo "PASS: $platform public launcher and manifest"
+done
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi

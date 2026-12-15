@@ -36,6 +36,10 @@ export async function nativeFeed(path,res,req,online){
  res.setHeader('X-Content-Type-Options','nosniff');
  if (name==='status.json') {
   res.setHeader('Content-Type','application/json');
+  if(online && process.env.KHVOSH_PUBLIC?.split(',').includes(m[1]) && /^[0-9]+[.][0-9]+[.][0-9]+$/.test(version)){
+   const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+version+'/'+archive;
+   res.end(JSON.stringify({available:true,version,url}));return true;
+  }
   const ready=online && await available(ch,version);
   res.end(JSON.stringify({available:ready,...(ready&&version?{version}:{})}));
   return true;
