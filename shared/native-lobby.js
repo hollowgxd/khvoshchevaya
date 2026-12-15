@@ -8,14 +8,14 @@ import {tmpdir} from 'node:os';
 const secret=()=>randomBytes(24).toString('hex');
 function fail(message,status=409){throw Object.assign(new Error(message),{status});}
 
-export function startServer(bin,port,tickets,onReady,onExit){
+export function startServer(bin,port,tickets,onReady,onExit,names=[]){
  const dir=mkdtempSync(join(tmpdir(),'khvosh-'));
  const marker=join(dir,'ready');
  let child;
  try {
   child=spawn(bin,[...(bin.endsWith('-Linux-Shipping')?['Khvosh']:[]),'/Game/Maps/Office','-port='+port,'-unattended','-NoSound','-NoSteam','-NoP4',
    '-NoPortFallback','-UserDir='+dir],{detached:true,stdio:'ignore',
-   env:{...process.env,KHVOSH_READY:marker,KHVOSH_TICKETS:tickets.join(',')}});
+   env:{...process.env,KHVOSH_READY:marker,KHVOSH_TICKETS:tickets.join(','),KHVOSH_NAMES:names.join(',')}});
  } catch(e){rmSync(dir,{recursive:true,force:true});throw e;}
  let ended=false,kill;
  function signal(sig){if(child.pid&&!ended)try{process.kill(-child.pid,sig);}catch{}}
@@ -68,7 +68,7 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
    },()=>{
     busy.delete(port);
     if(rooms.get(room.code)===room)rooms.delete(room.code);
-   });
+   },Array.from(room.people.values(),p=>p.name));
   }catch{busy.delete(port);rooms.delete(room.code);fail('Не удалось запустить игровой сервер.',503);}
  }
  function handle({action,code,token,name,build,ready}){
