@@ -44,7 +44,7 @@ jobs:
 
       - name: Verify and stage standalone server
         env:
-          GH_TOKEN: ${{ github.token }}
+          STAGE_URL: ${{ secrets.KHVOSH_STAGE_URL }}
         run: bash scripts/stage-ue.sh
 
       - name: Verify candidate, deploy when idle and check web endpoints

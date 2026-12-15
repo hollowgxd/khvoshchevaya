@@ -9,7 +9,8 @@ if [[ -f "$dest/.digest" ]] && [[ $(cat "$dest/.digest") == "$SHA" ]]; then exit
 (( $(df -Pm "$base" | awk 'END{print $4}') > 1580 ))
 d=$(mktemp -d "$base/.download-XXXXXX")
 trap 'rm -rf -- "$d"' EXIT
-curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ASSET" -o "$d/ue.tgz"
+[[ "$STAGE_URL" == https://release-assets.githubusercontent.com/* ]] || { echo "Stage a signed asset URL first";exit 1; }
+curl -fsS --retry 2 "$STAGE_URL" -o "$d/ue.tgz"
 echo "$SHA  $d/ue.tgz" | sha256sum -c -
 mkdir "$d/bundle"
 tar --no-same-owner -xzf "$d/ue.tgz" -C "$d/bundle" LinuxServer linux/current.json
