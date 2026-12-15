@@ -6,36 +6,39 @@
 <meta name="description" content="Кооперативный хоррор на четверых. Переживите ночную смену в офисе Дона Хвощеоне. Смотрите трейлеры и скачивайте лаунчер.">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--hot:#ff5939;--ink:#f3f0e9;--mint:#9ed8c8;--line:#cde7de2b;--muted:#a9b5b2;scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:#090c0d;color:var(--ink);font:16px/1.53 Arial,sans-serif}
+:root{color-scheme:dark;--hot:#cb3528;--ink:#d3d8d1;--mint:#8aada9;--line:#b8d0ca24;--muted:#9aaba8;scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:#060809;color:var(--ink);font:16px/1.53 Arial,sans-serif}
 a{color:inherit;text-decoration:none}
 button{color:inherit;font:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,summary:focus-visible,video:focus-visible{outline:3px solid var(--mint);outline-offset:5px}
 .wrap{width:min(88%,1380px);margin:auto}
-header{background:#090c0d;position:relative;overflow:hidden;isolation:isolate}
+header{background:#060809;position:relative;overflow:hidden;isolation:isolate}
 header:before,header:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
-header:before{background:linear-gradient(90deg,#070b0c 3%,#070b0cf2 24%,#070b0c12 73%),linear-gradient(0deg,#090c0d 0%,transparent 34%,#06090a08 71%,#050909ca 100%),url(/night/face.webp) 74% 40%/cover;filter:saturate(.89)}
-header:after{background:repeating-linear-gradient(0deg,#0000 0 3px,#0002 4px);opacity:.69}
+header:before{background:linear-gradient(90deg,#030405 0%,#030607da 30%,transparent 72%),linear-gradient(0deg,#060809 0%,transparent 38%,#0709090a 70%,#050709f2 100%),url(/night/threshold.webp) 71% 28%/cover;filter:saturate(.89);transform-origin:73% 32%;animation:breathe 22s ease-in-out infinite alternate}
+header:after{background:radial-gradient(ellipse at 68% 42%,transparent 12%,#02050616 42%,#020405ad 88%),repeating-linear-gradient(0deg,#0000 0 3px,#0003 4px);opacity:.74}
+@keyframes breathe{from{transform:scale(1);filter:saturate(.89) brightness(.91)}to{transform:scale(1.055);filter:saturate(.7) brightness(.66)}}
+@keyframes shade{0%,100%{opacity:.48;transform:translateX(-1%)}50%{opacity:.75;transform:translateX(1%)}}
+header .shadow{position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(108deg,transparent 58%,#000b 68%,transparent 74%);animation:shade 10s ease-in-out infinite}
 nav,.row,.links,footer,.actions,.meta,.brand,.platform,.cta,.eyebrow,.footage{display:flex;align-items:center}
 nav,footer,.row{justify-content:space-between}
 nav,footer,.meta,.eyebrow,.footage,small,.cta,figcaption,.links,.time{font:600 12px/1.5 'Courier New',monospace;text-transform:uppercase;letter-spacing:.09em}
 nav,footer{padding:24px 0;border-bottom:1px solid var(--line);gap:20px}
 .brand{font:bold 17px Arial;letter-spacing:.04em;gap:12px}
 .brand i{width:28px;height:24px;transform:skew(-18deg);background:repeating-linear-gradient(90deg,var(--hot) 0 5px,transparent 5px 8px)}
-.links{gap:36px}.links a:hover,footer a:hover,.textlink:hover{color:var(--hot)}
+.links{gap:36px}.links a:hover,footer a:hover,.textlink:hover{color:#ff6e5e}
 nav .down{padding:9px 16px;border:1px solid #fff8;background:#080b0c77}
 .intro{padding:clamp(112px,17vh,220px) 0 clamp(98px,15vh,185px)}
 .eyebrow{gap:12px;color:var(--mint);letter-spacing:.14em}
 .eyebrow:before{content:'';background:currentColor;width:24px;height:2px}
-.intro .eyebrow{color:#ff8268}.intro .eyebrow:before{width:8px;height:8px;border-radius:50%;box-shadow:0 0 12px var(--hot)}
+.intro .eyebrow{color:#fa6958}.intro .eyebrow:before{width:8px;height:8px;border-radius:50%;box-shadow:0 0 12px var(--hot)}
 h1,h2,h3{font-weight:1000;line-height:.98;letter-spacing:-.058em;margin:20px 0;text-wrap:balance}
-h1{font-size:min(10.85vw,172px);transform:scaleX(.8);transform-origin:left;letter-spacing:-.038em;text-shadow:0 6px 45px #0005}
+h1{width:120%;background:repeating-linear-gradient(0deg,#c9cec7 0 2px,#aebbb8 3px,#d1d6ce 4px);background-clip:text;color:transparent;font-size:min(10.85vw,172px);transform:scaleX(.8);transform-origin:left;letter-spacing:-.038em;text-shadow:0 6px 45px #0003}
 h2{font-size:clamp(38px,4.6vw,80px)}h3{font-size:clamp(29px,3vw,54px)}
 p{font-size:clamp(17px,1.35vw,21px);line-height:1.55;color:#bbc5c2;max-width:49ch;margin:18px 0}
-.intro p{max-width:453px;color:#d4d9d5;text-shadow:0 1px 5px black}
+.intro p{max-width:453px;color:#b9c3c0;text-shadow:0 1px 5px black}
 .actions{gap:28px;flex-wrap:wrap;margin-top:35px}
-.cta{justify-content:center;gap:18px;padding:17px 24px;background:var(--hot);color:#110f0d;font-size:14px;letter-spacing:.045em;font-weight:800;border:0}
-.cta:hover,.platform a[href]:hover{background:#ff8264}
+.cta{justify-content:center;gap:18px;padding:17px 24px;background:var(--hot);color:#fff;font-size:14px;letter-spacing:.045em;font-weight:800;border:0}
+.cta:hover,.platform a[href]:hover{background:#a5241a}
 .textlink{background:none;color:var(--ink);padding:10px 0}
 .triangle{width:0;height:0;border-left:12px solid currentColor;border-block:8px solid transparent}
 .meta{border-top:1px solid var(--line);padding:23px 0;gap:22px;color:#b9c9c4}
@@ -56,7 +59,7 @@ video{object-fit:contain}
 .poster:after{content:'';position:absolute;inset:0;box-shadow:inset 0 -70px 60px -28px #000a}
 .play{position:absolute;display:grid;place-items:center;top:50%;left:50%;translate:-50% -50%;width:clamp(58px,6vw,94px);aspect-ratio:1;border:1px solid #fff9;border-radius:50%;background:#1017187a;backdrop-filter:blur(8px)}
 .play .triangle{border-left-width:17px;border-block-width:11px;margin-left:5px}
-.poster:hover .play{background:var(--hot);border-color:var(--hot);color:#140b09}
+.poster:hover .play{background:var(--hot);border-color:var(--hot);color:#fff}
 .time{position:absolute;bottom:15px;right:18px;z-index:1}
 figcaption{display:flex;justify-content:space-between;gap:8px;color:var(--muted);margin-top:13px;font-size:11px}
 figcaption b{color:var(--mint)}
@@ -65,17 +68,17 @@ blockquote{font-size:clamp(20px,1.7vw,27px);line-height:1.32;margin:26px 0 0;pad
 .tasks li{padding:14px 0;border-top:1px solid var(--line);display:flex;gap:18px;counter-increment:task;color:#c9d2cf}
 .tasks li:before{content:'0' counter(task);color:var(--hot);font:14px/1.7 monospace}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:42px}
-.gallery img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;filter:brightness(1.2)}
-#download{position:relative;background:linear-gradient(90deg,#0b1314 0%,#091113ea 43%,#0a111454),linear-gradient(0deg,#090c0d,transparent),url(/night/hall.webp) center/cover}
+.gallery img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;filter:brightness(.91) saturate(.78)}
+#download{position:relative;background:linear-gradient(90deg,#07090a 0%,#070a0bad 46%,#06090a55),linear-gradient(0deg,#060809,transparent),url(/night/vacant.webp) center/cover}
 .platform{gap:15px;flex-wrap:wrap;align-items:stretch;margin-top:35px}
 .platform a{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:20px 24px;background:#0b0e0fc9;border:1px solid var(--line);min-width:min(100%,290px);color:var(--muted)}
-.platform a[href]{background:var(--hot);color:#120c09}
+.platform a[href]{background:var(--hot);color:#fff}
 .platform a b{font-size:18px}.platform small{font-size:11px;letter-spacing:.03em}
 .note{display:block;color:#bbc6c3;margin-top:22px;font:14px/1.45 Arial;text-transform:none;letter-spacing:0}
 .help{display:grid;grid-template-columns:1fr 1.6fr;gap:6%}
 details{border-bottom:1px solid var(--line);padding:19px 0;color:#bdc7c4}
 summary{cursor:pointer;list-style:none;font-size:19px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;gap:14px}
-summary:after{content:'+';color:var(--hot)}details[open] summary:after{content:'−'}
+summary:after{content:'+';color:#ff6e5e}details[open] summary:after{content:'−'}
 details p,details li{font-size:16px;max-width:none}details li+li{margin-top:9px}ol{padding-left:22px}code{color:var(--mint)}
 footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 @media(max-width:930px){
@@ -85,7 +88,8 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 }
 @media(max-width:700px){
  .wrap{width:89%}nav{padding:18px 0}.brand{font-size:14px}.links{display:none}.brand i{height:20px}
- header:before{background:linear-gradient(0deg,#090c0d 4%,#090c0ded 37%,transparent 73%,#080b0ce0),url(/night/face.webp) 82% 0/auto 62% no-repeat}
+ header:before{background:linear-gradient(0deg,#060809 4%,#060809ea 39%,transparent 68%,#030607ce 100%),url(/night/threshold.webp) 88% 0/auto 65% no-repeat}
+ header:after{background:repeating-linear-gradient(0deg,#0000 0 3px,#0002 4px)}
  .intro{padding:clamp(195px,57vw,320px) 0 40px}.eyebrow{font-size:11px}
  h1{font-size:16.5vw;transform:scaleX(.83);margin:17px 0}
  .intro p{font-size:16px}.actions{gap:12px;margin-top:27px}.cta{padding:16px;gap:10px;font-size:12px}.textlink{padding-inline:6px}
@@ -94,25 +98,26 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
  .platform a{width:100%}.platform small{overflow-wrap:anywhere}
  figcaption{font-size:10px}footer{font-size:10px}section{padding:55px 0}
 }
-@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.poster img{transition:none}}
+@media(forced-colors:active){h1{color:CanvasText}}
+@media(prefers-reduced-motion:reduce){header:before,header .shadow{animation:none}:root{scroll-behavior:auto}.poster img{transition:none}}
 </style></head>
 <body>
-<header id="top"><div class="wrap">
+<header id="top"><div class="shadow" aria-hidden="true"></div><div class="wrap">
 <nav aria-label="Основное меню"><a href="#top" class="brand"><i></i>ХВОЩЕВАЯ</a>
 <div class="links"><a href="#intro">Вступление</a><a href="#gameplay">Геймплей</a><a href="#office">Офис</a><a href="#help">Помощь</a></div>
 <a class="down" href="#download">Скачать ↓</a></nav>
-<div class="intro"><div class="eyebrow">Хоррор · Ночная смена</div>
+<div class="intro"><div class="eyebrow">Ночная смена &nbsp; / &nbsp; 23:59</div>
 <h1>ХВОЩЕВАЯ</h1>
-<p>В смену вышли четверо. На камерах — пятеро. Соберите талмуды и выберитесь из офиса, пока Дон не нашёл вас.</p>
+<p>В смену вышли четверо. На камерах — пятеро.<br>Не оборачивайся. Смотри в монитор.</p>
 <div class="actions"><a class="cta" href="#download">Скачать игру <span>↓</span></a>
 <a class="cta textlink" href="#intro"><i class="triangle"></i> Вступление</a></div></div>
-<div class="meta"><span>1–4 игрока</span><span>От первого лица</span><span>Unreal Engine</span><a href="#intro">Смотреть дальше ↓</a></div>
+<div class="meta"><span>Хоррор · 1–4 игрока</span><span>От первого лица</span><span>Unreal Engine</span><a href="#intro">Смотреть дальше ↓</a></div>
 </div></header>
 <main>
 <section id="intro"><div class="wrap feature">
 <figure><div class="frame"><button type="button" class="poster" data-film="intro" aria-label="Смотреть вступление «Камера 04»"><img src="/night/intro.webp" alt="" loading="lazy"><span class="play"><i class="triangle"></i></span><span class="time">00:24</span></button></div>
 <figcaption><b>01 / Вступление</b><span>Камера 04</span></figcaption></figure>
-<div><div class="eyebrow">Архив наблюдения</div><h2>Последняя запись</h2><p>Дэнис замечает движение на четвёртом этаже. Коридор пуст, но кто-то за стеной идёт в такт его шагам.</p>
+<div><div class="eyebrow">Архив наблюдения</div><h2>Последняя запись</h2><p>Дэнис дважды просмотрел запись с четвёртого этажа. В первый раз коридор был пуст.</p>
 <blockquote>«Не выключай фонарик. Мне так проще тебя найти».</blockquote></div>
 </div></section>
 <section id="gameplay"><div class="wrap feature reverse">
