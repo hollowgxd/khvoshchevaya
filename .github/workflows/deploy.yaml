@@ -7,6 +7,10 @@ on:
         description: Published version to activate or roll back to
         type: string
         required: true
+      compact:
+        description: Use the pinned compact 0.3.2 server archive
+        type: boolean
+        default: false
       retire:
         description: Verified stale backup (version:sha256), optional
         type: string
@@ -51,6 +55,7 @@ jobs:
 
       - name: Verify and stage standalone server
         env:
+          KHVOSH_COMPACT: ${{ inputs.compact }}
           TARGET: ${{ inputs.version }}
           RETIRE: ${{ inputs.retire }}
           STAGE_URL: ${{ secrets.KHVOSH_STAGE_URL }}
