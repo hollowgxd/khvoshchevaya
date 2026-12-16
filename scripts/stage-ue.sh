@@ -4,9 +4,14 @@ source scripts/ue-release.env
 base="$HOME/.local/share/khvosh-prod/slots"
 mkdir -p "$base"
 dest="$base/$VERSION"
-if [[ -f "$dest/.digest" ]] && [[ $(cat "$dest/.digest") == "$SHA" ]]; then exit 0; fi
-[[ ! -e "$dest" ]]
-[[ "$STAGE_URL" == https://release-assets.githubusercontent.com/* ]] || { echo "Stage a signed asset URL first";exit 1; }
+reuse=no
+if [[ -f "$dest/.digest" ]] && [[ $(cat "$dest/.digest") == "$SHA" ]]; then
+ reuse=yes
+ [[ ! -L "$dest" && -x "$dest/LinuxServer/Khvosh/Binaries/Linux/KhvoshServer-Linux-Shipping" && -s "$dest/linux/current.json" ]]
+else
+ [[ ! -e "$dest" && ! -L "$dest" ]]
+ [[ "${STAGE_URL:-}" == https://release-assets.githubusercontent.com/* ]] || { echo "Stage a signed asset URL first";exit 1; }
+fi
 if [[ -n ${RETIRE:-} ]]; then
  [[ "$RETIRE" =~ ^([0-9]+[.][0-9]+[.][0-9]+):([a-f0-9]{64})$ ]] || exit 1
  old="${BASH_REMATCH[1]}"; digest="${BASH_REMATCH[2]}"
@@ -17,12 +22,16 @@ if [[ -n ${RETIRE:-} ]]; then
   live=$(docker exec "$prior" node -p 'process.env.KHVOSH_VERSION')
   [[ "$live" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && "$old" != "$live" && -d "$base/$live" ]]
   [[ "$(printf '%s\n' "$old" "$live"|sort -V|head -1)" == "$old" ]]
-  mounts=$(docker inspect $(docker ps -q) --format '{{range .Mounts}}{{println .Source}}{{end}}')
+  if [[ "$reuse" == yes ]]; then [[ "$live" == "$VERSION" ]]; fi
+  containers=$(docker ps -aq)
+  [[ -n "$containers" ]]
+  mounts=$(docker inspect $containers --format '{{range .Mounts}}{{println .Source}}{{end}}')
   if grep -Fq "$base/$old" <<< "$mounts";then exit 1;fi
   echo "Retiring inactive verified slot $old, preserving $live"
   rm -rf --one-file-system -- "$base/$old"
  fi
 fi
+if [[ "$reuse" == yes ]]; then exit 0; fi
 free=$(df -Pm "$base"|awk 'END{print $4}')
 need=$(( ${PACK_MIB:-564} + ${SERVER_MIB:-440} + 640 ))
 if ((free < need));then echo "Need $need MiB to stage alongside live server, have $free MiB";exit 1;fi
