@@ -70,10 +70,21 @@ blockquote{font-size:clamp(20px,1.7vw,27px);line-height:1.32;margin:26px 0 0;pad
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:42px}
 .gallery img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;filter:brightness(.91) saturate(.78)}
 #download{position:relative;background:linear-gradient(90deg,#07090a 0%,#070a0bad 46%,#06090a55),linear-gradient(0deg,#060809,transparent),url(/night/vacant.webp) center/cover}
-.platform{gap:15px;flex-wrap:wrap;align-items:stretch;margin-top:35px}
-.platform a{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:20px 24px;background:#0b0e0fc9;border:1px solid var(--line);min-width:min(100%,290px);color:var(--muted)}
-.platform a[href]{background:var(--hot);color:#fff}
-.platform a b{font-size:18px}.platform small{font-size:11px;letter-spacing:.03em}
+.platform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:930px;margin-top:32px}
+.platform a{display:grid;grid-template-columns:1fr auto;align-content:start;gap:12px;padding:24px;background:#090d0fee;border:1px solid #53615d;color:#b7c4c0;min-width:0}
+.platform a[href]{border-color:#b2453c;color:white;background:linear-gradient(112deg,#451517ec,#0b0c0ff7)}
+.platform strong{display:flex;align-items:center;gap:13px;font-size:24px;letter-spacing:-.03em}
+.platform svg{width:26px;height:26px;fill:currentColor}
+.platform em{font:600 12px monospace;align-self:center;color:#cad3cf}
+.platform small,.platform b{grid-column:1/-1}
+.platform small{min-height:36px;font-size:12px;letter-spacing:.02em;line-height:1.55;color:#c1cecb}
+.platform b{display:flex;align-items:center;justify-content:space-between;font-size:16px;background:#171d20;padding:13px 15px}
+.platform a[href] b{background:#bd3026;color:white}
+.platform a[href] b:after{content:'↓';font:20px/1 monospace}
+.platform a[href]:hover b{background:#d83c30}
+#refresh{margin-top:20px;color:var(--mint);background:none;border:0;border-bottom:1px dashed;padding:0 0 3px}
+#refresh:disabled{opacity:.65}
+@media(max-width:780px){.platform{grid-template-columns:1fr}.platform a{padding:18px}}
 .note{display:block;color:#bbc6c3;margin-top:22px;font:14px/1.45 Arial;text-transform:none;letter-spacing:0}
 .help{display:grid;grid-template-columns:1fr 1.6fr;gap:6%}
 details{border-bottom:1px solid var(--line);padding:19px 0;color:#bdc7c4}
@@ -109,7 +120,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <div class="intro"><div class="eyebrow">Ночная смена &nbsp; / &nbsp; 23:59</div>
 <h1>ХВОЩЕВАЯ</h1>
 <p>В смену вышли четверо. На камерах — пятеро.<br>Не оборачивайся. Смотри в монитор.</p>
-<div class="actions"><a class="cta" href="#download">Скачать игру <span>↓</span></a>
+<div class="actions"><a class="cta" href="#download">Скачать лаунчер <span>↓</span></a>
 <a class="cta textlink" href="#intro"><i class="triangle"></i> Вступление</a></div></div>
 <div class="meta"><span>Хоррор · 1–4 игрока</span><span>От первого лица</span><span>Unreal Engine</span><a href="#intro">Смотреть дальше ↓</a></div>
 </div></header>
@@ -132,15 +143,16 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <figure><img src="/night/Denis.webp" alt="Дэнис в офисе" loading="lazy"><figcaption><b>02</b>Дэнис</figcaption></figure>
 <figure><img src="/night/Blaze.webp" alt="Пожар в коридоре" loading="lazy"><figcaption><b>03</b>Пожар</figcaption></figure></div></div></section>
 <section id="download"><div class="wrap"><div class="eyebrow">Лаунчер / ПК</div><h2>Заступайте на смену</h2>
-<p>Выберите свою систему. Лаунчер проверит установку и докачает недостающие файлы.</p>
-<div class="platform">
-<a id="linux"><b>Linux x64</b><small>Проверяем сборку…</small></a>
-<a id="win64"><b>Windows x64</b><small>Проверяем сборку…</small></a>
-</div><small class="note" id="note">Скачайте ZIP для своей системы и распакуйте архив. <a href="#help"><u>Инструкция ↓</u></a></small>
+<p>Скачайте лаунчер для своей системы. Он установит игру и проверит обновления перед запуском.</p>
+<div class="platform" aria-live="polite">
+<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / ZIP</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
+<a id="linux" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3H23V21H1ZM3 5V19H21V5ZM5 8L6.5 6.5L12 12L6.5 17.5L5 16L9 12ZM12 15H19V17H12Z" fill-rule="evenodd"/></svg>Linux</strong><em>x64 / ZIP</em><small>Проверяем версию…</small><b>KhvoshLauncher</b></a>
+</div><button type="button" id="refresh">Проверить версии</button>
+<small class="note" id="note">Скачайте ZIP для своей системы и распакуйте архив. <a href="#help"><u>Инструкция ↓</u></a></small>
 </div></section>
 <section id="help"><div class="wrap help"><div><div class="eyebrow">Перед запуском</div><h2>Как играть</h2></div><div>
 <details open><summary>Как начать смену</summary><ol>
-<li>Скачайте архив для своей системы и распакуйте его. На Linux запустите <code>./KhvoshLauncher</code> из папки с файлом. Если нужно, разрешите запуск в свойствах файла.</li>
+<li>Распакуйте ZIP в отдельную папку. На Windows запустите <code>KhvoshLauncher.exe</code>, на Linux — <code>./KhvoshLauncher</code> из папки с файлом. Если нужно, разрешите запуск в свойствах файла.</li>
 <li>Дождитесь проверки файлов. Для первой установки освободите как минимум два размера игры — для загрузки и распаковки.</li>
 <li>Играйте в одиночку или создайте комнату. Отправьте друзьям код и дождитесь, пока все нажмут «Готов». Начать смену может хозяин комнаты.</li>
 </ol></details>
@@ -164,13 +176,51 @@ for(const button of document.querySelectorAll('[data-film]')){
   button.replaceWith(video);video.focus({preventScroll:true});video.play().catch(()=>{});
  }
 }
-for(const [id,title] of [['linux','Linux'],['win64','Windows']]){
- const link=document.getElementById(id),info=link.querySelector('small');
- fetch('/native/'+id+'/status.json',{cache:'no-store'}).then(r=>r.json()).then(s=>{
- if(!s.available){info.textContent=id==='win64'?'Сборка в разработке':'Готовим сборку';return}
- link.href=s.url||('/native/'+id+'/KhvoshLauncher-'+id+'.zip');
- link.querySelector('b').textContent='Скачать лаунчер · '+title+' ↓';
- info.textContent=['x64 · ZIP',s.launcherVersion&&('Лаунчер '+s.launcherVersion),s.version&&('Игра '+s.version),s.gameBytes&&Math.ceil(s.gameBytes/1048576)+' МиБ'].filter(Boolean).join(' · ');
- }).catch(()=>info.textContent='Сервер недоступен');
+const refresh=document.getElementById('refresh');
+const platforms=['win64','linux'];
+if(/^Linux/.test(navigator.platform)&&!/Android/.test(navigator.userAgent))
+ document.querySelector('.platform').prepend(document.getElementById('linux'));
+async function statusFor(id){
+ try{
+  const response=await fetch('/native/'+id+'/status.json',{cache:'no-store',signal:AbortSignal.timeout(8500)});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(typeof data.available!=='boolean')throw Error();
+  return data;
+ }catch{return {available:false,state:'unreachable'}}
 }
+function render(id,s){
+ const link=document.getElementById(id),info=link.querySelector('small'),action=link.querySelector('b');
+ link.removeAttribute('href');
+ link.setAttribute('aria-disabled','true');
+ if(!s.available){
+  action.textContent='Скачивание пока недоступно';
+  info.textContent=s.state==='unreachable'?'Не удалось проверить версию. Повторите попытку.':
+   s.state==='publishing'?'Обновляем выпуск. Ссылка появится автоматически.':
+   'Для этой системы ещё нет публичного выпуска.';
+  return;
+ }
+ const file='KhvoshLauncher-'+id+'.zip';
+ const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+s.version+'/'+file;
+ if(s.url!==undefined&&(!/^\d+\.\d+\.\d+$/.test(s.version)||s.url!==url)){
+  action.textContent='Загрузка приостановлена';info.textContent='Не удалось подтвердить ссылку.';return;
+ }
+ link.href=s.url||('/native/'+id+'/'+file);
+ link.removeAttribute('aria-disabled');
+ action.textContent='Скачать лаунчер';
+ info.textContent=[s.launcherVersion&&('Лаунчер '+s.launcherVersion),s.version&&('Игра '+s.version),s.gameBytes&&('Размер игры: '+Math.ceil(s.gameBytes/1048576)+' МиБ')].filter(Boolean).join(' · ')||'Архив ZIP';
+}
+async function updateDownloads(){
+ if(refresh.disabled)return;
+ refresh.disabled=true;
+ try{
+  const data=await Promise.all(platforms.map(statusFor));
+  const mismatch=data.every(s=>s.available)&&data[0].version!==data[1].version;
+  platforms.forEach((id,i)=>render(id,mismatch?{available:false,state:'publishing'}:data[i]));
+ }finally{refresh.disabled=false}
+}
+refresh.onclick=updateDownloads;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDownloads()});
+setInterval(()=>{if(!document.hidden)updateDownloads()},60000);
+updateDownloads();
 </script></body></html>

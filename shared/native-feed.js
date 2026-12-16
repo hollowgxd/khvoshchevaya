@@ -24,6 +24,23 @@ async function available({feed,archive,entry},version) {
   return true;
  } catch {return false;}
 }
+const releases='https://github.com/hollowgxd/khvoshchevaya/releases';
+const checks=new Map();
+// The signed bootstrap resolves its manifest via Latest, not via the VPS tag.
+// Keep its button closed between server deployment and release promotion.
+async function promoted(platform,version){
+ const cached=checks.get(platform);
+ if(cached?.version===version && cached.until>Date.now())return cached.result;
+ const result=fetch(releases+'/latest/download/'+platform+'.json',{
+  method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(4500)
+ }).then(r=>{
+  if(![301,302,307,308].includes(r.status))return 'unreachable';
+  return r.headers.get('location')===releases+'/download/v'+version+'/'+platform+'.json'?'ready':'publishing';
+ }).catch(()=>'unreachable');
+ checks.set(platform,{version,result,until:Date.now()+15000});
+ return result;
+}
+
 export async function nativeFeed(path,res,req,online){
  const m=path.match(/^\/native\/(linux|win64)\//);
  if(!m)return false;
@@ -38,7 +55,11 @@ export async function nativeFeed(path,res,req,online){
  if (name==='status.json') {
   res.setHeader('Content-Type','application/json');
   if(online && process.env.KHVOSH_PUBLIC?.split(',').includes(m[1]) && /^[0-9]+[.][0-9]+[.][0-9]+$/.test(version)){
-   const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+version+'/'+archive;
+   if(details?.launcherVersion){
+    const state=await promoted(m[1],version);
+    if(state!=='ready'){res.end(JSON.stringify({available:false,state}));return true}
+   }
+   const url=releases+'/download/v'+version+'/'+archive;
    res.end(JSON.stringify({available:true,version,url,...details}));return true;
   }
   const ready=online && await available(ch,version);
