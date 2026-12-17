@@ -134,7 +134,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <section id="gameplay"><div class="wrap feature reverse">
 <figure><div class="frame"><button type="button" class="poster" data-film="gameplay" aria-label="Смотреть геймплейный трейлер"><img src="/night/gameplay.webp" alt="" loading="lazy"><span class="play"><i class="triangle"></i></span><span class="time">00:30</span></button></div>
 <figcaption><b>02 / Геймплей</b><span>Запись из игры</span></figcaption></figure>
-<div><div class="eyebrow">Задачи бригады</div><h2>До конца смены</h2><p>Играйте в одиночку или собирайте комнату по коду. У каждого свой фонарик. А огнетушитель на всех один.</p>
+<div><div class="eyebrow">Задачи бригады</div><h2>До конца смены</h2><p>Играйте в одиночку или найдите комнату в списке. У каждого свой фонарик. А огнетушитель на всех один.</p>
 <ul class="tasks"><li>Соберите десять талмудов и найдите пропуск Саши.</li><li>Проберитесь в паяльную. Остановите Дона потоком холода.</li><li>Потушите пожар, выберитесь во двор и верните питание.</li></ul></div>
 </div></section>
 <section id="office"><div class="wrap"><div class="eyebrow">Объект / 04</div><h2>Четыре этажа. Один выход.</h2>
@@ -145,20 +145,20 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <section id="download"><div class="wrap"><div class="eyebrow">Лаунчер / ПК</div><h2>Заступайте на смену</h2>
 <p>Скачайте лаунчер для своей системы. Он установит игру и проверит обновления перед запуском.</p>
 <div class="platform" aria-live="polite">
-<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / ZIP</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
-<a id="linux" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3H23V21H1ZM3 5V19H21V5ZM5 8L6.5 6.5L12 12L6.5 17.5L5 16L9 12ZM12 15H19V17H12Z" fill-rule="evenodd"/></svg>Linux</strong><em>x64 / ZIP</em><small>Проверяем версию…</small><b>KhvoshLauncher</b></a>
+<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / EXE · 7,4 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
+<a id="linux" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3H23V21H1ZM3 5V19H21V5ZM5 8L6.5 6.5L12 12L6.5 17.5L5 16L9 12ZM12 15H19V17H12Z" fill-rule="evenodd"/></svg>Linux</strong><em>x64 / AppImage · 3,8 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher-x86_64.AppImage</b></a>
 </div><button type="button" id="refresh">Проверить версии</button>
-<small class="note" id="note">Скачайте ZIP для своей системы и распакуйте архив. <a href="#help"><u>Инструкция ↓</u></a></small>
+<small class="note" id="note">Лаунчер открывается в отдельном окне. Архив распаковывать не нужно. <a href="#help"><u>Инструкция ↓</u></a></small>
 </div></section>
 <section id="help"><div class="wrap help"><div><div class="eyebrow">Перед запуском</div><h2>Как играть</h2></div><div>
 <details open><summary>Как начать смену</summary><ol>
-<li>Распакуйте ZIP в отдельную папку. На Windows запустите <code>KhvoshLauncher.exe</code>, на Linux — <code>./KhvoshLauncher</code> из папки с файлом. Если нужно, разрешите запуск в свойствах файла.</li>
+<li>Windows: запустите <code>KhvoshLauncher.exe</code>. Linux: разрешите запуск в свойствах файла или выполните <code>chmod +x KhvoshLauncher-x86_64.AppImage</code> в папке загрузки и откройте файл. Нужен WebKitGTK 4.1 или 4.0.</li>
 <li>Дождитесь проверки файлов. Для первой установки освободите как минимум два размера игры — для загрузки и распаковки.</li>
-<li>Играйте в одиночку или создайте комнату. Отправьте друзьям код и дождитесь, пока все нажмут «Готов». Начать смену может хозяин комнаты.</li>
+<li>Введите позывной. Выберите «Создать комнату» и при желании задайте пароль. Остальные нажимают «Найти комнату», выбирают её в списке и вводят пароль, если он нужен.</li>
+<li>В комнате от 1 до 4 игроков. Когда все нажмут «Я готов», хозяин нажимает «Начать смену». Не закрывайте лаунчер во время игры.</li>
 </ol></details>
-<details><summary>Нужно ли скачивать ZIP заново?</summary>
-<p>Для обновления игры достаточно перезапустить лаунчер. Он проверит файлы и скачает только новые или изменённые.</p>
-<p>Лаунчер из комплекта 0.3.1 не обновляет сам себя. Когда у кнопки появится отдельный номер лаунчера, один раз скачайте новый ZIP и распакуйте в отдельную папку. Удалять игру не нужно. Дальше запускайте KhvoshLauncher из новой папки — он проверяет обновления приложения перед стартом.</p></details>
+<details><summary>Как перейти со старого лаунчера?</summary>
+<p>Один раз скачайте новый файл вместо старого ZIP. Игра останется на месте. Лаунчер сам проверяет и обновляет файлы игры. Новые версии самого лаунчера скачивайте здесь.</p></details>
 <details><summary>Управление и команды</summary>
 <p>У каждого техника свой цвет формы и бейдж с ником. F — фонарик. В погоне направьте кондиционер на Дона и удерживайте левую кнопку мыши.</p>
 <p>Во время пожара на всю команду одна жёлтая тележка №66. Нажмите G рядом с ней, чтобы взять или оставить её. Цельтесь в очаг и удерживайте левую кнопку мыши.</p>
@@ -200,15 +200,15 @@ function render(id,s){
    'Для этой системы ещё нет публичного выпуска.';
   return;
  }
- const file='KhvoshLauncher-'+id+'.zip';
- const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+s.version+'/'+file;
- if(s.url!==undefined&&(!/^\d+\.\d+\.\d+$/.test(s.version)||s.url!==url)){
+ const file=id==='win64'?'KhvoshLauncher.exe':'KhvoshLauncher-x86_64.AppImage';
+ const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.3.0/'+file;
+ if((!/^\d+\.\d+\.\d+$/.test(s.version)||s.url!==url)){
   action.textContent='Загрузка приостановлена';info.textContent='Не удалось подтвердить ссылку.';return;
  }
- link.href=s.url||('/native/'+id+'/'+file);
+ link.href=url;
  link.removeAttribute('aria-disabled');
  action.textContent='Скачать лаунчер';
- info.textContent=[s.launcherVersion&&('Лаунчер '+s.launcherVersion),s.version&&('Игра '+s.version),s.gameBytes&&('Размер игры: '+Math.ceil(s.gameBytes/1048576)+' МиБ')].filter(Boolean).join(' · ')||'Архив ZIP';
+ info.textContent=[s.launcherVersion&&('Лаунчер '+s.launcherVersion),s.version&&('Игра '+s.version),s.gameBytes&&('Размер игры: '+Math.ceil(s.gameBytes/1048576)+' МиБ')].filter(Boolean).join(' · ')||'Лаунчер';
 }
 async function updateDownloads(){
  if(refresh.disabled)return;

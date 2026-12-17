@@ -59,8 +59,9 @@ export async function nativeFeed(path,res,req,online){
     const state=await promoted(m[1],version);
     if(state!=='ready'){res.end(JSON.stringify({available:false,state}));return true}
    }
-   const url=releases+'/download/v'+version+'/'+archive;
-   res.end(JSON.stringify({available:true,version,url,...details}));return true;
+   const file=m[1]==='win64'?'KhvoshLauncher.exe':'KhvoshLauncher-x86_64.AppImage';
+   const url=releases+'/download/launcher-v1.3.0/'+file;
+   res.end(JSON.stringify({available:true,version,url,...details,launcherVersion:'1.3.0'}));return true;
   }
   const ready=online && await available(ch,version);
   res.end(JSON.stringify({available:ready,...(ready&&version?{version}:{})}));

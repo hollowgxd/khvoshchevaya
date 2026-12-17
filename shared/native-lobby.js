@@ -1,5 +1,5 @@
 import {channel} from './native-feed.js';
-import {randomBytes,createHash} from 'node:crypto';
+import {randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {mkdtempSync,existsSync,rmSync,readFileSync,accessSync,constants} from 'node:fs';
 import {join,isAbsolute} from 'node:path';
@@ -37,6 +37,8 @@ export function startServer(bin,port,tickets,onReady,onExit,names=[]){
 }
 
 export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.now}){
+ const key=randomBytes(32);
+ const proof=(code,password)=>createHmac('sha256',key).update(code).update(password).digest();
  const rooms=new Map(),busy=new Set();
  if(!Number.isInteger(slots)||slots<1||slots>32||!Number.isInteger(base)||base<1024||base+slots>65536)throw Error('Invalid UDP pool');
  function reset(room){
@@ -71,21 +73,39 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
    },Array.from(room.people.values(),p=>p.name));
   }catch{busy.delete(port);rooms.delete(room.code);fail('Не удалось запустить игровой сервер.',503);}
  }
- function handle({action,code,token,name,build,ready}){
+ function handle({action,code,token,name,build,ready,title,password=''}){
   sweep();
   if(build!==version)fail('Версия изменилась. Перезапустите лаунчер.',412);
+  if(action==='list'){
+   return {rooms:[...rooms.values()].filter(r=>r.title && r.phase==='waiting' && r.people.size<4)
+    .map(r=>({code:r.code,title:r.title,count:r.people.size,locked:!!r.proof}))};
+  }
   let room=rooms.get(code);
   if(action==='create'||action==='join'){
    if(typeof name!=='string'||!/^[-\p{L}\p{N} _]{1,20}$/u.test(name)||!name.trim())fail('Ник: от 1 до 20 букв или цифр.',400);
    name=name.trim();
+   if(typeof password!=='string'||password.length>48||(password&&!password.trim()))fail('Пароль: до 48 знаков, не только пробелы.',400);
    if(action==='create'){
     if(rooms.size>=64)fail('Слишком много комнат.');
     do{code=randomBytes(4).toString('hex').toUpperCase();}while(rooms.has(code));
     room={code,people:new Map(),phase:'waiting',deadline:clock()+1800000};
+    // Older launchers do not send a title: preserve invite-only visibility.
+    if(title!==undefined){
+     if(typeof title!=='string'||!/^[-\p{L}\p{N} _.,!№]{0,32}$/u.test(title))fail('Название: до 32 букв, цифр или знаков . , ! № _ -',400);
+     room.title=title.trim()||'Смена · '+name;
+     if([...rooms.values()].some(r=>r.title?.toLowerCase()===room.title.toLowerCase()))fail('Название комнаты занято.');
+    }
+    if(password)room.proof=proof(code,password);
     rooms.set(code,room);
    }
    if(!room)fail('Комната не найдена.',404);
    if(room.phase!=='waiting'||room.people.size>=4)fail('Комната заполнена или матч уже начался.');
+   if(action==='join'&&room.proof){
+    const now=clock();
+    if(!room.limit||room.limit.until<=now)room.limit={until:now+15000,left:10};
+    if(room.limit.left<=0)fail('Слишком много попыток. Подождите 15 секунд.',429);
+    if(!timingSafeEqual(room.proof,proof(code,password))){room.limit.left--;fail('Неверный пароль.',403);}
+   }
    for(const p of room.people.values())if(p.name.toLowerCase()===name.toLowerCase())fail('Ник занят.');
    token=secret();room.people.set(token,{name,seen:clock()});reset(room);
   }
@@ -106,7 +126,7 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
     start(room);
    }
   }else if(!['create','join','poll'].includes(action))fail('Неизвестная команда.',400);
-  return {code,token,host,ready:me.ready,phase:room.phase,
+  return {code,token,host,title:room.title,locked:!!room.proof,ready:me.ready,phase:room.phase,
    players:Array.from(room.people.values(),({name,ready})=>({name,ready})),
    ...(room.phase==='playing'?{port:room.port,ticket:me.ticket}:{})};
  }
