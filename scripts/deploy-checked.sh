@@ -22,6 +22,12 @@ done
 docker compose config -q
 previous=$(docker compose ps -q app)
 if [[ -z "$previous" ]]; then echo "No running app in this project; verify deployment target"; exit 1; fi
+# Do not replace the live service if another listener owns TCP 443.
+if ! docker port "$previous" 18443/tcp 2>/dev/null | grep -qE ':443$'; then
+ if awk '$2 ~ /:01BB$/ && $4=="0A" {used=1} END{exit !used}' /proc/net/tcp /proc/net/tcp6; then
+  echo 'HTTPS port 443 already in use; keeping existing app'; exit 1
+ fi
+fi
 prior_public=$(docker exec "$previous" node -p 'process.env.KHVOSH_PUBLIC')
 prior_version=$(docker exec "$previous" node -p 'process.env.KHVOSH_VERSION')
 [[ "$prior_version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && -d "$base/slots/$prior_version" ]]

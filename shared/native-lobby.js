@@ -130,7 +130,14 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
    players:Array.from(room.people.values(),({name,ready})=>({name,ready})),
    ...(room.phase==='playing'?{port:room.port,ticket:me.ticket}:{})};
  }
- return {handle,sweep,size:()=>rooms.size,shutdown(){for(const room of rooms.values())close(room);}};
+ function match(code,ticket){
+  if(typeof code!=='string'||typeof ticket!=='string'||!/^[a-f0-9]{48}$/.test(ticket))return null;
+  const r=rooms.get(code);
+  if(!r||r.phase!=='playing'||r.deadline<=clock())return null;
+  for(const p of r.people.values())if(p.ticket===ticket && clock()-p.seen<=45000)return r.port;
+  return null;
+ }
+ return {handle,sweep,match,size:()=>rooms.size,shutdown(){for(const room of rooms.values())close(room);}};
 }
 
 export function configureLobby(env=process.env){

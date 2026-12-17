@@ -5,6 +5,7 @@
 shared/**
 !shared/native-feed.js
 !shared/native-lobby.js
+!shared/native-match.js
 !public/
 public/**
 !public/launcher.html

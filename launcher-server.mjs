@@ -1,3 +1,4 @@
+import {attachMatch} from "./shared/native-match.js";
 import http from 'node:http';
 import {createReadStream} from 'node:fs';
 import {stat} from 'node:fs/promises';
@@ -74,6 +75,7 @@ const handle=async(req,res)=>{
 };
 if(process.env.KHVOSH_TLS){
  const root=process.env.KHVOSH_TLS;
- https.createServer({key:await readFile(root+'/key.pem'),cert:await readFile(root+'/cert.pem'),minVersion:'TLSv1.2'},handle).listen(18443,'0.0.0.0');
+ const secure=https.createServer({key:await readFile(root+'/key.pem'),cert:await readFile(root+'/cert.pem'),minVersion:'TLSv1.2'},handle).listen(18443,'0.0.0.0');
+ attachMatch(secure,lobby);
 }
 http.createServer(handle).listen(Number(process.env.PORT)||4173,process.env.HOST||'127.0.0.1',()=>console.log('Launcher ready'));
