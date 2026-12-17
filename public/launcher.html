@@ -145,7 +145,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <section id="download"><div class="wrap"><div class="eyebrow">Лаунчер / ПК</div><h2>Заступайте на смену</h2>
 <p>Скачайте лаунчер для своей системы. Он установит игру и проверит обновления перед запуском.</p>
 <div class="platform" aria-live="polite">
-<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / EXE · 7,4 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
+<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / EXE · 7,5 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
 <a id="linux" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3H23V21H1ZM3 5V19H21V5ZM5 8L6.5 6.5L12 12L6.5 17.5L5 16L9 12ZM12 15H19V17H12Z" fill-rule="evenodd"/></svg>Linux</strong><em>x64 / AppImage · 3,8 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher-x86_64.AppImage</b></a>
 </div><button type="button" id="refresh">Проверить версии</button>
 <small class="note" id="note">Лаунчер открывается в отдельном окне. Архив распаковывать не нужно. <a href="#help"><u>Инструкция ↓</u></a></small>
@@ -201,7 +201,7 @@ function render(id,s){
   return;
  }
  const file=id==='win64'?'KhvoshLauncher.exe':'KhvoshLauncher-x86_64.AppImage';
- const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.3.0/'+file;
+ const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.4.0/'+file;
  if((!/^\d+\.\d+\.\d+$/.test(s.version)||s.url!==url)){
   action.textContent='Загрузка приостановлена';info.textContent='Не удалось подтвердить ссылку.';return;
  }
