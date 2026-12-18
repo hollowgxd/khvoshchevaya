@@ -25,6 +25,46 @@ async function available({feed,archive,entry},version) {
  } catch {return false;}
 }
 const releases='https://github.com/hollowgxd/khvoshchevaya/releases';
+const desktopFiles={linux:'KhvoshLauncher-x86_64.AppImage',win64:'KhvoshLauncher.exe'};
+const stable=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+function compare(a,b){
+ const x=a.split('.').map(Number),y=b.split('.').map(Number);
+ return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];
+}
+// Never use releases/latest: that tag belongs to the game, not the bootstrap.
+export function selectDesktop(rows,previous){
+ let best=previous;
+ for(const row of rows){
+  if(row.draft!==false||row.prerelease!==false||!row.tag_name?.startsWith('launcher-v')||!Array.isArray(row.assets))continue;
+  const version=row.tag_name.slice(10);
+  if(!stable.test(version)||compare(version,best.version)<=0)continue;
+  const sizes={};
+  for(const [id,file] of Object.entries(desktopFiles)){
+   const a=row.assets.find(x=>x.name===file);
+   if(a?.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=100*1024*1024&&
+      /^sha256:[a-f0-9]{64}$/.test(a.digest)&&a.browser_download_url===releases+'/download/launcher-v'+version+'/'+file)sizes[id]=a.size;
+  }
+  if(sizes.win64&&sizes.linux)best={version,sizes};
+ }
+ return best;
+}
+// Known good cold-start pair. Share one refresh across both platforms and all tabs.
+let desktop={version:'1.5.0',sizes:{linux:4090360,win64:7913472}},nextCheck=0,pending;
+async function desktopRelease(){
+ if(pending)return pending;
+ if(Date.now()<nextCheck)return desktop;
+ nextCheck=Date.now()+180000;
+ pending=(async()=>{
+  try{
+   const r=await fetch('https://api.github.com/repos/hollowgxd/khvoshchevaya/releases?per_page=30',{
+    redirect:'error',headers:{'User-Agent':'khvosh-site'},signal:AbortSignal.timeout(3000)});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   desktop=selectDesktop(await r.json(),desktop);
+  }catch(e){console.warn('Launcher discovery: keeping',desktop.version,e.message)}
+  return desktop;
+ })();
+ try{return await pending}finally{pending=null}
+}
 const checks=new Map();
 // The signed bootstrap resolves its manifest via Latest, not via the VPS tag.
 // Keep its button closed between server deployment and release promotion.
@@ -59,9 +99,9 @@ export async function nativeFeed(path,res,req,online){
     const state=await promoted(m[1],version);
     if(state!=='ready'){res.end(JSON.stringify({available:false,state}));return true}
    }
-   const file=m[1]==='win64'?'KhvoshLauncher.exe':'KhvoshLauncher-x86_64.AppImage';
-   const url=releases+'/download/launcher-v1.5.0/'+file;
-   res.end(JSON.stringify({available:true,version,url,...details,launcherVersion:'1.5.0'}));return true;
+   const {version:launcherVersion,sizes}=await desktopRelease();
+   const url=releases+'/download/launcher-v'+launcherVersion+'/'+desktopFiles[m[1]];
+   res.end(JSON.stringify({available:true,...details,version,url,launcherVersion,launcherBytes:sizes[m[1]]}));return true;
   }
   const ready=online && await available(ch,version);
   res.end(JSON.stringify({available:ready,...(ready&&version?{version}:{})}));

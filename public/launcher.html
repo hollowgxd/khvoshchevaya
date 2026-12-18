@@ -145,8 +145,8 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <section id="download"><div class="wrap"><div class="eyebrow">Лаунчер / ПК</div><h2>Заступайте на смену</h2>
 <p>Скачайте лаунчер для своей системы. Он установит игру и проверит обновления перед запуском.</p>
 <div class="platform" aria-live="polite">
-<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / EXE · 7,5 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
-<a id="linux" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3H23V21H1ZM3 5V19H21V5ZM5 8L6.5 6.5L12 12L6.5 17.5L5 16L9 12ZM12 15H19V17H12Z" fill-rule="evenodd"/></svg>Linux</strong><em>x64 / AppImage · 3,8 МиБ</em><small>Проверяем версию…</small><b>KhvoshLauncher-x86_64.AppImage</b></a>
+<a id="win64" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4L10 2.8V11H1ZM12 2.5L23 1V11H12ZM1 13H10V21.2L1 20ZM12 13H23V23L12 21.5Z"/></svg>Windows</strong><em>x64 / EXE</em><small>Проверяем версию…</small><b>KhvoshLauncher.exe</b></a>
+<a id="linux" aria-disabled="true"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3H23V21H1ZM3 5V19H21V5ZM5 8L6.5 6.5L12 12L6.5 17.5L5 16L9 12ZM12 15H19V17H12Z" fill-rule="evenodd"/></svg>Linux</strong><em>x64 / AppImage</em><small>Проверяем версию…</small><b>KhvoshLauncher-x86_64.AppImage</b></a>
 </div><button type="button" id="refresh">Проверить версии</button>
 <small class="note" id="note">Лаунчер открывается в отдельном окне. Архив распаковывать не нужно. <a href="#help"><u>Инструкция ↓</u></a></small>
 </div></section>
@@ -162,7 +162,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);border-bottom:0}
 <details><summary>Управление и команды</summary>
 <p>У каждого техника свой цвет формы и бейдж с ником. F — фонарик. В погоне направьте кондиционер на Дона и удерживайте левую кнопку мыши.</p>
 <p>Во время пожара на всю команду одна жёлтая тележка №66. Нажмите G рядом с ней, чтобы взять или оставить её. Цельтесь в очаг и удерживайте левую кнопку мыши.</p>
-<p>В начале одиночной смены на английской раскладке введите <code>/stage2</code> для доступа к лифту или <code>/stage3</code> для перехода к паяльной. Подтвердите ввод клавишей Enter. В кооперативе пропуск отключён.</p></details>
+<p>В одиночной игре нажмите Enter, введите <code>/scene1</code>–<code>/scene4</code> для выбора этапа или <code>/whosurdaddy</code> для включения и отключения неуязвимости, бесконечной выносливости и заряда фонаря. Подтвердите ввод клавишей Enter. В кооперативе команды недоступны.</p></details>
 <details><summary>Если комната не открывается</summary><p>Лобби: HTTPS 443, резерв 18443. Матч: UDP 7777. Если VPN блокирует UDP, в лаунчере 1.4 выберите «VPN · TLS». Ручной выбор сетевого адаптера может направить игру вне VPN. Одиночный запуск доступен без подключения к лобби.</p></details></div></div></section></main>
 <footer class="wrap"><span>Хвощевая / Тестовая сборка</span><a href="#">Наверх ↑</a></footer>
 <script>
@@ -201,11 +201,13 @@ function render(id,s){
   return;
  }
  const file=id==='win64'?'KhvoshLauncher.exe':'KhvoshLauncher-x86_64.AppImage';
- const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.5.0/'+file;
- if((!/^\d+\.\d+\.\d+$/.test(s.version)||s.url!==url)){
+ const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v'+s.launcherVersion+'/'+file;
+ if((!/^\d+\.\d+\.\d+$/.test(s.version)||!/^\d+\.\d+\.\d+$/.test(s.launcherVersion)||s.url!==url)){
   action.textContent='Загрузка приостановлена';info.textContent='Не удалось подтвердить ссылку.';return;
  }
  link.href=url;
+ const size=Number.isSafeInteger(s.launcherBytes)&&s.launcherBytes>0?' · '+(s.launcherBytes/1048576).toFixed(1).replace('.',',')+' МиБ':'';
+ link.querySelector('em').textContent='x64 / '+(id==='win64'?'EXE':'AppImage')+size;
  link.removeAttribute('aria-disabled');
  action.textContent='Скачать лаунчер';
  info.textContent=[s.launcherVersion&&('Лаунчер '+s.launcherVersion),s.version&&('Игра '+s.version),s.gameBytes&&('Размер игры: '+Math.ceil(s.gameBytes/1048576)+' МиБ')].filter(Boolean).join(' · ')||'Лаунчер';
@@ -215,7 +217,7 @@ async function updateDownloads(){
  refresh.disabled=true;
  try{
   const data=await Promise.all(platforms.map(statusFor));
-  const mismatch=data.every(s=>s.available)&&data[0].version!==data[1].version;
+  const mismatch=data.every(s=>s.available)&&(data[0].version!==data[1].version||data[0].launcherVersion!==data[1].launcherVersion);
   platforms.forEach((id,i)=>render(id,mismatch?{available:false,state:'publishing'}:data[i]));
  }finally{refresh.disabled=false}
 }

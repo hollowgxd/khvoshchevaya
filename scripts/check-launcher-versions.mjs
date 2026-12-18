@@ -18,6 +18,7 @@ try {
   }
   const mock=join(root,'mock.mjs');
   await writeFile(mock,`globalThis.fetch=async (url,options)=>{
+   if(url.startsWith('https://api.github.com/'))return Response.json([{tag_name:'launcher-v1.10.0',draft:false,prerelease:false,assets:['KhvoshLauncher.exe','KhvoshLauncher-x86_64.AppImage'].map(name=>({name,size:4210000,state:'uploaded',digest:'sha256:'+'a'.repeat(64),browser_download_url:'https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.10.0/'+name}))}]);
    if(options.method!=='HEAD'||options.redirect!=='manual'||!url.includes('/latest/download/'))throw Error('wrong release check');
    return new Response(null,{status:302,headers:{location:url.replace('/latest/download/','/download/v${latest}/')}});
   }`);
@@ -38,10 +39,10 @@ try {
       if(latest!==version)assert.match(await link.textContent(),/автоматически/);
       continue;
      }
-     assert.equal(url,'https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+version+'/KhvoshLauncher-'+id+'.zip');
+     assert.equal(url,'https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.10.0/'+(id==='linux'?'KhvoshLauncher-x86_64.AppImage':'KhvoshLauncher.exe'));
      const label=await link.innerText();
      assert(label.includes(version)&&!label.includes('3,2'));
-     assert.equal(label.includes('1.1.0'),version!=='0.3.1');
+     assert(label.includes('1.10.0'));
     }
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(process.env.SHOT && version==='0.3.2' && latest===version)await page.locator('#download').screenshot({path:join(process.env.SHOT,'site-'+width+'.png')});
@@ -50,7 +51,7 @@ try {
      await page.route('**/native/*/status.json',route=>{
       const id=route.request().url().split('/').at(-2);
       const v=id==='win64'?next:'0.3.2';
-      return route.fulfill({json:{available:true,version:v,url:'https://github.com/hollowgxd/khvoshchevaya/releases/download/v'+v+'/KhvoshLauncher-'+id+'.zip'}});
+      return route.fulfill({json:{available:true,version:v,launcherVersion:'1.10.0',url:'https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.10.0/'+(id==='linux'?'KhvoshLauncher-x86_64.AppImage':'KhvoshLauncher.exe')}});
      });
      await page.locator('#refresh').click();
      await page.waitForSelector('#win64[href]');
