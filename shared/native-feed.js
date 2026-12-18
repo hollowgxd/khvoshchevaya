@@ -49,7 +49,7 @@ export function selectDesktop(rows,previous){
  return best;
 }
 // Known good cold-start pair. Share one refresh across both platforms and all tabs.
-let desktop={version:'1.5.0',sizes:{linux:4090360,win64:7913472}},nextCheck=0,pending;
+let desktop={version:'1.6.0',sizes:{linux:4090360,win64:7915520}},nextCheck=0,pending;
 async function desktopRelease(){
  if(pending)return pending;
  if(Date.now()<nextCheck)return desktop;

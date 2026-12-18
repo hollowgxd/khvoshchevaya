@@ -1,6 +1,6 @@
 # ХВОЩЕВАЯ
 
-**[Играть в браузере](https://hollowgxd.github.io/khvoshchevaya/)** · [Windows x64](https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.5.0/KhvoshLauncher.exe) · [Linux x64](https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.5.0/KhvoshLauncher-x86_64.AppImage)
+**[Играть в браузере](https://hollowgxd.github.io/khvoshchevaya/)** · [Windows x64](https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.6.0/KhvoshLauncher.exe) · [Linux x64](https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.6.0/KhvoshLauncher-x86_64.AppImage)
 
 ## Разработчикам Unreal Engine — начните здесь
 
@@ -11,7 +11,7 @@
 1. [Исходники и порядок работы с общей картой](https://github.com/hollowgxd/khvosh-ue/blob/main/README.md) — один проект, одна сцена Office, один коммит main на выпуск.
 2. [Подключить две сборочные машины](https://github.com/hollowgxd/khvosh-ue/blob/main/docs/RUNNERS.md) **в закрытом репозитории**. Windows собирает Win64. Linux-ВМ собирает Linux и LinuxServer. Если изменили текстуры или карту, отправьте правки в общий проект, не подкладывайте файлы на машины вручную.
 3. [UE Release Build](https://github.com/hollowgxd/khvosh-ue/actions/workflows/build.yml) создаёт пакеты для тестирования. [Выпуск и откат](https://github.com/hollowgxd/khvosh-ue/blob/main/docs/RELEASE.md) выполняет владелец. VPS получает готовый сервер и манифесты, он не собирает UE. Пуш и открытие PR не переключают онлайн-матчи.
-4. [Лаунчер 1.5.0](https://github.com/hollowgxd/khvoshchevaya/releases/tag/launcher-v1.5.0) скачает игру и проверит наличие обновлений. Для Linux разрешите запуск AppImage и установите WebKitGTK 4.1 или 4.0.
+4. [Лаунчер 1.6.0](https://github.com/hollowgxd/khvoshchevaya/releases/tag/launcher-v1.6.0) скачает игру и проверит наличие обновлений. Для Linux разрешите запуск AppImage и установите WebKitGTK 4.1 или 4.0.
 
 ## Веб-игра · отдельная версия Three.js
 
