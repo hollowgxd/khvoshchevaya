@@ -201,7 +201,7 @@ function render(id,s){
   return;
  }
  const file=id==='win64'?'KhvoshLauncher.exe':'KhvoshLauncher-x86_64.AppImage';
- const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.4.1/'+file;
+ const url='https://github.com/hollowgxd/khvoshchevaya/releases/download/launcher-v1.5.0/'+file;
  if((!/^\d+\.\d+\.\d+$/.test(s.version)||s.url!==url)){
   action.textContent='Загрузка приостановлена';info.textContent='Не удалось подтвердить ссылку.';return;
  }
