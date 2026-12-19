@@ -8,13 +8,19 @@ import {tmpdir} from 'node:os';
 const secret=()=>randomBytes(24).toString('hex');
 function fail(message,status=409){throw Object.assign(new Error(message),{status});}
 
+// Let Unreal use the ServerDefaultMap cooked into each slot. Older games
+// start on Office, while 0.4.4 ships Office_Edit and no Office package.
+export function serverArgs(bin,port,dir){
+ return [...(bin.endsWith('-Linux-Shipping')?['Khvosh']:[]),'-port='+port,'-unattended','-NoSound','-NoSteam','-NoP4',
+  '-NoPortFallback','-UserDir='+dir];
+}
+
 export function startServer(bin,port,tickets,onReady,onExit,names=[]){
  const dir=mkdtempSync(join(tmpdir(),'khvosh-'));
  const marker=join(dir,'ready');
  let child;
  try {
-  child=spawn(bin,[...(bin.endsWith('-Linux-Shipping')?['Khvosh']:[]),'/Game/Maps/Office','-port='+port,'-unattended','-NoSound','-NoSteam','-NoP4',
-   '-NoPortFallback','-UserDir='+dir],{detached:true,stdio:'ignore',
+  child=spawn(bin,serverArgs(bin,port,dir),{detached:true,stdio:'ignore',
    env:{...process.env,KHVOSH_READY:marker,KHVOSH_TICKETS:tickets.join(','),KHVOSH_NAMES:names.join(',')}});
  } catch(e){rmSync(dir,{recursive:true,force:true});throw e;}
  let ended=false,kill;

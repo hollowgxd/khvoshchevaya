@@ -1,5 +1,11 @@
-import {makeLobby} from '../shared/native-lobby.js';
+import {makeLobby,serverArgs} from '../shared/native-lobby.js';
 import assert from 'node:assert/strict';
+for(const [bin,prefix] of [['KhvoshServer-Linux-Shipping',['Khvosh']],['KhvoshServer.sh',[]]]){
+ const args=serverArgs(bin,7779,'/tmp/test slot');
+ assert.deepEqual(args.filter(arg=>!arg.startsWith('-')),prefix,'no hardcoded map override');
+ assert(args.includes('-port=7779')&&args.includes('-NoPortFallback'));
+ assert(args.includes('-UserDir=/tmp/test slot'));
+}
 let now=0;
 const servers=new Map();
 const lobby=makeLobby({base:7777,slots:2,version:'v',clock:()=>now,launch(_,port,tickets,ready,exit){
