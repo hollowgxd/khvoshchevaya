@@ -48,6 +48,9 @@ export function selectDesktop(rows,previous){
  }
  return best;
 }
+// A cold cache on a server with the eight-seat launcher must never point
+// to the legacy six-row UI when the releases API is unavailable.
+const crewDesktop={version:'1.7.1',sizes:{linux:3975672,win64:7648256}};
 // Known good cold-start pair. Share one refresh across both platforms and all tabs.
 let desktop={version:'1.7.0',sizes:{linux:3975672,win64:7646208}},nextCheck=0,pending;
 async function desktopRelease(){
@@ -99,7 +102,9 @@ export async function nativeFeed(path,res,req,online){
     const state=await promoted(m[1],version);
     if(state!=='ready'){res.end(JSON.stringify({available:false,state}));return true}
    }
-   const {version:launcherVersion,sizes}=await desktopRelease();
+   const discovered=await desktopRelease();
+   const {version:launcherVersion,sizes}=details?.launcherVersion===crewDesktop.version&&
+    compare(discovered.version,crewDesktop.version)<0?crewDesktop:discovered;
    const url=releases+'/download/launcher-v'+launcherVersion+'/'+desktopFiles[m[1]];
    res.end(JSON.stringify({available:true,...details,version,url,launcherVersion,launcherBytes:sizes[m[1]]}));return true;
   }
