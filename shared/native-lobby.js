@@ -42,7 +42,17 @@ export function startServer(bin,port,tickets,onReady,onExit,names=[]){
  return stop;
 }
 
+// Rollback can serve an older dedicated server with this same lobby.
+function crewCapacity(version){
+ const fields=/^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/.exec(version);
+ if(!fields)return 4;
+ const [,major,minor,patch,hotfix=0]=fields.map(Number);
+ return major>0||minor>4||minor===4&&(patch>=8||patch===7&&hotfix>=1)?8:4;
+}
+
 export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.now}){
+ const capacity=crewCapacity(version);
+ const info=capacity===8?{capacity}:{};
  const key=randomBytes(32);
  const proof=(code,password)=>createHmac('sha256',key).update(code).update(password).digest();
  const rooms=new Map(),busy=new Set();
@@ -83,8 +93,8 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
   sweep();
   if(build!==version)fail('Версия изменилась. Перезапустите лаунчер.',412);
   if(action==='list'){
-   return {rooms:[...rooms.values()].filter(r=>r.title && r.phase==='waiting' && r.people.size<4)
-    .map(r=>({code:r.code,title:r.title,count:r.people.size,locked:!!r.proof}))};
+   return {rooms:[...rooms.values()].filter(r=>r.title && r.phase==='waiting' && r.people.size<capacity)
+    .map(r=>({...info,code:r.code,title:r.title,count:r.people.size,locked:!!r.proof}))};
   }
   let room=rooms.get(code);
   if(action==='create'||action==='join'){
@@ -105,7 +115,7 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
     rooms.set(code,room);
    }
    if(!room)fail('Комната не найдена.',404);
-   if(room.phase!=='waiting'||room.people.size>=4)fail('Комната заполнена или матч уже начался.');
+   if(room.phase!=='waiting'||room.people.size>=capacity)fail('Комната заполнена или матч уже начался.');
    if(action==='join'&&room.proof){
     const now=clock();
     if(!room.limit||room.limit.until<=now)room.limit={until:now+15000,left:10};
@@ -132,7 +142,7 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
     start(room);
    }
   }else if(!['create','join','poll'].includes(action))fail('Неизвестная команда.',400);
-  return {code,token,host,title:room.title,locked:!!room.proof,ready:me.ready,phase:room.phase,
+  return {...info,code,token,host,title:room.title,locked:!!room.proof,ready:me.ready,phase:room.phase,
    players:Array.from(room.people.values(),({name,ready})=>({name,ready})),
    ...(room.phase==='playing'?{port:room.port,ticket:me.ticket}:{})};
  }
