@@ -40,6 +40,7 @@ jobs:
             /compose.yaml
             /package.json
             /launcher-server.mjs
+            /launcher-update.json
             /scripts/deploy-checked.sh
             /scripts/stage-ue.sh
             /scripts/select-release.py

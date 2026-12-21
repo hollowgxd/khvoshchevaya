@@ -1,5 +1,6 @@
 import {stat, readFile} from 'node:fs/promises';
-import {createReadStream} from 'node:fs';
+import {createReadStream,readFileSync} from 'node:fs';
+import {verify} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {join} from 'node:path';
 
@@ -50,7 +51,34 @@ export function selectDesktop(rows,previous){
 }
 // A cold cache on a server with the eight-seat launcher must never point
 // to the legacy six-row UI when the releases API is unavailable.
-const crewDesktop={version:'1.7.1',sizes:{linux:3975672,win64:7648256}};
+const shippedDesktop=new Map([
+ ['1.7.1',{version:'1.7.1',sizes:{linux:3975672,win64:7648256}}],
+ ['1.7.2',{version:'1.7.2',sizes:{linux:3979768,win64:7653888}}]
+]);
+// Read the signed channel once at container startup, without a network dependency.
+// It can supply file sizes but never a host or an executable path.
+const desktopKey='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAn6uy3eZY9SUVcL2NiEWDxim7jy+HFcGSDfX8FmK7vzw=\n-----END PUBLIC KEY-----';
+export function signedDesktop(channel){
+ try{
+  const sizes={};let version;
+  if(Object.keys(channel).length!==2)return null;
+  for(const id of ['linux','win64']){
+   const {Payload,Signature}=channel[id];
+   const raw=Buffer.from(Payload,'base64');
+   if(raw.length>16384||!verify(null,raw,desktopKey,Buffer.from(Signature,'base64')))return null;
+   const data=JSON.parse(raw.toString('utf8')),a=data.Launcher;
+   if(data.Kind!=='khvosh-desktop-v1'||data.Platform!==id||!stable.test(data.Version)||
+      data.Version!==a.Version||version&&version!==a.Version||!/^[a-f0-9]{64}$/.test(a.SHA256)||
+      !Number.isSafeInteger(a.Size)||a.Size<1||a.Size>100*1024*1024)return null;
+   version=a.Version;sizes[id]=a.Size;
+  }
+  return {version,sizes};
+ }catch{return null;}
+}
+try{
+ const channel=signedDesktop(JSON.parse(readFileSync(new URL('../launcher-update.json',import.meta.url),'utf8')));
+ if(channel)shippedDesktop.set(channel.version,channel);
+}catch{/* Older images can still use the known pairs and release discovery. */}
 // Known good cold-start pair. Share one refresh across both platforms and all tabs.
 let desktop={version:'1.7.0',sizes:{linux:3975672,win64:7646208}},nextCheck=0,pending;
 async function desktopRelease(){
@@ -103,8 +131,8 @@ export async function nativeFeed(path,res,req,online){
     if(state!=='ready'){res.end(JSON.stringify({available:false,state}));return true}
    }
    const discovered=await desktopRelease();
-   const {version:launcherVersion,sizes}=details?.launcherVersion===crewDesktop.version&&
-    compare(discovered.version,crewDesktop.version)<0?crewDesktop:discovered;
+   const bundled=shippedDesktop.get(details?.launcherVersion);
+   const {version:launcherVersion,sizes}=bundled&&compare(discovered.version,bundled.version)<0?bundled:discovered;
    const url=releases+'/download/launcher-v'+launcherVersion+'/'+desktopFiles[m[1]];
    res.end(JSON.stringify({available:true,...details,version,url,launcherVersion,launcherBytes:sizes[m[1]]}));return true;
   }
