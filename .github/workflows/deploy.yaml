@@ -7,6 +7,10 @@ on:
         description: Published version to activate or roll back to
         type: string
         required: true
+      clean_only:
+        description: Only retire verified inactive servers; do not build, restart or switch
+        type: boolean
+        default: false
       compact:
         description: Use the pinned compact 0.3.2 server archive
         type: boolean
@@ -43,6 +47,7 @@ jobs:
             /launcher-update.json
             /scripts/deploy-checked.sh
             /scripts/stage-ue.sh
+            /scripts/retain-live.sh
             /scripts/select-release.py
             /scripts/ue-release.env
             /scripts/check-launcher.mjs
@@ -66,7 +71,11 @@ jobs:
           if [[ "$TARGET" != 0.3.1 ]]; then
             curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$TARGET/deploy.json" | python3 scripts/select-release.py "$TARGET" > scripts/ue-release.env
           fi
-          bash scripts/stage-ue.sh
+          if [[ "${{ inputs.clean_only }}" != true ]]; then bash scripts/stage-ue.sh; fi
 
       - name: Verify candidate, deploy when idle and check web endpoints
+        if: ${{ !inputs.clean_only }}
         run: bash scripts/deploy-checked.sh
+      - name: Retire verified inactive server slots
+        if: ${{ success() && !startsWith(inputs.version, '0.3.') }}
+        run: bash scripts/retain-live.sh
