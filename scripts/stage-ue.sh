@@ -52,17 +52,38 @@ if [[ -n ${RETIRE:-} ]]; then
 fi
 if [[ "$reuse" == yes ]]; then exit 0; fi
 free=$(df -Pm "$base"|awk 'END{print $4}')
-need=$(( ${PACK_MIB:-564} + ${SERVER_MIB:-440} + 640 ))
-if ((free < need));then echo "Need $need MiB to stage alongside live server, have $free MiB";exit 1;fi
+pack=${PACK_MIB:-564}
+server=${SERVER_MIB:-440}
+need=$(( pack + server + 640 ))
 d=$(mktemp -d "$base/.download-XXXXXX")
-trap 'rm -rf -- "$d"' EXIT
+ram=
+cleanup_stage(){
+ rm -rf -- "$d"
+ if [[ -n "$ram" ]]; then rm -rf -- "$ram"; fi
+}
+trap cleanup_stage EXIT
+archive="$d/ue.tgz"
+if ((free < need)); then
+ # Keep the unpacked slot on disk for an atomic move. Only the temporary
+ # compressed file may use tmpfs. Leave room for Docker and the live game.
+ available=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+ shm=$(df -Pm /dev/shm | awk 'END{print $4}')
+ if [[ $(stat -f -c %T /dev/shm) != tmpfs || ! -w /dev/shm ]] ||
+    (( free < server + 880 || shm < pack + 128 || available < pack + 768 )); then
+  echo "Insufficient staging space (MiB): disk=$free tmpfs=$shm memory=$available"
+  exit 1
+ fi
+ ram=$(mktemp -d /dev/shm/khvosh-stage-XXXXXXXX)
+ archive="$ram/ue.tgz"
+ echo "Temporary archive on tmpfs; disk=$free MiB memory=$available MiB"
+fi
 [[ "$STAGE_URL" == https://release-assets.githubusercontent.com/* ]] || { echo "Stage a signed asset URL first";exit 1; }
-curl -fsS --retry 2 "$STAGE_URL" -o "$d/ue.tgz"
-echo "$SHA  $d/ue.tgz" | sha256sum -c -
+curl -fsS --retry 2 --max-filesize "$((pack * 1048576))" "$STAGE_URL" -o "$archive"
+echo "$SHA  $archive" | sha256sum -c -
 mkdir "$d/bundle"
 paths=(LinuxServer linux/current.json)
 if [[ "$PUBLIC_PLATFORMS" == linux,win64 ]];then paths+=(win64/current.json);fi
-tar --no-same-owner -xzf "$d/ue.tgz" -C "$d/bundle" "${paths[@]}"
+tar --no-same-owner -xzf "$archive" -C "$d/bundle" "${paths[@]}"
 test -x "$d/bundle/LinuxServer/Khvosh/Binaries/Linux/KhvoshServer-Linux-Shipping"
 echo "$SHA" > "$d/bundle/.digest"
 mv -T "$d/bundle" "$dest"
