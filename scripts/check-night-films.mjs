@@ -24,7 +24,7 @@ try{
   assert.equal(+h.headers.get('content-length'),size);
  }
  assert.equal((await fetch(host+'/night/private.mp4')).status,404);
- browser=await chromium.launch();
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--mute-audio']});
  for(const width of [390,1366]){
   const page=await browser.newPage({viewport:{width,height:820}});
   const media=[];const errors=[];

@@ -1,13 +1,14 @@
 import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const root=await mkdtemp(join(tmpdir(),'khv-versions-'));
 const port=process.env.TEST_PORT||'28746';
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--mute-audio']});
 try {
  for(const [version,platforms,latest=version] of [['0.3.1',['linux']],['0.3.2',['linux','win64'],'0.3.1'],['0.3.2',['linux','win64']],['0.3.3',['linux']]]){
   for(const p of platforms){
@@ -22,7 +23,7 @@ try {
    if(options.method!=='HEAD'||options.redirect!=='manual'||!url.includes('/latest/download/'))throw Error('wrong release check');
    return new Response(null,{status:302,headers:{location:url.replace('/latest/download/','/download/v${latest}/')}});
   }`);
-  const proc=spawn(process.execPath,['--import',mock,'launcher-server.mjs'],{env:{...process.env,PORT:port,HOST:'127.0.0.1',KHVOSH_TLS:'',KHVOSH_PUBLIC:'linux,win64',KHVOSH_SERVER_BIN:process.execPath,KHVOSH_RELEASE_ROOT:root,KHVOSH_VERSION:version}});
+  const proc=spawn(process.execPath,['--import',pathToFileURL(mock).href,'launcher-server.mjs'],{env:{...process.env,PORT:port,HOST:'127.0.0.1',KHVOSH_TLS:'',KHVOSH_PUBLIC:'linux,win64',KHVOSH_SERVER_BIN:process.execPath,KHVOSH_RELEASE_ROOT:root,KHVOSH_VERSION:version}});
   try {
    await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('server startup')})]);
    for(const width of [360,390,800,1280]){

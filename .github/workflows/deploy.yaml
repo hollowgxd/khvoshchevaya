@@ -51,7 +51,6 @@ jobs:
             /scripts/select-release.py
             /scripts/ue-release.env
             /scripts/check-launcher.mjs
-            /scripts/retire-web-images.sh
             /shared/native-*.js
             /public/launcher.html
             /public/images/don-face-v2.png

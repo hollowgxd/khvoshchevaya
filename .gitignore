@@ -1,16 +1,5 @@
 node_modules/
-dist/
 test-results/
 *.log
-.git
-.github
-node_modules
-dist
 .env
 .env.*
-npm-debug.log*
-README.md
-DEPLOY-OFFICE.md
-VERIFICATION.md
-don-export-tmp/
-/don_export_tmp/
