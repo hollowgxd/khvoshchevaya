@@ -1,7 +1,7 @@
-import {channel} from './native-feed.js';
+import {channel,readMacRelease} from './native-feed.js';
 import {randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {mkdtempSync,existsSync,rmSync,readFileSync,accessSync,constants} from 'node:fs';
+import {mkdtempSync,existsSync,rmSync,readFileSync,writeFileSync,renameSync,accessSync,constants} from 'node:fs';
 import {join,isAbsolute} from 'node:path';
 import {tmpdir} from 'node:os';
 
@@ -15,13 +15,38 @@ export function serverArgs(bin,port,dir){
   '-NoPortFallback','-UserDir='+dir];
 }
 
-export function startServer(bin,port,tickets,onReady,onExit,names=[]){
+// One private directory per server. Only slots assigned by start() reach here.
+export function seatAccess(marker){
+ const path=slot=>marker+'.slot'+slot;
+ return {
+  read(slot){
+   try{return readFileSync(path(slot),'utf8');}catch{return null;}
+  },
+  write(slot,value){
+   // Unreal reads the whole token during admission. Never publish a partial one.
+   const file=path(slot),tmp=file+'.'+randomBytes(8).toString('hex');
+   try{
+    writeFileSync(tmp,value,{mode:0o600,flag:'wx'});
+    renameSync(tmp,file);
+    return true;
+   }catch{
+    try{rmSync(tmp,{force:true});}catch{}
+    // A missing file also denies admission if the volume is full.
+    if(value==='closed')try{rmSync(file,{force:true});return true;}catch{}
+    return false;
+   }
+  }
+ };
+}
+
+export function startServer(bin,port,tickets,onReady,onExit,names=[],hardcore=false){
  const dir=mkdtempSync(join(tmpdir(),'khvosh-'));
  const marker=join(dir,'ready');
  let child;
  try {
   child=spawn(bin,serverArgs(bin,port,dir),{detached:true,stdio:'ignore',
-   env:{...process.env,KHVOSH_READY:marker,KHVOSH_TICKETS:tickets.join(','),KHVOSH_NAMES:names.join(',')}});
+   env:{...process.env,KHVOSH_READY:marker,KHVOSH_TICKETS:tickets.join(','),KHVOSH_NAMES:names.join(','),
+        KHVOSH_REJOIN:'1',KHVOSH_HARDCORE:hardcore?'1':'0'}});
  } catch(e){rmSync(dir,{recursive:true,force:true});throw e;}
  let ended=false,kill;
  function signal(sig){if(child.pid&&!ended)try{process.kill(-child.pid,sig);}catch{}}
@@ -31,7 +56,7 @@ export function startServer(bin,port,tickets,onReady,onExit,names=[]){
   kill=setTimeout(()=>signal('SIGKILL'),5000);
  }
  const timer=setInterval(()=>{
-  if(!kill && existsSync(marker)){clearInterval(timer);onReady();}
+  if(!kill && existsSync(marker)){clearInterval(timer);onReady(seatAccess(marker));}
  },500);
  function done(){
   if(ended)return;
@@ -53,6 +78,7 @@ function crewCapacity(version){
 export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.now}){
  const capacity=crewCapacity(version);
  const info=capacity===8?{capacity}:{};
+ const heartbeat=45000,returnWindow=180000;
  const key=randomBytes(32);
  const proof=(code,password)=>createHmac('sha256',key).update(code).update(password).digest();
  const rooms=new Map(),busy=new Set();
@@ -61,15 +87,27 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
   for(const p of room.people.values())p.ready=false;
  }
  function close(room){
+  if(rooms.get(room.code)!==room)return;
   rooms.delete(room.code);room.stop?.();
+ }
+ function remove(room,id,p){
+  room.people.delete(id);reset(room);
+  if(room.seats&&!room.seats.write(p.slot,'closed'))close(room);
+ }
+ function expired(room,p,now){
+  if(!room.seats)return now-p.seen>heartbeat;
+  if(now-p.seen>=returnWindow)return true;
+  if(!p.returnBy || now<p.returnBy)return false;
+  // Admission can happen between the last poll and the deadline.
+  if(room.seats.read(p.slot)!=='active')return true;
+  delete p.returnBy;
+  return false;
  }
  function sweep(){
   const now=clock();
   for(const room of rooms.values()){
    if(now>=room.deadline){close(room);continue;}
-   for(const [id,p] of room.people)if(now-p.seen>45000){
-    room.people.delete(id);reset(room);
-   }
+   for(const [id,p] of room.people)if(expired(room,p,now))remove(room,id,p);
    if(!room.people.size)close(room);
   }
  }
@@ -78,23 +116,54 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
   while(busy.has(port))port++;
   if(port>=base+slots)fail('Все игровые серверы заняты. Попробуйте позже.');
   busy.add(port);room.phase='starting';room.deadline=clock()+180000;
-  const tickets=Array.from(room.people.values(),p=>p.ticket=secret());
+  // Capture the exact order passed to Unreal, including anyone who leaves
+  // during startup. The visible roster can shrink, but slot numbers cannot.
+  const crew=[...room.people.values()];
+  const tickets=crew.map((p,i)=>{p.slot=i+1;p.ticket=secret();return p.ticket;});
   try {
-   room.stop=launch(bin,port,tickets,()=>{
-    if(rooms.get(room.code)!==room)return;
+   room.stop=launch(bin,port,tickets,seats=>{
+    if(rooms.get(room.code)!==room || room.phase!=='starting')return;
+    if(seats && crew.every(p=>seats.read(p.slot)==='waiting')){
+     room.seats=seats;
+     const present=new Set(room.people.values());
+     for(const p of crew)if(!present.has(p)&&!seats.write(p.slot,'closed'))return close(room);
+    }
     room.phase='playing';room.port=port;room.deadline=clock()+4*3600000;
    },()=>{
     busy.delete(port);
     if(rooms.get(room.code)===room)rooms.delete(room.code);
-   },Array.from(room.people.values(),p=>p.name));
+   },crew.map(p=>p.name),room.hardcore);
   }catch{busy.delete(port);rooms.delete(room.code);fail('Не удалось запустить игровой сервер.',503);}
  }
- function handle({action,code,token,name,build,ready,title,password=''}){
+ function updateSeat(room,p,resume){
+  if(!room.seats){
+   if(resume)fail('Возврат в эту смену недоступен.');
+   return;
+  }
+  const state=room.seats.read(p.slot);
+  if(state==='active'){
+   delete p.returnBy;
+   if(resume)fail('Место ещё активно. Повторите после выхода из игры.');
+  }else if(state==='away'){
+   // Neither a poll nor a retry can extend the return window.
+   p.returnBy??=p.seen+returnWindow;
+   delete p.ticket;
+   if(!resume)return;
+   const next=secret();
+   if(!room.seats.write(p.slot,next))fail('Не удалось подтвердить возврат в смену.',503);
+   p.ticket=next;
+  }else if(resume && (!p.ticket || (state!=='waiting' && state!==p.ticket))){
+   // Retry only our original pending admission or an unconsumed replacement.
+   fail('Не удалось подтвердить состояние места. Повторите позже.',503);
+  }
+ }
+ function handle({action,code,token,name,build,ready,title,password='',hardcore,includeActive}){
   sweep();
   if(build!==version)fail('Версия изменилась. Перезапустите лаунчер.',412);
   if(action==='list'){
-   return {rooms:[...rooms.values()].filter(r=>r.title && r.phase==='waiting' && r.people.size<capacity)
-    .map(r=>({...info,code:r.code,title:r.title,count:r.people.size,locked:!!r.proof}))};
+   return {rooms:[...rooms.values()].filter(r=>r.title && (includeActive===true || r.phase==='waiting' && r.people.size<capacity))
+    .map(r=>({...info,code:r.code,title:r.title,count:r.people.size,locked:!!r.proof,
+     ...(includeActive===true?{phase:r.phase,hardcore:r.hardcore}:{})}))};
   }
   let room=rooms.get(code);
   if(action==='create'||action==='join'){
@@ -104,7 +173,7 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
    if(action==='create'){
     if(rooms.size>=64)fail('Слишком много комнат.');
     do{code=randomBytes(4).toString('hex').toUpperCase();}while(rooms.has(code));
-    room={code,people:new Map(),phase:'waiting',deadline:clock()+1800000};
+    room={code,people:new Map(),phase:'waiting',deadline:clock()+1800000,hardcore:hardcore===true};
     // Older launchers do not send a title: preserve invite-only visibility.
     if(title!==undefined){
      if(typeof title!=='string'||!/^[-\p{L}\p{N} _.,!№]{0,32}$/u.test(title))fail('Название: до 32 букв, цифр или знаков . , ! № _ -',400);
@@ -127,10 +196,11 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
   }
   const me=room?.people.get(token);
   if(!me)fail('Сессия закрыта или истекла.',410);
+  if(action==='poll'||action==='resume')updateSeat(room,me,action==='resume');
   me.seen=clock();
   const host=room.people.keys().next().value===token;
   if(action==='leave'){
-   room.people.delete(token);reset(room);
+   remove(room,token,me);
    if(!room.people.size)close(room);
    return {};
   }
@@ -141,28 +211,29 @@ export function makeLobby({bin,base,slots,version,launch=startServer,clock=Date.
     if(!host||![...room.people.values()].every(p=>p.ready))fail('Старт доступен хозяину, когда все готовы.');
     start(room);
    }
-  }else if(!['create','join','poll'].includes(action))fail('Неизвестная команда.',400);
-  return {...info,code,token,host,title:room.title,locked:!!room.proof,ready:me.ready,phase:room.phase,
+  }else if(!['create','join','poll','resume'].includes(action))fail('Неизвестная команда.',400);
+  return {...info,code,token,host,title:room.title,hardcore:room.hardcore,locked:!!room.proof,ready:me.ready,phase:room.phase,
    players:Array.from(room.people.values(),({name,ready})=>({name,ready})),
-   ...(room.phase==='playing'?{port:room.port,ticket:me.ticket}:{})};
+   ...(room.phase==='playing'?{port:room.port,slot:me.slot,ticket:me.ticket,rejoin:!!room.seats}:{})};
  }
  function match(code,ticket){
   if(typeof code!=='string'||typeof ticket!=='string'||!/^[a-f0-9]{48}$/.test(ticket))return null;
   const r=rooms.get(code);
-  if(!r||r.phase!=='playing'||r.deadline<=clock())return null;
-  for(const p of r.people.values())if(p.ticket===ticket && clock()-p.seen<=45000)return r.port;
+  const now=clock();
+  if(!r||r.phase!=='playing'||r.deadline<=now)return null;
+  for(const p of r.people.values())if(p.ticket===ticket && now-p.seen<=heartbeat && !expired(r,p,now))return r.port;
   return null;
  }
  return {handle,sweep,match,size:()=>rooms.size,shutdown(){for(const room of rooms.values())close(room);}};
 }
 
-export function configureLobby(env=process.env){
+export function configureLobby(env=process.env,macRelease=readMacRelease){
  const bin=env.KHVOSH_SERVER_BIN;
  if(!bin)return null;
  if(!isAbsolute(bin))throw Error('Expected absolute server executable path');
  accessSync(bin,constants.X_OK);
  const platforms=new Map(), downloads=new Map();
- let server;
+ let server,linux;
  for(const platform of ['win64','linux']){
   const {feed}=channel(platform,env);
   if(!feed||!existsSync(join(feed,'current.json')))continue;
@@ -170,6 +241,7 @@ export function configureLobby(env=process.env){
   const r=JSON.parse(manifest);
   if(env.KHVOSH_RELEASE_ROOT && (!env.KHVOSH_VERSION||r.Version!==env.KHVOSH_VERSION))continue;
   if(server&&server!==r.Server)throw Error('Different server endpoints');
+  if(platform==='linux'&&r.Platform==='linux'&&r.Version===env.KHVOSH_VERSION)linux=r;
   server=r.Server;
   const info={};
   if(r.Platform===platform && typeof r.Launcher?.Version==='string' && /^\d+\.\d+\.\d+$/.test(r.Launcher.Version))
@@ -183,6 +255,13 @@ export function configureLobby(env=process.env){
  const base=Number(server.split(':').at(-1));
  const version=env.KHVOSH_VERSION||platforms.get('win64');
  const lobby=makeLobby({bin,base,slots:Number(env.KHVOSH_SLOTS||1),version});
+ // Linux is the deployed server build. A mismatched optional Mac release
+ // must never register under the Windows or Linux identity.
+ const mac=linux&&macRelease(linux);
+ if(mac){
+  lobby.macos=mac;
+  platforms.set('macos',mac.build);
+ }
  lobby.platforms=platforms;
  lobby.downloads=downloads;
  lobby.version=version;
@@ -191,6 +270,10 @@ export function configureLobby(env=process.env){
   lobby.shutdown();setTimeout(()=>process.exit(0),5500);
  });
  return lobby;
+}
+
+export function lobbyPlatform(pathname){
+ return /^\/native\/(win64|linux|macos)\/lobby$/.exec(pathname)?.[1];
 }
 
 let budget=400;
@@ -206,6 +289,8 @@ export async function serveLobby(req,res,lobby,platform='win64'){
   req.setEncoding('utf8');
   for await(const part of req){data+=part;if(data.length>2048)fail('Запрос слишком длинный.',413);}
   const input=JSON.parse(data);
+  if(platform==='macos'&&(!lobby.macos||lobby.platforms?.get(platform)!==lobby.macos.build))
+   fail('Для этой версии нет подписанного выпуска Mac.',412);
   if(lobby.platforms){
    if(!lobby.platforms.has(platform)||input.build!==lobby.platforms.get(platform))fail('Обновите игру и перезапустите лаунчер.',412);
    input.build=lobby.version;

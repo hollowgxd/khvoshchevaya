@@ -1,6 +1,6 @@
 import {stat, readFile} from 'node:fs/promises';
 import {createReadStream,readFileSync} from 'node:fs';
-import {verify} from 'node:crypto';
+import {createHash,verify} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {join} from 'node:path';
 
@@ -57,7 +57,50 @@ const shippedDesktop=new Map([
 ]);
 // Read the signed channel once at container startup, without a network dependency.
 // It can supply file sizes but never a host or an executable path.
-const desktopKey='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAn6uy3eZY9SUVcL2NiEWDxim7jy+HFcGSDfX8FmK7vzw=\n-----END PUBLIC KEY-----';
+export const desktopKey='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAn6uy3eZY9SUVcL2NiEWDxim7jy+HFcGSDfX8FmK7vzw=\n-----END PUBLIC KEY-----';
+// Mac ships inside the launcher. Only the signed file inventory goes into
+// the server image. Never derive a server, path or executable from this file.
+export function verifyMacRelease(envelope,reference,key=desktopKey){
+ try{
+  const {Payload,Signature}=envelope;
+  if(typeof Payload!=='string'||Payload.length>11184812||typeof Signature!=='string'||Signature.length!==88)return null;
+  const manifest=Buffer.from(Payload,'base64'),signature=Buffer.from(Signature,'base64');
+  if(manifest.length>8*1024*1024||signature.length!==64||manifest.toString('base64')!==Payload||
+     signature.toString('base64')!==Signature||!verify(null,manifest,key,signature))return null;
+  const m=JSON.parse(manifest.toString('utf8'));
+  if(m.Platform!=='macos'||!stable.test(m.Version)||!/^[a-f0-9]{40}$/.test(m.Commit)||
+     !m.Server||!m.Engine||!Array.isArray(m.Files)||
+     ['Commit','Version','Engine','Server'].some(k=>typeof m[k]!=='string'||m[k]!==reference[k]))return null;
+  const seen=new Set(),required=new Set(['Info.plist','MacOS/Khvosh','_CodeSignature/CodeResources']);
+  let gameBytes=0,cooked=false;
+  const prefix='Khvosh.app/Contents/';
+  for(const {Path,Hash,Size} of m.Files){
+   if(typeof Path!=='string'||!Path.startsWith(prefix)||/[\\:\x00]/.test(Path)||
+      Path.split('/').some(s=>!s||s==='.'||s==='..')||seen.has(Path.toLowerCase())||
+      typeof Hash!=='string'||!/^[a-f0-9]{64}$/.test(Hash)||!Number.isSafeInteger(Size)||Size<0)return null;
+   seen.add(Path.toLowerCase());
+   if(Size>0){
+    required.delete(Path.slice(prefix.length));
+    if(Path.endsWith('.ucas'))cooked=true;
+   }
+   gameBytes+=Size;
+  }
+  if(required.size||!cooked||!Number.isSafeInteger(gameBytes))return null;
+  return {manifest,signature,gameBytes,build:createHash('sha256').update(manifest).digest('hex')};
+ }catch{return null;}
+}
+
+export function readMacRelease(reference){
+ try{
+  const envelope=JSON.parse(readFileSync(new URL('../macos-release.json',import.meta.url),'utf8'));
+  if(Object.keys(envelope).length===0)return null;
+  const mac=verifyMacRelease(envelope,reference);
+  if(mac)return mac;
+ }catch{}
+ console.warn('Mac lobby unavailable: incompatible or unsigned macos-release.json');
+ return null;
+}
+
 export function signedDesktop(channel){
  try{
   const sizes={};let version;
@@ -113,6 +156,25 @@ async function promoted(platform,version){
 }
 
 export async function nativeFeed(path,res,req,online){
+ if(path.startsWith('/native/macos/')){
+  const mac=online?.macos;
+  const available=!!mac&&online.platforms.get('macos')===mac.build;
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  if(path==='/native/macos/status.json'){
+   res.setHeader('Content-Type','application/json; charset=utf-8');
+   res.end(JSON.stringify(available?{available,version:online.version,gameBytes:mac.gameBytes}:{available}));
+   return true;
+  }
+  if(!available)return false;
+  const sig=path==='/native/macos/current.sig';
+  if(!sig&&path!=='/native/macos/current.json')return false;
+  const data=sig?mac.signature:mac.manifest;
+  res.setHeader('Content-Type',sig?'application/octet-stream':'application/json');
+  res.setHeader('Content-Length',data.length);
+  res.end(req.method==='HEAD'?undefined:data);
+  return true;
+ }
  const m=path.match(/^\/native\/(linux|win64)\//);
  if(!m)return false;
  const prefix=m[0],ch=channel(m[1]),{feed,archive}=ch;
