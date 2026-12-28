@@ -8,6 +8,7 @@ shared/**
 !shared/native-feed.js
 !shared/native-lobby.js
 !shared/native-match.js
+!shared/native-probe.js
 !public/
 public/**
 !public/launcher.html

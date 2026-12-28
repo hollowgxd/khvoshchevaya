@@ -66,7 +66,8 @@ if (( available < 1344 ));then
  echo "Insufficient headroom to test UE ($available MiB available), keeping existing app"
  exit 1
 fi
-candidate=$(docker compose run -d --no-deps app)
+candidate=$(docker compose run -d --no-deps app node --import ./launcher-server.mjs --input-type=module -e \
+ "import {probeCandidate} from './shared/native-probe.js'; await probeCandidate()")
 cleanup(){ docker rm -f "$candidate" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 check(){
@@ -78,21 +79,21 @@ check(){
 }
 check "$candidate"
 require_idle
+echo 'Checking Office startup and the first 25 seconds of simulation'
 probe=0
-docker exec -i "$candidate" node --input-type=module <<'JS' || probe=$?
-import {startServer} from './shared/native-lobby.js';
-import {randomBytes} from 'node:crypto';
-let ok=false;
-const deadline=setTimeout(()=>{console.error('No ready marker');stop()},90000);
-const stop=startServer(process.env.KHVOSH_SERVER_BIN,7777,[randomBytes(24).toString('hex')],()=>{
- clearTimeout(deadline);
- console.log('Office ready, waiting for the first 25 seconds of simulation');
- setTimeout(()=>{ok=true;stop()},25000);
-},()=>{
- if(!ok)console.error('UE exited before the post-ready check completed');
- process.exit(ok?0:1);
-});
-JS
+docker exec "$candidate" sh -ec '
+ touch /tmp/probe-start
+ for i in $(seq 1 130); do
+  if [ -s /tmp/probe-result ]; then
+   read -r result </tmp/probe-result
+   echo "$result"
+   test "$result" = PASS
+   exit 0
+  fi
+  sleep 1
+ done
+ echo "Timed out waiting for Office"
+ exit 1' || probe=$?
 echo 'Candidate memory counters'
 memory_events "$candidate"
 if (( probe != 0 ));then echo 'UE candidate failed, keeping existing app'; exit 1;fi
