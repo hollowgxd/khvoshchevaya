@@ -33,8 +33,16 @@ export async function probeCandidate() {
   // The host checks web routes and verifies the previous lobby is idle before
   // touching the marker. No endpoint on the public server can trigger a probe.
   while (!existsSync('/tmp/probe-start')) await delay(250);
+  let peak = 0;
+  const sampler = setInterval(() => {
+    const stat = readFileSync('/sys/fs/cgroup/memory.stat', 'utf8');
+    const bytes = key => Number(stat.match(new RegExp('^'+key+' ([0-9]+)$','m'))?.[1] ?? 0);
+    peak = Math.max(peak, bytes('anon') + bytes('kernel'));
+  }, 250);
   let result = await exerciseOffice(startServer, process.env.KHVOSH_SERVER_BIN);
+  clearInterval(sampler);
   const events = readFileSync('/sys/fs/cgroup/memory.events', 'utf8');
   if (!/^oom_kill 0$/m.test(events)) result = 'Candidate failed memory check';
+  writeFileSync('/tmp/probe-memory', 'Peak sampled anon + kernel MiB: ' + Math.ceil(peak / 1048576) + '\n');
   writeFileSync('/tmp/probe-result', result + '\n', {flag: 'wx'});
 }

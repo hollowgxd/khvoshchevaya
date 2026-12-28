@@ -6,7 +6,7 @@ services:
     user: "${KHVOSH_UID:-1000:1000}"
     init: true
     # One UE dedicated server plus its lobby. Deploy checks host headroom first.
-    mem_limit: 1280m
+    mem_limit: 1328m
     volumes:
       - ${HOME}/.local/share/khvosh-prod/slots/${VERSION:?}:/game:ro
       - ${HOME}/.local/share/khvosh-prod/tls:/run/khvosh-tls:ro

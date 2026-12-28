@@ -62,7 +62,11 @@ require_idle
 echo 'Current app memory counters'
 memory_events "$previous"
 available=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
-if (( available < 1344 ));then
+limit=$(awk '/^    mem_limit: [0-9]+m[[:space:]]*$/ {sub(/m.*/, "", $2); print $2}' compose.yaml)
+[[ "$limit" =~ ^[0-9]+$ ]]
+# Preserve the existing 64 MiB host reserve in addition to the entire app budget.
+echo "Candidate budget $limit MiB, available $available MiB"
+if (( available < limit + 64 ));then
  echo "Insufficient headroom to test UE ($available MiB available), keeping existing app"
  exit 1
 fi
@@ -85,6 +89,7 @@ docker exec "$candidate" sh -ec '
  touch /tmp/probe-start
  for i in $(seq 1 130); do
   if [ -s /tmp/probe-result ]; then
+   cat /tmp/probe-memory
    read -r result </tmp/probe-result
    echo "$result"
    test "$result" = PASS
