@@ -47,6 +47,25 @@ echo "Previous image preserved as $backup"
 DOCKER_BUILDKIT=1 docker compose build app
 space 800
 # Check the candidate off the public port before switching.
+require_idle(){
+ docker exec "$previous" node -e 'fetch("http://127.0.0.1:"+process.env.PORT+"/health").then(r=>r.json()).then(s=>{if(!s.ok||s.rooms!==0){console.error("Not idle; keeping existing app");process.exit(1)}})'
+}
+memory_events(){
+ docker exec "$1" node -e '
+  const fs=require("node:fs");
+  for(const key of ["memory.max","memory.peak","memory.events"]){
+   try{console.log(key,fs.readFileSync("/sys/fs/cgroup/"+key,"utf8").trim())}
+   catch{console.log(key,"unavailable")}
+  }'
+}
+require_idle
+echo 'Current app memory counters'
+memory_events "$previous"
+available=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+if (( available < 1344 ));then
+ echo "Insufficient headroom to test UE ($available MiB available), keeping existing app"
+ exit 1
+fi
 candidate=$(docker compose run -d --no-deps app)
 cleanup(){ docker rm -f "$candidate" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -58,19 +77,30 @@ check(){
  return 1
 }
 check "$candidate"
-docker exec -i "$candidate" node --input-type=module <<'JS'
+require_idle
+probe=0
+docker exec -i "$candidate" node --input-type=module <<'JS' || probe=$?
 import {startServer} from './shared/native-lobby.js';
 import {randomBytes} from 'node:crypto';
 let ok=false;
+const deadline=setTimeout(()=>{console.error('No ready marker');stop()},90000);
 const stop=startServer(process.env.KHVOSH_SERVER_BIN,7777,[randomBytes(24).toString('hex')],()=>{
- console.log('PASS UE dedicated server: Office ready');ok=true;stop();
-},()=>process.exit(ok?0:1));
-setTimeout(()=>{console.error('No ready marker');stop()},90000);
+ clearTimeout(deadline);
+ console.log('Office ready, waiting for the first 25 seconds of simulation');
+ setTimeout(()=>{ok=true;stop()},25000);
+},()=>{
+ if(!ok)console.error('UE exited before the post-ready check completed');
+ process.exit(ok?0:1);
+});
 JS
+echo 'Candidate memory counters'
+memory_events "$candidate"
+if (( probe != 0 ));then echo 'UE candidate failed, keeping existing app'; exit 1;fi
+echo 'PASS UE dedicated server: Office ready and stable for 25s'
 echo 'Candidate: launcher only, health and release status OK'
 cleanup;trap - EXIT
 [[ "$(docker compose ps -q app)" == "$previous" ]]
-docker exec "$previous" node -e 'fetch("http://127.0.0.1:"+process.env.PORT+"/health").then(r=>r.json()).then(s=>{if(!s.ok||s.rooms!==0){console.error("Not idle; keeping existing app");process.exit(1)}})'
+require_idle
 echo 'Current app idle'
 rollback(){
  echo "Restoring prior image"
