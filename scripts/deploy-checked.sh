@@ -61,11 +61,16 @@ memory_events(){
 require_idle
 echo 'Current app memory counters'
 memory_events "$previous"
-available=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
 limit=$(awk '/^    mem_limit: [0-9]+m[[:space:]]*$/ {sub(/m.*/, "", $2); print $2}' compose.yaml)
 [[ "$limit" =~ ^[0-9]+$ ]]
-# Preserve the existing 64 MiB host reserve in addition to the entire app budget.
-echo "Candidate budget $limit MiB, available $available MiB"
+# Give the image builder time to exit. Never spend the 64 MiB host reserve.
+for attempt in {1..13}; do
+ available=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+ [[ "$available" =~ ^[0-9]+$ ]]
+ echo "Candidate budget $limit MiB, available $available MiB"
+ if (( available >= limit + 64 || attempt == 13 ));then break;fi
+ sleep 5
+done
 if (( available < limit + 64 ));then
  echo "Insufficient headroom to test UE ($available MiB available), keeping existing app"
  exit 1
