@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.actor == github.repository_owner || github.actor_id == '33346611')
+    if: github.ref == 'refs/heads/main' && (github.actor == github.repository_owner || github.actor_id == '33346611' || github.actor_id == '46843769')
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 25
     steps:
