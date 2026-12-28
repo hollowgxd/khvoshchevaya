@@ -6,7 +6,7 @@ import {pipeline} from 'node:stream/promises';
 import https from 'node:https';
 import {readFile} from 'node:fs/promises';
 import {nativeFeed} from './shared/native-feed.js';
-import {configureLobby,serveLobby} from './shared/native-lobby.js';
+import {configureLobby,lobbyPlatform,serveLobby} from './shared/native-lobby.js';
 
 const lobby=configureLobby();
 const html=await readFile('public/launcher.html');
@@ -48,8 +48,8 @@ const handle=async(req,res)=>{
   if(pathname==='/night/host.pem' && process.env.KHVOSH_TLS){
    res.setHeader('Content-Type','application/x-pem-file');return res.end(await readFile(process.env.KHVOSH_TLS+'/cert.pem'));
   }
-  const route=pathname.match(/^\/native\/(win64|linux)\/lobby$/);
-  if(route)return await serveLobby(req,res,lobby,route[1]);
+  const platform=lobbyPlatform(pathname);
+  if(platform)return await serveLobby(req,res,lobby,platform);
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
   if(pathname==='/night/intro.mp4'||pathname==='/night/gameplay.mp4')
    return await film('public'+pathname,req,res);

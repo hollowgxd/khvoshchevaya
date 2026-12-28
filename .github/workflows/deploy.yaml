@@ -45,6 +45,7 @@ jobs:
             /package.json
             /launcher-server.mjs
             /launcher-update.json
+            /macos-release.json
             /scripts/deploy-checked.sh
             /scripts/stage-ue.sh
             /scripts/retain-live.sh
